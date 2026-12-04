@@ -14,9 +14,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 internal class GraphTestHarnessTest : CommunityTestRunner() {
-    private val apiUsage by lazy { ApiUsageTracker { requireNotNull(readAssetToString(it)) } }
-    override fun getModuleLoadInterceptor() = apiUsage
-
     private fun run(script: String, test: String) {
         val provider = daggerComponent.provideVMProvider()
         val lease = acquireTestVMLease(provider)

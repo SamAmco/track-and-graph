@@ -27,8 +27,6 @@ internal class GraphPackageTestRunner : CommunityTestRunner() {
     @Parameterized.Parameter(1) lateinit var packageDirectory: File
     @Parameterized.Parameter(2) lateinit var testScript: String
 
-    private val apiUsage by lazy { ApiUsageTracker { requireNotNull(readAssetToString(it)) } }
-    override fun getModuleLoadInterceptor() = apiUsage
     override val timeProvider = object : TimeProvider {
         private val date = ZonedDateTime.parse("2026-11-14T12:00:00Z")
         override fun now() = date
