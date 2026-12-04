@@ -67,7 +67,7 @@ internal class GraphPackageTestRunner : CommunityTestRunner() {
         @Parameterized.Parameters(name = "{0}")
         fun testData(): List<Array<Any>> {
             val root = File(requireNotNull(GraphPackageTestRunner::class.java.classLoader!!
-                .getResource("generated/lua-graphs")) { "Missing graph test resources" }.toURI())
+                .getResource("generated/lua-community/graphs")) { "Missing graph test resources" }.toURI())
             val entries = root.walkTopDown().filter { it.name == "main.lua" && it.parentFile.name == "package" }.toList()
             check(entries.isNotEmpty()) { "No graph packages discovered" }
             return entries.flatMap { entry ->
