@@ -1,9 +1,10 @@
 ---
 title: Lua tooling, build process, publishing, and adding new config types
-description: Directory structure for lua/, building the function catalog, release-aware Lua API-level selection, validation and API test tooling, catalog publishing, and adding new configuration types.
+description: Lua source structure, function and ZIP graph catalog packaging/signing, release-aware API-level selection, validation, publishing, and adding new configuration types.
 topics:
   - Directory: lua/src/community/functions/, lua/catalog/, lua/tools/, lua/src/tng/
   - Build catalog: lua tools/pack-functions.lua → catalog/community-functions.lua
+  - Graph catalog: deterministic ZIP of package ZIPs plus catalog.json; signing uses the existing envelope/key configuration
   - Validation tools: verify-api-specs, validate-functions, pack-functions, detect-changes
   - API levels are release batches: reuse an unreleased maximum, otherwise increment the released maximum once
   - Lua API tests: caught assertions require finish_tests; the suite runner provides a finalization fallback
@@ -34,7 +35,8 @@ for permanent website downloads, runtime compatibility tests, and the coordinate
 release requirement. `run-community-tests` runs functions, API-gated graph package
 tests, and installed legacy graph compatibility checks. See the
 [graph harness](lua-graph-scripts.md#real-engine-graph-harness) for discovery and
-execution semantics. The published graph package catalog is not yet implemented.
+execution semantics. Graph catalog packaging and signing are implemented; app-side
+download/selection and remote endpoint wiring are not.
 
 ## Building the Function Catalog
 
@@ -69,8 +71,8 @@ the expected title, description, and inline config-name tables (or selected
 shared records).
 
 The exporter uses `tools/lib/json.lua`, a small dependency-free, encode-only
-JSON bridge to Python. It is tooling-only: it is not shipped in the Android app,
-does not parse provider responses, and is not part of the published catalog.
+JSON encoder used by tooling (including graph descriptor extraction). It is not
+shipped in the Android app and does not parse provider responses.
 
 Shared copy is stored as editable records in
 `lua/src/community/shared-translations-data.lua`. The normal
@@ -182,7 +184,12 @@ make lua-publish-debug
 Creates in `app/app/src/debug/assets/functions-catalog/`:
 - `community-functions.lua` - The catalog
 - `community-functions.sig.json` - Signature metadata
-- `debug-<timestamp>.pub` - Public key
+
+The public key is written separately to
+`app/app/src/debug/assets/catalog-keys/debug-functions.pub` (the signature's `keyId`).
+Both catalog kinds use fixed debug key filenames (`debug-functions.pub` and
+`debug-graphs.pub`), replacing their own key with a fresh keypair on each publish
+without accumulating timestamped keys or overwriting the other catalog's key.
 
 Because these are Android assets, rebuild/reinstall the debug app before expecting a running APK to see the changed debug catalog.
 
@@ -196,6 +203,102 @@ This expects `lua/.private-key-path` to contain the absolute path to the passwor
 - `lua/catalog/community-functions.sig.json`
 
 Commit the catalog and signature together. Production clients fetch those files from the URLs in `configuration/remote-configuration.json`; currently they point at the `master` branch raw GitHub URLs for `lua/catalog/community-functions.lua` and `lua/catalog/community-functions.sig.json`. No app release is required for a catalog-only update as long as the existing production public key remains valid.
+
+## Graph catalog packaging and signing
+
+The graph catalog is a ZIP of ZIPs, not executable catalog Lua. Build it with
+`make lua-pack-graphs`, producing `lua/catalog/community-graphs.zip`:
+
+```text
+community-graphs.zip
+├── catalog.json
+└── calendar-heatmap-5.0.0.zip   # main.lua and other package/ files at its root
+```
+
+The JSON contract is `{ "graphs": [...] }`. Incompatible format changes use a new
+catalog endpoint and remote-configuration key, preserving the old endpoint for
+older apps rather than embedding a format version in the index. Each graph record
+contains `id`, `version`, optional `deprecated`, and `archive` (the root ZIP entry
+name). `deprecated` remains a positive integer API level, matching functions;
+`version` is semver whose major is the minimum required API level. A consumer can
+filter using `version.major <= supported_api_level` and absent
+`deprecated` or `deprecated > supported_api_level`, as for functions. These are
+API levels, not app version codes. Metadata such
+as translated titles and descriptions stays inside each package, to be read by
+the app after filtering and evaluating the selected package. Multiple versions
+of an ID are permitted; duplicate `(id, version)` pairs are rejected.
+
+The catalog tools are Lua, including the tests; graph packing does not use Python.
+`tools/pack-graphs.lua` uses shared traversal, metadata validation, semver and JSON
+helpers. `package-loader.lua` evaluates trusted entry points with isolated module
+state, real `tng` Lua modules and package-local `require`, including dotted names
+and `init.lua`. It does not invoke preparation/render callbacks or supply native
+Android implementations. This is authoring tooling, not a sandbox for arbitrary
+downloads. Discovery skips `test/` and never treats nested package modules as
+additional graphs. Only `package/` contents, including binary assets, are shipped.
+
+Prerequisites are Lua 5.3+ (UTF-8 validation), OpenSSL, libarchive's `bsdtar` with
+`--mtime` support, `unzip`, and the existing POSIX shell/file tools. The shared
+`zip.lua` invokes `bsdtar` rather than implementing an archive writer. It first
+stages a normalized GNU tar, then converts it to ZIP: direct filesystem-to-ZIP
+creation also records changing access/change times in ZIP extra fields, making
+otherwise unchanged packages differ. Tests compare builds separated in time.
+Source files themselves are never touched by normalization.
+
+Inner ZIPs use DEFLATE level 6; the outer ZIP uses fast DEFLATE level 1 for its
+already-compressed packages. Do not use STORED/level 0: bsdtar writes data
+descriptors for those entries, which JVM/Android streaming readers cannot reliably
+consume. `zip.create` accepts only compression levels 1-9 to prevent that fallback.
+Entry order, timestamps and permissions are normalized for repeatable bytes on
+the same toolchain. The previous output catalog is checked before replacement:
+changed archive bytes at an unchanged identity fail with a version-bump error.
+This checks the previous local artifact, not a remote publication history; retain
+the published catalog when preparing its replacement. Package safety and size
+limits match current client imports. No translation-completeness policy is added
+by this packer.
+
+- `make lua-publish-graphs-debug` rebuilds, signs with a fresh ephemeral P-256 key,
+  and stages the ZIP and `community-graphs.sig.json` under ignored
+  `app/app/src/debug/assets/graphs-catalog/`. Its `debug-graphs.pub` public key goes
+  in shared `app/app/src/debug/assets/catalog-keys/`, alongside function debug keys.
+  Rebuild/reinstall the debug app to include changed assets. Runtime
+  graph-catalog loading is still deferred; staging assets does not wire it in.
+- `make lua-publish-graphs-prod` rebuilds and writes
+  `lua/catalog/community-graphs.sig.json`. It uses the same `.private-key-path`
+  and production public-key asset as functions. OpenSSL prompts for an encrypted
+  key's password. It verifies the signature before replacing the signature JSON.
+  Run this intentionally; ordinary feature verification uses temporary test keys.
+
+The signature envelope is the existing `keyId`, `algorithm`, `signature` JSON
+format (`ECDSA-P256-SHA256`, base64 DER), covering the complete outer ZIP. Both
+function and graph publishers now delegate to `catalog-publishing.lua` and the
+existing OpenSSL `signing.lua` primitives. Shared shell helpers quote paths and
+check exit statuses, and shared signature generation verifies before replacing
+metadata for either catalog kind. Debug publishing overwrites its own artifact
+names without clearing unrelated files in the output directory.
+
+Both catalog kinds use the production public key at
+`app/app/src/main/assets/catalog-keys/prod-key-1-pub.pem`. App verification resolves
+the envelope's `keyId` within `catalog-keys/`, not a catalog-specific directory.
+Moving a key does not change its ID or bytes, so existing signatures remain valid.
+Private keys are never bundled. Debug keys live in the ignored debug asset
+`catalog-keys/` directory; catalogs and signatures stay in their respective
+`functions-catalog/` and `graphs-catalog/` directories. Direct debug publishing
+scripts accept optional catalog, catalog-output-directory, and key-output-directory
+arguments (in that order), allowing tests to keep all artifacts in temporary paths.
+
+Neither target uploads or deploys anything. Direct
+`lua tools/publish-graphs-debug.lua` / `lua tools/publish-graphs-prod.lua` commands
+only sign an existing archive; prefer Make targets to rebuild first.
+Commit production ZIP and signature together after intentional signing, not an
+unsigned build or a debug key. App-side catalog consumption and endpoint wiring
+are deliberately deferred.
+
+`make lua-test-tools` discovers the Lua packaging/signing suite alongside the
+existing Lua suites, so it remains covered by `make validate-all`. It uses real
+archives, binary assets, the heatmap, both catalog kinds and temporary OpenSSL
+keys; no production secrets or network are needed. The shared semver parser now
+rejects malformed suffixes and leading zeroes for both catalogs.
 
 ## Adding New Configuration Types
 

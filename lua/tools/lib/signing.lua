@@ -1,106 +1,79 @@
--- signing.lua
--- Common signing utilities for catalog publishing
-
-local file_traversal = require("tools.lib.file-traversal")
-
+-- Shared OpenSSL signing primitives for function and graph catalogs.
+local files = require("tools.lib.file-traversal")
+local shell = require("tools.lib.shell")
+local json = require("tools.lib.json")
+local quote = shell.quote
 local M = {}
 
---- Base64 encode bytes using openssl
---- @param data string: Data to encode
---- @return string: Base64 encoded string (single line)
+--- Base64 encode binary data using OpenSSL, cleaning up temporary files on success or failure.
+--- @param data string: Raw bytes to encode
+--- @return string: Base64 encoded bytes on a single line
 function M.base64_encode(data)
-	-- Write to temp files for openssl
-	local tmp_in = os.tmpname()
-	local tmp_out = os.tmpname()
-
-	file_traversal.write_file(tmp_in, data)
-
-	local cmd = string.format("openssl base64 -in %s -out %s", tmp_in, tmp_out)
-	local result = os.execute(cmd)
-
-	if not result then
-		os.remove(tmp_in)
-		os.remove(tmp_out)
-		error("Failed to base64 encode")
-	end
-
-	local encoded = file_traversal.read_file(tmp_out)
-
-	-- Remove newlines from openssl output
-	encoded = encoded:gsub("\n", "")
-
-	os.remove(tmp_in)
-	os.remove(tmp_out)
-
-	return encoded
+	return shell.with_temp_dir(function(directory)
+		files.write_file(directory .. "/input", data)
+		return shell.capture("openssl base64 -A -in " .. quote(directory .. "/input"))
+	end)
 end
 
---- Run shell command and check success
---- @param cmd string: Command to run
---- @param error_msg string?: Error message if command fails
-function M.run(cmd, error_msg)
-	local result = os.execute(cmd)
-	if not result then
-		error(error_msg or ("Command failed: " .. cmd))
-	end
-end
-
---- Sign a file with ECDSA P-256 SHA256
---- OpenSSL will prompt for password if the private key is encrypted
---- @param catalog_path string: Path to catalog to sign
---- @param private_key_path string: Path to private key
---- @param signature_output_path string: Where to write signature
+--- Sign catalog bytes with ECDSA P-256 SHA256.
+--- OpenSSL prompts for an encrypted private key's password. The caller owns the output file.
+--- @param catalog_path string: Path to the catalog to sign (Lua or ZIP)
+--- @param private_key_path string: Path to the EC private key
+--- @param signature_output_path string: Where to write the raw DER signature
 function M.sign_catalog(catalog_path, private_key_path, signature_output_path)
-	M.run(
-		"openssl dgst -sha256 -sign " .. private_key_path .. " -out " .. signature_output_path .. " " .. catalog_path,
-		"Failed to sign catalog"
-	)
+	shell.run("openssl dgst -sha256 -sign " .. quote(private_key_path)
+		.. " -out " .. quote(signature_output_path) .. " " .. quote(catalog_path), "Failed to sign catalog")
 end
 
---- Verify a signature
---- @param catalog_path string: Path to catalog that was signed
---- @param public_key_path string: Path to public key
---- @param signature_path string: Path to signature file
---- @return boolean: true if signature is valid
+--- Verify a raw signature against the exact catalog bytes using OpenSSL.
+--- @param catalog_path string: Path to the catalog that was signed
+--- @param public_key_path string: Path to the PEM public key
+--- @param signature_path string: Path to the raw DER signature (not the JSON envelope)
+--- @return boolean: True if OpenSSL successfully verifies the signature
 function M.verify_signature(catalog_path, public_key_path, signature_path)
-	local cmd = "openssl dgst -sha256 -verify " .. public_key_path .. " -signature " .. signature_path .. " " .. catalog_path
-	local result = os.execute(cmd)
-	return result ~= nil and result ~= false
+	return shell.succeeded(os.execute("openssl dgst -sha256 -verify " .. quote(public_key_path)
+		.. " -signature " .. quote(signature_path) .. " " .. quote(catalog_path)))
 end
 
---- Generate an ephemeral ECDSA P-256 keypair
---- @return string: Path to temporary private key file
---- @return string: Path to temporary public key file
+--- Generate an ephemeral ECDSA P-256 keypair for debug publishing.
+--- Partial files are removed on failure; the caller owns cleanup of both returned files on success.
+--- @return string: Path to the temporary PEM private key
+--- @return string: Path to the temporary PEM public key
 function M.generate_ephemeral_keypair()
-	local private_key = os.tmpname()
-	local public_key = os.tmpname()
-
-	M.run(
-		"openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out " .. private_key,
-		"Failed to generate private key"
-	)
-
-	M.run("openssl pkey -in " .. private_key .. " -pubout -out " .. public_key, "Failed to extract public key")
-
+	local private_key, public_key = os.tmpname(), os.tmpname()
+	local ok, message = pcall(function()
+		shell.run("openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out " .. quote(private_key))
+		shell.run("openssl pkey -in " .. quote(private_key) .. " -pubout -out " .. quote(public_key))
+	end)
+	if not ok then os.remove(private_key); os.remove(public_key); error(message, 0) end
 	return private_key, public_key
 end
 
---- Create signature JSON content
---- @param key_id string: Key identifier
---- @param signature_bytes string: Raw signature bytes
---- @return string: JSON formatted signature
+--- Create the signature JSON envelope consumed by the app.
+--- @param key_id string: Filename identifying the bundled public key in catalog-keys/
+--- @param signature_bytes string: Raw DER signature bytes to base64 encode
+--- @return string: JSON containing keyId, algorithm, and signature, followed by a newline
 function M.create_signature_json(key_id, signature_bytes)
-	local signature_b64 = M.base64_encode(signature_bytes)
+	return json.encode({
+		keyId = key_id, algorithm = "ECDSA-P256-SHA256", signature = M.base64_encode(signature_bytes),
+	}) .. "\n"
+end
 
-	return string.format(
-		[[{
-  "keyId": "%s",
-  "algorithm": "ECDSA-P256-SHA256",
-  "signature": "%s"
-}]],
-		key_id,
-		signature_b64
-	)
+--- Sign, verify with the expected public key, and return the signature JSON envelope.
+--- Both publishers use this before replacing existing signature metadata. A failed command or
+--- verification raises an error; temporary signature files are cleaned up in either case.
+--- @param catalog string: Path to the catalog to sign (Lua or ZIP)
+--- @param private_key string: Path to the EC private key
+--- @param public_key string: Path to the expected PEM public key
+--- @param key_id string: Filename identifying that public key in the app's catalog-keys/ assets
+--- @return string: Verified signature JSON; this function does not write the final envelope file
+function M.verified_signature(catalog, private_key, public_key, key_id)
+	return shell.with_temp_dir(function(directory)
+		local raw = directory .. "/signature.der"
+		M.sign_catalog(catalog, private_key, raw)
+		assert(M.verify_signature(catalog, public_key, raw), "Signature verification failed")
+		return M.create_signature_json(key_id, files.read_file(raw))
+	end)
 end
 
 return M

@@ -87,6 +87,8 @@ kls_database.db
 app/data/src/main/assets/generated/
 app/data/src/test/resources/generated/
 app/app/src/debug/assets/functions-catalog/
+app/app/src/debug/assets/graphs-catalog/
+app/app/src/debug/assets/catalog-keys/
 
 lua/local
 

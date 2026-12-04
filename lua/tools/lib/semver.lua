@@ -11,10 +11,29 @@ function M.parse(version_str)
 		return nil
 	end
 
-	local major, minor, patch, _ = version_str:match("^(%d+)%.(%d+)%.(%d+)(.*)$")
-	if not major then
-		return nil
+	local core, build = version_str, nil
+	if core:find("+", 1, true) then
+		core, build = core:match("^([^+]+)%+([^+]+)$")
+		if not core then return nil end
 	end
+	local numeric, prerelease = core:match("^([%d.]+)%-(.+)$")
+	if not numeric then numeric = core end
+	local major, minor, patch = numeric:match("^(%d+)%.(%d+)%.(%d+)$")
+	if not major then return nil end
+	for _, number in ipairs({ major, minor, patch }) do
+		if #number > 1 and number:sub(1, 1) == "0" then return nil end
+	end
+	local function identifiers_valid(value, reject_leading_zeroes)
+		if value == nil then return true end
+		if value == "" or value:match("^%.") or value:match("%.$") or value:find("..", 1, true) then return false end
+		for identifier in value:gmatch("[^.]+") do
+			if not identifier:match("^[%w-]+$") then return false end
+			if reject_leading_zeroes and identifier:match("^%d+$") and #identifier > 1
+				and identifier:sub(1, 1) == "0" then return false end
+		end
+		return true
+	end
+	if not identifiers_valid(prerelease, true) or not identifiers_valid(build, false) then return nil end
 
 	return {
 		major = tonumber(major),

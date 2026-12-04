@@ -62,7 +62,7 @@ class FunctionsRepositoryImplTest {
                     ?: throw IllegalStateException("Could not read test community-functions.lua")
 
             val publicKey =
-                javaClass.getResourceAsStream("/functions-catalog/debug-20251010T194102Z.pub")
+                javaClass.getResourceAsStream("/catalog-keys/debug-20251010T194102Z.pub")
                     ?.bufferedReader()
                     ?.readText()
                     ?: throw IllegalStateException("Could not read test public key")
@@ -105,7 +105,7 @@ class FunctionsRepositoryImplTest {
 
             // Setup mocks
             whenever(mockFunctionsService.fetchFunctionsCatalog()).thenReturn(catalogData)
-            whenever(mockAssetReader.readAssetToString("functions-catalog/debug-20251010T194102Z.pub"))
+            whenever(mockAssetReader.readAssetToString("catalog-keys/debug-20251010T194102Z.pub"))
                 .thenReturn(publicKey)
             whenever(mockLuaEngine.acquireVM()).thenReturn(testVmLock)
             whenever(mockLuaEngine.runLuaCatalogue(testVmLock, luaScript)).thenReturn(
@@ -120,7 +120,7 @@ class FunctionsRepositoryImplTest {
 
             // Verify interactions
             verify(mockFunctionsService).fetchFunctionsCatalog()
-            verify(mockAssetReader).readAssetToString("functions-catalog/debug-20251010T194102Z.pub")
+            verify(mockAssetReader).readAssetToString("catalog-keys/debug-20251010T194102Z.pub")
             verify(mockLuaEngine).acquireVM()
             verify(mockLuaEngine).runLuaCatalogue(eq(testVmLock), eq(luaScript))
             verify(mockLuaEngine).releaseVM(testVmLock)
@@ -137,7 +137,7 @@ class FunctionsRepositoryImplTest {
                     ?: throw IllegalStateException("Could not read test community-functions.lua")
 
             val publicKey =
-                javaClass.getResourceAsStream("/functions-catalog/debug-20251010T194102Z.pub")
+                javaClass.getResourceAsStream("/catalog-keys/debug-20251010T194102Z.pub")
                     ?.bufferedReader()
                     ?.readText()
                     ?: throw IllegalStateException("Could not read test public key")
@@ -156,7 +156,7 @@ class FunctionsRepositoryImplTest {
 
             // Setup mocks
             whenever(mockFunctionsService.fetchFunctionsCatalog()).thenReturn(catalogData)
-            whenever(mockAssetReader.readAssetToString("functions-catalog/debug-20251010T194102Z.pub"))
+            whenever(mockAssetReader.readAssetToString("catalog-keys/debug-20251010T194102Z.pub"))
                 .thenReturn(publicKey)
 
             // When & Then
@@ -166,7 +166,7 @@ class FunctionsRepositoryImplTest {
 
             // Verify interactions - should not reach Lua engine
             verify(mockFunctionsService).fetchFunctionsCatalog()
-            verify(mockAssetReader).readAssetToString("functions-catalog/debug-20251010T194102Z.pub")
+            verify(mockAssetReader).readAssetToString("catalog-keys/debug-20251010T194102Z.pub")
             verify(mockLuaEngine, never()).acquireVM()
             verify(mockLuaEngine, never()).releaseVM(any())
         }
@@ -199,7 +199,7 @@ class FunctionsRepositoryImplTest {
                     ?: throw IllegalStateException("Could not read test community-functions.lua")
 
             val publicKey =
-                javaClass.getResourceAsStream("/functions-catalog/debug-20251010T194102Z.pub")
+                javaClass.getResourceAsStream("/catalog-keys/debug-20251010T194102Z.pub")
                     ?.bufferedReader()
                     ?.readText()
                     ?: throw IllegalStateException("Could not read test public key")
@@ -217,7 +217,7 @@ class FunctionsRepositoryImplTest {
 
             // Setup mocks - Lua engine throws exception
             whenever(mockFunctionsService.fetchFunctionsCatalog()).thenReturn(catalogData)
-            whenever(mockAssetReader.readAssetToString("functions-catalog/debug-20251010T194102Z.pub"))
+            whenever(mockAssetReader.readAssetToString("catalog-keys/debug-20251010T194102Z.pub"))
                 .thenReturn(publicKey)
             whenever(mockLuaEngine.acquireVM()).thenReturn(testVmLock)
             whenever(mockLuaEngine.runLuaCatalogue(testVmLock, luaScript))
@@ -230,7 +230,7 @@ class FunctionsRepositoryImplTest {
 
             // Verify interactions - VM should be acquired and released even on exception
             verify(mockFunctionsService).fetchFunctionsCatalog()
-            verify(mockAssetReader).readAssetToString("functions-catalog/debug-20251010T194102Z.pub")
+            verify(mockAssetReader).readAssetToString("catalog-keys/debug-20251010T194102Z.pub")
             verify(mockLuaEngine).acquireVM()
             verify(mockLuaEngine).runLuaCatalogue(eq(testVmLock), eq(luaScript))
             verify(mockLuaEngine).releaseVM(testVmLock) // Critical: VM must be released even on exception

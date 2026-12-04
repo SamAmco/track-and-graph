@@ -1,6 +1,7 @@
 -- file-traversal.lua
 -- Common utilities for traversing and loading Lua script files
 
+local shell = require("tools.lib.shell")
 local M = {}
 
 -- Script types for traversal
@@ -24,7 +25,7 @@ function M.find_lua_files(dir, include_tests)
 
 	local files = {}
 	local exclude_pattern = include_tests and "" or " ! -name 'test_*'"
-	local command = string.format("find %s -type f -name '*.lua'%s", dir, exclude_pattern)
+	local command = string.format("find %s -type f -name '*.lua'%s", shell.quote(dir), exclude_pattern)
 
 	local handle = io.popen(command)
 	if not handle then
@@ -73,8 +74,8 @@ function M.write_file(path, content)
 	if not file then
 		error("Could not open output file: " .. path)
 	end
-	file:write(content)
-	file:close()
+	assert(file:write(content))
+	assert(file:close())
 end
 
 --- Check if file exists
@@ -118,6 +119,39 @@ end
 function M.read_and_load(file_path)
 	local content = M.read_file(file_path)
 	return M.load_module(content, file_path)
+end
+
+--- Package roots, not every Lua module; test fixtures cannot become catalog entries.
+function M.find_packages(root)
+	local output = shell.capture("find " .. shell.quote(root)
+		.. " -name test -prune -o -name package -print0 -prune")
+	local packages = {}
+	for path in output:gmatch("([^%z]+)%z") do
+		if M.file_exists(path .. "/main.lua") then packages[#packages + 1] = path end
+	end
+	table.sort(packages)
+	return packages
+end
+
+function M.find_files(root)
+	local output = shell.capture("find " .. shell.quote(root) .. " -type f -print0")
+	local files = {}
+	for path in output:gmatch("([^%z]+)%z") do files[#files + 1] = path end
+	table.sort(files)
+	return files
+end
+
+function M.write_atomic(path, content)
+	local parent = path:match("^(.*)/[^/]+$") or "."
+	shell.run("mkdir -p " .. shell.quote(parent))
+	-- Keep the temporary file on the destination filesystem for atomic rename.
+	local temporary = shell.capture("mktemp " .. shell.quote(parent .. "/.catalog.XXXXXXXX")):gsub("\n$", "")
+	local ok, message = pcall(function()
+		M.write_file(temporary, content)
+		assert(os.rename(temporary, path))
+	end)
+	os.remove(temporary)
+	if not ok then error(message, 0) end
 end
 
 return M

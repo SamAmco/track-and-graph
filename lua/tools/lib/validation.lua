@@ -135,13 +135,12 @@ function M.validate_config(config, file_path, valid_translations)
 	return #errors == 0, errors
 end
 
---- Validate a function module structure
---- @param module table: The function module to validate
+--- Validate identity, semantic version and optional deprecation shared by both catalogs.
+--- @param module table: The descriptor to validate
 --- @param file_path string: File path for error messages
---- @param valid_translations table?: Optional table of valid translation keys (if provided, validates translation keys exist)
 --- @return boolean: true if valid
 --- @return table: Array of error messages
-function M.validate_function(module, file_path, valid_translations)
+function M.validate_catalog_metadata(module, file_path)
 	local errors = {}
 
 	-- Check module is a table
@@ -164,13 +163,6 @@ function M.validate_function(module, file_path, valid_translations)
 		end
 	end
 
-	-- inputCount is optional, defaults to 1
-	if module.inputCount ~= nil then
-		if type(module.inputCount) ~= "number" or module.inputCount % 1 ~= 0 then
-			table.insert(errors, file_path .. " - 'inputCount' must be an integer")
-		end
-	end
-
 	-- deprecated is optional, must be positive integer if present
 	if module.deprecated ~= nil then
 		if type(module.deprecated) ~= "number" then
@@ -182,6 +174,19 @@ function M.validate_function(module, file_path, valid_translations)
 		end
 	end
 
+	return #errors == 0, errors
+end
+
+--- Validate a function's shared catalog identity and function-specific contract.
+--- @param valid_translations table?: Optional shared translation lookup.
+--- @return boolean, table: Validity and an array of validation errors.
+function M.validate_function(module, file_path, valid_translations)
+	local _, errors = M.validate_catalog_metadata(module, file_path)
+	if type(module) ~= "table" then return false, errors end
+	-- inputCount is optional, defaults to 1.
+	if module.inputCount ~= nil and (type(module.inputCount) ~= "number" or module.inputCount % 1 ~= 0) then
+		table.insert(errors, file_path .. " - 'inputCount' must be an integer")
+	end
 	if type(module.generator) ~= "function" then
 		table.insert(errors, file_path .. " - 'generator' must be a function, got " .. type(module.generator))
 	end
