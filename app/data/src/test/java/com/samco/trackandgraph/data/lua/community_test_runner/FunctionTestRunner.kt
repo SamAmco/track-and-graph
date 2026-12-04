@@ -45,12 +45,6 @@ internal class FunctionTestRunner : CommunityTestRunner() {
 
     }
 
-    private val apiUsage by lazy {
-        ApiUsageTracker { path -> requireNotNull(readAssetToString(path)) { "Missing resource: $path" } }
-    }
-
-    override fun getModuleLoadInterceptor() = apiUsage
-
     @Test
     fun `run community function test`() {
         val vmProvider = daggerComponent.provideVMProvider()

@@ -21,8 +21,6 @@ import com.samco.trackandgraph.data.interactor.DataInteractor
 import com.samco.trackandgraph.data.lua.DaggerLuaEngineTestComponent
 import com.samco.trackandgraph.data.lua.LuaVMProvider
 import com.samco.trackandgraph.data.lua.VMLease
-import com.samco.trackandgraph.data.lua.apiimpl.ModuleLoadInterceptor
-import com.samco.trackandgraph.data.lua.apiimpl.NoOpModuleLoadInterceptorImpl
 import com.samco.trackandgraph.data.time.TimeProvider
 import com.samco.trackandgraph.data.time.TimeProviderImpl
 import kotlinx.coroutines.CoroutineDispatcher
@@ -50,7 +48,11 @@ internal abstract class CommunityTestRunner {
     protected val ioDispatcher: CoroutineDispatcher = UnconfinedTestDispatcher()
     protected open val timeProvider: TimeProvider = TimeProviderImpl()
 
-    open fun getModuleLoadInterceptor(): ModuleLoadInterceptor = NoOpModuleLoadInterceptorImpl()
+    protected val apiUsage by lazy {
+        ApiUsageTracker { path ->
+            requireNotNull(readAssetToString(path)) { "Missing resource: $path" }
+        }
+    }
 
     protected val daggerComponent by lazy {
         whenever(assetReader.readAssetToString(ArgumentMatchers.anyString())).thenAnswer {
@@ -63,7 +65,7 @@ internal abstract class CommunityTestRunner {
             .dataInteractor(dataInteractor)
             .assetReader(assetReader)
             .ioDispatcher(ioDispatcher)
-            .moduleLoadInterceptor(getModuleLoadInterceptor())
+            .moduleLoadInterceptor(apiUsage)
             .apiLevelCalculator(mock())
             .build()
     }
