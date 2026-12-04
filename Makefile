@@ -136,6 +136,19 @@ lua-detect-changes:
 lua-pack-functions:
 	cd lua && lua tools/pack-functions.lua
 
+.PHONY: lua-pack-graphs lua-publish-graphs-debug lua-publish-graphs-prod
+## lua-pack-graphs: Build the ZIP graph catalog with its JSON metadata index.
+lua-pack-graphs:
+	cd lua && lua tools/pack-graphs.lua
+
+## lua-publish-graphs-debug: Pack and sign the graph catalog into Android debug assets with a fresh debug key.
+lua-publish-graphs-debug: lua-pack-graphs
+	cd lua && lua tools/publish-graphs-debug.lua
+
+## lua-publish-graphs-prod: Pack and sign the graph catalog with the production key (no upload).
+lua-publish-graphs-prod: lua-pack-graphs
+	cd lua && lua tools/publish-graphs-prod.lua
+
 .PHONY: lua-publish-debug
 ## lua-publish-debug: Pack and publish the community function catalog with the debug key.
 lua-publish-debug: lua-pack-functions

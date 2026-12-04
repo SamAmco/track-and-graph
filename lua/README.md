@@ -91,10 +91,14 @@ Signs the catalog and publishes to debug assets with a fresh keypair:
 ```bash
 lua tools/publish-functions-debug.lua
 ```
-Creates three files in `app/app/src/debug/assets/functions-catalog/`:
+Creates two files in `app/app/src/debug/assets/functions-catalog/`:
 - `community-functions.lua` - The catalog
 - `community-functions.sig.json` - Signature metadata
-- `debug-<timestamp>.pub` - Public key (referenced by keyId in JSON)
+
+The public key goes in shared `app/app/src/debug/assets/catalog-keys/`, using
+the filename referenced by `keyId` in the signature JSON. Function and graph
+catalogs share this key directory. Their production public key is bundled in
+`app/app/src/main/assets/catalog-keys/`.
 
 ---
 

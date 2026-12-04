@@ -221,7 +221,7 @@ make run-legacy-graph-tests
 
 `make run-community-tests` runs functions, new graph packages, and these compatibility checks, and remains part of `make validate-all`. The source-to-website `sync-lua-to-docs` command remains deleted.
 
-Calendar heatmap is the first package under `lua/src/community/graphs/calendar-heatmap/package/`; tests live outside `package/` so they cannot accidentally become shipped modules. Its version major is the required API level (currently `5.0.0`). The obsolete `lua/src/examples/` directory is removed. Do not recreate the old single-script discovery or regex configuration harness. Graph catalog packaging/signing/publishing remains future work.
+Calendar heatmap is the first package under `lua/src/community/graphs/calendar-heatmap/package/`; tests live outside `package/` so they cannot accidentally become shipped modules. Its version major is the required API level (currently `5.0.0`). The obsolete `lua/src/examples/` directory is removed. Do not recreate the old single-script discovery or regex configuration harness. [Graph catalog packaging and signing](lua-tooling.md#graph-catalog-packaging-and-signing) now builds a signed ZIP of packages with a minimal JSON index; app-side consumption and endpoint wiring remain future work.
 
 ### Real-engine graph harness
 
