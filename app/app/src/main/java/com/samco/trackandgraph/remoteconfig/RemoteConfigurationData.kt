@@ -52,6 +52,10 @@ data class Endpoints(
     val functionCatalogueLocation: String,
     @SerialName("function-catalogue-signature")
     val functionCatalogueSignature: String,
+    @SerialName("graph-catalogue-location")
+    val graphCatalogueLocation: String,
+    @SerialName("graph-catalogue-signature")
+    val graphCatalogueSignature: String,
     @SerialName("functions-docs")
     val functionsDocs: String,
     @SerialName("lua-custom-functions-docs")

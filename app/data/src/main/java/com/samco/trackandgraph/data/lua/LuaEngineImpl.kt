@@ -45,12 +45,16 @@ internal class LuaEngineImpl @Inject constructor(
     private val luaFunctionMetadataAdapter: LuaFunctionMetadataAdapter,
     private val luaVMProvider: LuaVMProvider,
     private val luaFunctionCatalogueAdapter: LuaFunctionCatalogueAdapter,
+    private val apiLevelCalculator: ApiLevelCalculator,
 ) : LuaEngine {
 
     override suspend fun acquireVM(affinity: LuaVMAffinity?): LuaVMLock =
         luaVMProvider.acquire(affinity)
 
     override fun releaseVM(vmLock: LuaVMLock) = luaVMProvider.release(vmLock.asLease())
+
+    override suspend fun getMaxApiLevel(vmLock: LuaVMLock): Int =
+        apiLevelCalculator.getMaxApiLevel(vmLock.requireActiveLease())
 
     override fun runLuaGraph(
         vmLock: LuaVMLock,

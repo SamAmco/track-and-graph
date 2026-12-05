@@ -16,6 +16,8 @@
  */
 package com.samco.trackandgraph.functions.service
 
+import com.samco.trackandgraph.catalog.SignatureData
+
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers

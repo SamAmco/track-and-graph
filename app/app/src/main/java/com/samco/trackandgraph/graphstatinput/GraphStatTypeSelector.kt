@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -55,8 +56,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.samco.trackandgraph.R
 import com.samco.trackandgraph.data.database.dto.GraphStatType
+import com.samco.trackandgraph.data.database.dto.LuaGraphPackage
+import com.samco.trackandgraph.graphstatinput.catalog.CatalogGraph
 import com.samco.trackandgraph.ui.theming.DialogTheme
 import com.samco.trackandgraph.ui.theming.TnGComposeTheme
 import com.samco.trackandgraph.ui.theming.tngColors
@@ -74,25 +79,37 @@ import com.samco.trackandgraph.ui.ui.dialogInputSpacing
 import com.samco.trackandgraph.ui.ui.halfDialogInputSpacing
 import com.samco.trackandgraph.ui.ui.inputSpacingLarge
 import com.samco.trackandgraph.ui.ui.largeIconSize
+import com.samco.trackandgraph.ui.ui.resolve
+
+private sealed interface GraphTypeOption {
+    data class Native(val type: GraphStatType) : GraphTypeOption
+    data class Package(val graph: CatalogGraph) : GraphTypeOption
+}
 
 @Composable
 fun GraphStatTypeSelector(
     selectedItem: State<GraphStatType>,
-    setGraphType: (GraphStatType) -> Unit,
+    onSelectGraph: (GraphStatType, LuaGraphPackage?) -> Unit,
+    viewModel: GraphTypeSelectionViewModel = hiltViewModel(),
 ) {
     var dialogVisible by rememberSaveable { mutableStateOf(false) }
-    val options = graphTypeOptions()
-
-    LabeledRow(
-        label = stringResource(R.string.graph_type_label),
-        paddingValues = PaddingValues(start = cardPadding),
-    ) {
-        SelectorButton(
-            modifier = Modifier.fillMaxWidth(),
-            text = options.getValue(selectedItem.value),
-            onClick = { dialogVisible = true },
-        )
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val options = graphTypeOptions((state as? GraphTypeSelectionState.Ready)?.graphs.orEmpty())
+    val selectedCatalogGraph = viewModel.selectedCatalogGraph
+    val selectedType = selectedItem.value
+    val selectedOption = remember(options, selectedCatalogGraph, selectedType) {
+        options.keys.firstOrNull { option ->
+            when (option) {
+                is GraphTypeOption.Native -> selectedCatalogGraph == null && option.type == selectedType
+                is GraphTypeOption.Package -> option.graph.packageData.packageId == selectedCatalogGraph?.packageData?.packageId
+            }
+        } ?: GraphTypeOption.Native(selectedType)
     }
+
+    GraphStatTypeSelectorButton(
+        text = selectedCatalogGraph?.title.resolve() ?: options.getValue(selectedOption),
+        onClick = { dialogVisible = true },
+    )
 
     if (dialogVisible) {
         CustomDialog(
@@ -106,12 +123,23 @@ fun GraphStatTypeSelector(
             ),
         ) {
             GraphStatTypeDialogContent(
-                selectedType = selectedItem.value,
+                selectedType = selectedOption,
                 options = options,
+                loading = state == GraphTypeSelectionState.Loading,
+                loadFailed = (state as? GraphTypeSelectionState.Ready)?.loadFailed == true,
                 onSelect = {
                     dialogVisible = false
-                    // Dispatch even when unchanged: selecting Lua Script again resets its tools.
-                    setGraphType(it)
+                    when (it) {
+                        is GraphTypeOption.Native -> {
+                            viewModel.updateSelectedCatalogGraph(null)
+                            onSelectGraph(it.type, null)
+                        }
+
+                        is GraphTypeOption.Package -> {
+                            viewModel.updateSelectedCatalogGraph(it.graph)
+                            onSelectGraph(GraphStatType.LUA_SCRIPT, it.graph.packageData)
+                        }
+                    }
                 },
                 onDismiss = { dialogVisible = false },
             )
@@ -120,21 +148,48 @@ fun GraphStatTypeSelector(
 }
 
 @Composable
-private fun graphTypeOptions(): Map<GraphStatType, String> = linkedMapOf(
-    GraphStatType.LINE_GRAPH to stringResource(R.string.graph_type_line_graph),
-    GraphStatType.BAR_CHART to stringResource(R.string.graph_type_bar_chart),
-    GraphStatType.PIE_CHART to stringResource(R.string.graph_type_pie_chart),
-    GraphStatType.AVERAGE_TIME_BETWEEN to stringResource(R.string.graph_type_average_time_between),
-    GraphStatType.TIME_HISTOGRAM to stringResource(R.string.graph_type_time_histogram),
-    GraphStatType.LAST_VALUE to stringResource(R.string.graph_type_last_value),
-    GraphStatType.LUA_SCRIPT to stringResource(R.string.graph_stat_type_lua_graph),
-)
+internal fun GraphStatTypeSelectorButton(text: String, onClick: () -> Unit) {
+    LabeledRow(
+        label = stringResource(R.string.graph_type_label),
+        paddingValues = PaddingValues(start = cardPadding),
+    ) {
+        SelectorButton(
+            modifier = Modifier.fillMaxWidth(),
+            text = text,
+            onClick = onClick,
+        )
+    }
+}
+
+@Composable
+private fun graphTypeOptions(graphs: List<CatalogGraph> = emptyList()): Map<GraphTypeOption, String> {
+    val native = linkedMapOf(
+        GraphStatType.LINE_GRAPH to stringResource(R.string.graph_type_line_graph),
+        GraphStatType.BAR_CHART to stringResource(R.string.graph_type_bar_chart),
+        GraphStatType.PIE_CHART to stringResource(R.string.graph_type_pie_chart),
+        GraphStatType.AVERAGE_TIME_BETWEEN to stringResource(R.string.graph_type_average_time_between),
+        GraphStatType.TIME_HISTOGRAM to stringResource(R.string.graph_type_time_histogram),
+        GraphStatType.LAST_VALUE to stringResource(R.string.graph_type_last_value),
+        GraphStatType.LUA_SCRIPT to stringResource(R.string.graph_stat_type_lua_graph),
+    )
+    return buildMap {
+        native.forEach { (type, title) -> put(GraphTypeOption.Native(type), title) }
+        graphs.forEach {
+            put(
+                GraphTypeOption.Package(it),
+                it.title.resolve() ?: it.packageData.packageId
+            )
+        }
+    }
+}
 
 @Composable
 private fun GraphStatTypeDialogContent(
-    selectedType: GraphStatType,
-    options: Map<GraphStatType, String>,
-    onSelect: (GraphStatType) -> Unit,
+    selectedType: GraphTypeOption,
+    options: Map<GraphTypeOption, String>,
+    loading: Boolean = false,
+    loadFailed: Boolean = false,
+    onSelect: (GraphTypeOption) -> Unit,
     onDismiss: () -> Unit,
 ) {
     Column {
@@ -143,8 +198,25 @@ private fun GraphStatTypeDialogContent(
             style = MaterialTheme.typography.titleLarge,
         )
         InputSpacingLarge()
+        if (loadFailed) {
+            Text(
+                text = stringResource(R.string.graph_catalog_load_failed),
+                color = MaterialTheme.tngColors.error,
+                textAlign = TextAlign.Center,
+            )
+            DialogInputSpacing()
+        }
         // The grid scrolls independently of the always-visible Cancel action.
-        FadingScrollColumn(
+        if (loading) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(inputSpacingLarge),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+        } else FadingScrollColumn(
             modifier = Modifier.weight(1f, fill = false),
         ) {
             GraphStatTypeGrid(selectedType, options, onSelect)
@@ -159,15 +231,19 @@ private fun GraphStatTypeDialogContent(
 
 @Composable
 private fun GraphStatTypeGrid(
-    selectedType: GraphStatType,
-    options: Map<GraphStatType, String>,
-    onSelect: (GraphStatType) -> Unit,
+    selectedType: GraphTypeOption,
+    options: Map<GraphTypeOption, String>,
+    onSelect: (GraphTypeOption) -> Unit,
 ) {
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val titleStyle = MaterialTheme.typography.titleSmall.copy(textAlign = TextAlign.Center)
     // Scroll containers clip drawing outside their bounds, including card shadows.
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(cardPadding)) {
+    BoxWithConstraints(
+        Modifier
+            .fillMaxWidth()
+            .padding(cardPadding)
+    ) {
         val titleWidth = with(density) {
             // Use the smaller column's pixel width when the available width is odd.
             ((constraints.maxWidth - dialogInputSpacing.roundToPx()) / 2 - 2 * cardPadding.roundToPx())
@@ -187,7 +263,8 @@ private fun GraphStatTypeGrid(
                 )
             }
         }
-        val titleHeight = with(density) { (measurements.maxOfOrNull { it.size.height } ?: 0).toDp() }
+        val titleHeight =
+            with(density) { (measurements.maxOfOrNull { it.size.height } ?: 0).toDp() }
         val titleLines = measurements.maxOfOrNull { it.lineCount } ?: 1
 
         Column(verticalArrangement = Arrangement.spacedBy(dialogInputSpacing)) {
@@ -249,7 +326,9 @@ private fun GraphStatTypeCard(
                 }
             }
             Box(
-                modifier = Modifier.fillMaxWidth().height(titleHeight),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(titleHeight),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -268,12 +347,25 @@ private fun GraphStatTypeCard(
 @Preview(showBackground = true, widthDp = 360, fontScale = 1.5f)
 @Composable
 private fun GraphStatTypeDialogPreview() {
+    GraphStatTypeDialogPreviewContent()
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 640)
+@Preview(showBackground = true, widthDp = 360, heightDp = 640, fontScale = 1.5f)
+@Composable
+private fun GraphStatTypeDialogLoadFailedPreview() {
+    GraphStatTypeDialogPreviewContent(loadFailed = true)
+}
+
+@Composable
+private fun GraphStatTypeDialogPreviewContent(loadFailed: Boolean = false) {
     DialogTheme(darkTheme = false) {
         Surface(shape = MaterialTheme.shapes.medium) {
             Box(Modifier.padding(inputSpacingLarge)) {
                 GraphStatTypeDialogContent(
-                    selectedType = GraphStatType.LINE_GRAPH,
+                    selectedType = GraphTypeOption.Native(GraphStatType.LINE_GRAPH),
                     options = graphTypeOptions(),
+                    loadFailed = loadFailed,
                     onSelect = {},
                     onDismiss = {},
                 )
@@ -287,9 +379,9 @@ private fun GraphStatTypeDialogPreview() {
 private fun GraphStatTypeSelectorPreview() {
     TnGComposeTheme {
         Surface {
-            GraphStatTypeSelector(
-                selectedItem = rememberSaveable { mutableStateOf(GraphStatType.LINE_GRAPH) },
-                setGraphType = {},
+            GraphStatTypeSelectorButton(
+                text = stringResource(R.string.graph_type_line_graph),
+                onClick = {},
             )
         }
     }

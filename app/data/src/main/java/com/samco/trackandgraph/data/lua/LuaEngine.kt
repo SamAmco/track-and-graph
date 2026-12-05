@@ -40,6 +40,9 @@ interface LuaEngine {
     /** Releases execution access without invalidating the lock's stable runtime affinity. */
     fun releaseVM(vmLock: LuaVMLock)
 
+    /** Maximum API level declared by the bundled Lua API specs (cached after first calculation). */
+    suspend fun getMaxApiLevel(vmLock: LuaVMLock): Int
+
     fun runLuaGraph(
         vmLock: LuaVMLock,
         script: String,

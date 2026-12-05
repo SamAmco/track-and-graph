@@ -651,4 +651,5 @@
     <string name="play_store_fixture_cycling">Cycling</string>
     <string name="invalid_lua_graph_package">Could not import this Lua graph package</string>
     <string name="lua_graph_package_installed">Package: %1$s</string>
+    <string name="graph_catalog_load_failed">Could not load additional graphs. Built-in graphs are still available.</string>
 </resources>

@@ -36,7 +36,7 @@ release requirement. `run-community-tests` runs functions, API-gated graph packa
 tests, and installed legacy graph compatibility checks. See the
 [graph harness](lua-graph-scripts.md#real-engine-graph-harness) for discovery and
 execution semantics. Graph catalog packaging and signing are implemented; app-side
-download/selection and remote endpoint wiring are not.
+download/selection is wired into the graph-type selector; see the runtime notes below.
 
 ## Building the Function Catalog
 
@@ -262,7 +262,7 @@ by this packer.
   `app/app/src/debug/assets/graphs-catalog/`. Its `debug-graphs.pub` public key goes
   in shared `app/app/src/debug/assets/catalog-keys/`, alongside function debug keys.
   Rebuild/reinstall the debug app to include changed assets. Runtime
-  graph-catalog loading is still deferred; staging assets does not wire it in.
+  graph-catalog loading in debug builds reads these assets directly.
 - `make lua-publish-graphs-prod` rebuilds and writes
   `lua/catalog/community-graphs.sig.json`. It uses the same `.private-key-path`
   and production public-key asset as functions. OpenSSL prompts for an encrypted
@@ -291,8 +291,51 @@ Neither target uploads or deploys anything. Direct
 `lua tools/publish-graphs-debug.lua` / `lua tools/publish-graphs-prod.lua` commands
 only sign an existing archive; prefer Make targets to rebuild first.
 Commit production ZIP and signature together after intentional signing, not an
-unsigned build or a debug key. App-side catalog consumption and endpoint wiring
-are deliberately deferred.
+unsigned build or a debug key.
+
+### App graph catalog loading
+
+`GraphTypeSelectionViewModel` loads the catalog for the graph configuration screen.
+Its state starts at Loading; the dialog then presents native types plus catalog
+packages. Failed first loads expose the native types/manual Lua tools with an error.
+Choosing a package directly calls the screen-scoped Lua configuration ViewModel
+to replace its in-progress source with the package bytes (no database write until
+Create/Update). Reselecting a package or the manual Lua tools is an explicit reset
+action. There is no selection counter or composition effect replaying selections,
+so rotation/recomposition does not reset in-progress state. Import failures use
+`LuaGraphImportError`, distinguishing download/network failures from invalid
+packages imported from any source.
+
+`ProductionGraphCatalogRepository` emits a verified cached catalog before doing any
+network work, then revalidates using the existing downloader's ETag/If-None-Match
+support. HTTP 304 retains the displayed list; changed catalogs are verified and
+parsed before replacing the cache and emitting a complete new list. Offline,
+signature, or parse failures during refresh retain the previous usable catalog.
+One FileCache record holds base64 ZIP bytes and the signature envelope together,
+with the catalog ETag, rather than independently updating two cached files. The
+record also retains its source URL: a changed endpoint can still show the previous
+signed catalog immediately but must not reuse an ETag belonging to another URL.
+
+`GraphCatalogParser` uses the shared `CatalogSignatureVerifier` before decoding
+the index or executing Lua. Its short-lived file in the app cache is read through
+`ZipFile` and deleted in `finally`, allowing indexed access to selected packages
+and handling STORED data descriptors from other ZIP writers. Our current packer
+uses stream-compatible DEFLATE for both the outer catalog and inner packages.
+Inner DEFLATE packages still use the existing script accessor. It filters semver majors against
+`LuaEngine.getMaxApiLevel(lock)` and omits entries deprecated at/below that API
+level, keeping the latest compatible version per ID. Only supported packages are
+evaluated for translated titles; index/package identities must agree. Broken
+individual packages are skipped, and no live Lua values are retained in the grid.
+Titles are resolved using the normal translation helper. The grid measures all
+available titles before drawing to reserve a uniform, vertically centered text
+area; updates remeasure the complete list rather than publishing tiles one by one.
+
+Debug builds use `DebugGraphCatalogRepository` and locally published signed assets,
+without production HTTP/cache access. Function and graph catalogs share public
+key lookup and signature verification; private keys remain outside the app.
+The `graph-catalogue-location` and `graph-catalogue-signature` remote endpoints
+currently point to `refs/heads/lua-canvas-graph`, not master. Configuration changes
+and catalog artifacts are not deployed by building or installing the app.
 
 `make lua-test-tools` discovers the Lua packaging/signing suite alongside the
 existing Lua suites, so it remains covered by `make validate-all`. It uses real

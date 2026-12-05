@@ -54,6 +54,9 @@ import com.samco.trackandgraph.reminders.LegacyReminderPrefsImpl
 import com.samco.trackandgraph.timers.TimerServiceInteractor
 import com.samco.trackandgraph.timers.TimerServiceInteractorImpl
 import com.samco.trackandgraph.functions.repository.FunctionsRepository
+import com.samco.trackandgraph.graphstatinput.catalog.GraphCatalogRepository
+import com.samco.trackandgraph.graphstatinput.catalog.DebugGraphCatalogRepository
+import com.samco.trackandgraph.graphstatinput.catalog.ProductionGraphCatalogRepository
 import com.samco.trackandgraph.functions.repository.FunctionsRepositoryImpl
 import com.samco.trackandgraph.functions.service.FunctionsService
 import com.samco.trackandgraph.functions.service.DebugFunctionsService
@@ -136,6 +139,13 @@ class AppModule {
     @Provides
     @Singleton
     fun provideFunctionsRepository(impl: FunctionsRepositoryImpl): FunctionsRepository = impl
+
+    @Provides
+    @Singleton
+    fun provideGraphCatalogRepository(
+        debug: DebugGraphCatalogRepository,
+        production: ProductionGraphCatalogRepository,
+    ): GraphCatalogRepository = if (BuildConfig.DEBUG) debug else production
 
     @Provides
     fun provideAppLocaleProvider(impl: AndroidAppLocaleProvider): AppLocaleProvider = impl

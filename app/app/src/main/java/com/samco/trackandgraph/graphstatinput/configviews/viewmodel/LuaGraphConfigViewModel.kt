@@ -56,6 +56,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.z4kn4fein.semver.toVersion
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -182,14 +183,14 @@ class LuaGraphConfigViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
 
-    sealed interface NetworkError {
-        data class Uri(val uri: String) : NetworkError
-        data object Generic : NetworkError
-        data object InvalidPackage : NetworkError
+    sealed interface LuaGraphImportError {
+        data class DownloadFailed(val uri: String) : LuaGraphImportError
+        data object NetworkFailure : LuaGraphImportError
+        data object InvalidPackage : LuaGraphImportError
     }
 
-    private val networkErrorEvents = Channel<NetworkError>()
-    val networkErrorToastEvents: ReceiveChannel<NetworkError> = networkErrorEvents
+    private val importErrorEvents = Channel<LuaGraphImportError>()
+    val importErrors: ReceiveChannel<LuaGraphImportError> = importErrorEvents
 
     init {
         viewModelScope.launch { observeDeepLinksUrls() }
@@ -218,7 +219,7 @@ class LuaGraphConfigViewModel @Inject constructor(
         }
 
         if (trustedSources.isEmpty()) {
-            networkErrorEvents.send(NetworkError.Generic)
+            importErrorEvents.send(LuaGraphImportError.NetworkFailure)
             return
         }
 
@@ -232,7 +233,7 @@ class LuaGraphConfigViewModel @Inject constructor(
     private fun downloadAndInstallScriptFromUri(uri: URI) = withUpdate {
         val bytes = fileDownloader.downloadFileToBytes(uri)
         if (bytes == null) {
-            networkErrorEvents.send(NetworkError.Uri(uri.toString()))
+            importErrorEvents.send(LuaGraphImportError.DownloadFailed(uri.toString()))
             return@withUpdate
         }
 
@@ -241,7 +242,7 @@ class LuaGraphConfigViewModel @Inject constructor(
             updateConfig()
         } catch (t: Throwable) {
             Timber.e(t, "Failed to import downloaded Lua graph file")
-            networkErrorEvents.send(NetworkError.InvalidPackage)
+            importErrorEvents.send(LuaGraphImportError.InvalidPackage)
         }
     }
 
@@ -302,7 +303,7 @@ class LuaGraphConfigViewModel @Inject constructor(
                 onUpdate()
             } catch (t: Throwable) {
                 Timber.e(t, "Failed to import Lua graph file")
-                networkErrorEvents.send(NetworkError.InvalidPackage)
+                importErrorEvents.send(LuaGraphImportError.InvalidPackage)
             }
         }
     }
@@ -365,7 +366,24 @@ class LuaGraphConfigViewModel @Inject constructor(
         onUpdate()
     }
 
-    fun reset() {
+    /** An explicit user action: reselecting the same package (or null for manual tools) resets it. */
+    fun selectPackage(packageData: LuaGraphPackage?) {
+        withUpdate {
+            resetSource()
+            if (packageData != null) {
+                try {
+                    installImportedFile(packageData.archive)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to open catalog graph")
+                    importErrorEvents.send(LuaGraphImportError.InvalidPackage)
+                }
+            }
+        }
+    }
+
+    private fun resetSource() {
         luaGraph = LuaGraphWithFeatures(
             id = 0,
             graphStatId = 0,
@@ -379,7 +397,6 @@ class LuaGraphConfigViewModel @Inject constructor(
         script = TextFieldValue("")
         pendingScriptUriDownload.value = null
         pendingScriptInstall.value = null
-        onUpdate()
     }
 
     fun onScriptEditFinished() {
