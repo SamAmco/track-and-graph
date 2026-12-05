@@ -22,7 +22,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -63,7 +62,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -91,10 +89,8 @@ import com.samco.trackandgraph.ui.ui.DialogInputSpacing
 import com.samco.trackandgraph.ui.ui.Divider
 import com.samco.trackandgraph.ui.ui.FullWidthTextField
 import com.samco.trackandgraph.ui.ui.InputSpacingLarge
-import com.samco.trackandgraph.ui.ui.LabeledRow
 import com.samco.trackandgraph.ui.ui.LoadingOverlay
 import com.samco.trackandgraph.ui.ui.TextLink
-import com.samco.trackandgraph.ui.ui.TextMapSpinner
 import com.samco.trackandgraph.ui.ui.cardPadding
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.serialization.Serializable
@@ -421,37 +417,6 @@ private fun LuaFirstTimeUserDialog(
 @Composable
 private fun LuaFirstTimeUserDialogPreview() {
     LuaFirstTimeUserDialog(onDismiss = {}, onOpenLuaDeveloperGuide = {})
-}
-
-@Composable
-fun GraphStatTypeSelector(
-    selectedItem: State<GraphStatType>,
-    setGraphType: (GraphStatType) -> Unit
-) {
-    LabeledRow(
-        label = stringResource(R.string.graph_type_label),
-        paddingValues = PaddingValues(
-            start = cardPadding
-        )
-    ) {
-
-        val spinnerItems = mapOf(
-            GraphStatType.LINE_GRAPH to stringResource(id = R.string.graph_type_line_graph),
-            GraphStatType.BAR_CHART to stringResource(id = R.string.graph_type_bar_chart),
-            GraphStatType.PIE_CHART to stringResource(id = R.string.graph_type_pie_chart),
-            GraphStatType.AVERAGE_TIME_BETWEEN to stringResource(id = R.string.graph_type_average_time_between),
-            GraphStatType.TIME_HISTOGRAM to stringResource(id = R.string.graph_type_time_histogram),
-            GraphStatType.LAST_VALUE to stringResource(id = R.string.graph_type_last_value),
-            GraphStatType.LUA_SCRIPT to stringResource(id = R.string.graph_stat_type_lua_graph),
-        )
-
-        TextMapSpinner(
-            strings = spinnerItems,
-            selectedItem = selectedItem.value,
-            textAlign = TextAlign.End,
-            onItemSelected = { setGraphType(it) },
-        )
-    }
 }
 
 @Composable
