@@ -16,6 +16,8 @@
  */
 package com.samco.trackandgraph.functions.service
 
+import com.samco.trackandgraph.catalog.SignatureData
+
 import com.samco.trackandgraph.downloader.DownloadResult
 import com.samco.trackandgraph.downloader.FileDownloader
 import com.samco.trackandgraph.remoteconfig.RemoteConfigProvider

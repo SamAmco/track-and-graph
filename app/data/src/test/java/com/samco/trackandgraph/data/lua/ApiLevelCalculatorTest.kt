@@ -23,6 +23,7 @@ import com.samco.trackandgraph.data.time.TimeProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.fail
 import org.junit.Test
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
@@ -96,6 +97,23 @@ class ApiLevelCalculatorTest {
             .moduleLoadInterceptor(NoOpModuleLoadInterceptorImpl())
             .apiLevelCalculator(apiLevelCalculator)
             .build()
+    }
+
+    @Test
+    fun `engine exposes bundled API level and rejects a released execution lock`() = runTest {
+        val engine = createTestComponent().provideLuaEngine()
+        val lock = engine.acquireVM()
+        try {
+            assertEquals(8, engine.getMaxApiLevel(lock))
+        } finally {
+            engine.releaseVM(lock)
+        }
+        try {
+            engine.getMaxApiLevel(lock)
+            fail("Expected released lock to be rejected")
+        } catch (_: IllegalStateException) {
+            // Cached API levels must not bypass execution-lock validation.
+        }
     }
 
     @Test

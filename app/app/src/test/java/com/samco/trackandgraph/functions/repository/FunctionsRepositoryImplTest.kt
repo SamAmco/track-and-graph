@@ -17,6 +17,7 @@
 package com.samco.trackandgraph.functions.repository
 
 import com.samco.trackandgraph.data.assetreader.AssetReader
+import com.samco.trackandgraph.catalog.CatalogSignatureVerifier
 import com.samco.trackandgraph.data.lua.LuaEngine
 import com.samco.trackandgraph.data.lua.TestLuaVMFixtures
 import com.samco.trackandgraph.data.lua.dto.LuaFunctionMetadata
@@ -24,7 +25,7 @@ import com.samco.trackandgraph.data.lua.dto.LuaFunctionCatalogue
 import com.samco.trackandgraph.data.localisation.TranslatedString
 import com.samco.trackandgraph.functions.service.FunctionsCatalogData
 import com.samco.trackandgraph.functions.service.FunctionsService
-import com.samco.trackandgraph.functions.service.SignatureData
+import com.samco.trackandgraph.catalog.SignatureData
 import io.github.z4kn4fein.semver.toVersion
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -48,7 +49,7 @@ class FunctionsRepositoryImplTest {
     private val repository = FunctionsRepositoryImpl(
         functionsService = mockFunctionsService,
         luaEngine = mockLuaEngine,
-        assetReader = mockAssetReader
+        signatureVerifier = CatalogSignatureVerifier(mockAssetReader)
     )
 
     @Test

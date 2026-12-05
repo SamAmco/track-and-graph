@@ -44,6 +44,10 @@ class GuardedLuaEngineWrapper @Inject internal constructor(
         luaEngine.releaseVM(vmLock)
     }
 
+    override suspend fun getMaxApiLevel(vmLock: LuaVMLock): Int =
+        if (luaEngineSwitch.enabled) luaEngine.getMaxApiLevel(vmLock)
+        else throw LuaEngineDisabledException()
+
     override fun runLuaGraph(
         vmLock: LuaVMLock,
         script: String,

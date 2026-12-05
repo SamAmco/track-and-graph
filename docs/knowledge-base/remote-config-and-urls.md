@@ -30,6 +30,12 @@ Update these files (all required):
 5. **`UrlNavigatorImpl.kt`** — add mapping in `getUrlForLocation()`
 6. **`RemoteConfigurationFixtures.kt`** (test) — add field to `testEndpoints`
 
+The `UrlNavigator` steps apply to browser destinations only, not service/download
+endpoints. Graph catalog downloads use `graph-catalogue-location` and
+`graph-catalogue-signature`; both currently target `refs/heads/lua-canvas-graph`.
+The remote configuration provider itself still reads configuration from master,
+so the new fields must be published there before release-mode loading can use them.
+
 ## Retiring an endpoint
 
 Removing a current UI button does not authorize deleting its shared configuration

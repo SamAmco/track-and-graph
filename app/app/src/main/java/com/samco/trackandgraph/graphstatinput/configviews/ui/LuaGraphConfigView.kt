@@ -65,13 +65,12 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.samco.trackandgraph.R
 import com.samco.trackandgraph.data.lua.dto.LuaValueAccessor
 import com.samco.trackandgraph.graphstatinput.GraphStatConfigEvent
 import com.samco.trackandgraph.graphstatinput.configviews.viewmodel.LuaGraphConfigViewModel
-import com.samco.trackandgraph.graphstatinput.configviews.viewmodel.LuaGraphConfigViewModel.NetworkError
+import com.samco.trackandgraph.graphstatinput.configviews.viewmodel.LuaGraphConfigViewModel.LuaGraphImportError
 import com.samco.trackandgraph.graphstatinput.configviews.viewmodel.LuaGraphConfigurationUiState
 import com.samco.trackandgraph.lua.ui.LuaUiContent
 import com.samco.trackandgraph.graphstatinput.configviews.viewmodel.LuaGraphFeatureUiData
@@ -106,24 +105,18 @@ fun LuaGraphConfigView(
     scrollState: ScrollState,
     graphStatId: Long?,
     onConfigEvent: (GraphStatConfigEvent?) -> Unit,
-    resetRequest: Int,
+    viewModel: LuaGraphConfigViewModel,
 ) {
-    val viewModel = hiltViewModel<LuaGraphConfigViewModel>().apply {
-        init(graphStatId)
-    }
+    viewModel.init(graphStatId)
 
     LaunchedEffect(viewModel) {
         viewModel.getConfigFlow().collect { onConfigEvent(it) }
     }
 
-    LaunchedEffect(viewModel, resetRequest) {
-        if (resetRequest > 0) viewModel.reset()
-    }
-
     val context = LocalContext.current
     LaunchedEffect(viewModel) {
-        for (networkError in viewModel.networkErrorToastEvents) {
-            showErrorToast(context, networkError)
+        for (importError in viewModel.importErrors) {
+            showErrorToast(context, importError)
         }
     }
 
@@ -177,11 +170,11 @@ private fun LuaGraphRenderedConfigurationView(
     )
 }
 
-private fun showErrorToast(context: Context, networkError: NetworkError) {
-    val text = when (networkError) {
-        is NetworkError.Uri -> context.getString(R.string.failed_to_download_file, networkError.uri)
-        is NetworkError.Generic -> context.getString(R.string.network_generic_error)
-        is NetworkError.InvalidPackage -> context.getString(R.string.invalid_lua_graph_package)
+private fun showErrorToast(context: Context, importError: LuaGraphImportError) {
+    val text = when (importError) {
+        is LuaGraphImportError.DownloadFailed -> context.getString(R.string.failed_to_download_file, importError.uri)
+        LuaGraphImportError.NetworkFailure -> context.getString(R.string.network_generic_error)
+        LuaGraphImportError.InvalidPackage -> context.getString(R.string.invalid_lua_graph_package)
     }
     Toast.makeText(context, text, Toast.LENGTH_LONG).show()
 }

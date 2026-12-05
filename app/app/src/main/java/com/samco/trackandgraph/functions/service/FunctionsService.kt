@@ -16,6 +16,8 @@
  */
 package com.samco.trackandgraph.functions.service
 
+import com.samco.trackandgraph.catalog.SignatureData
+
 /**
  * Data class containing the Lua functions file and its signature data
  */

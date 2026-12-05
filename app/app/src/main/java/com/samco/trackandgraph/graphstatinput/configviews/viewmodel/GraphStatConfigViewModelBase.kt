@@ -69,7 +69,9 @@ abstract class GraphStatConfigViewModelBase<T : GraphStatConfigEvent.ConfigData<
             loadFeatureData()
             graphStatId?.let { loadGraphStat(it) } ?: withContext(ui) { onDataLoaded(null) }
         }
-        viewModelScope.launch(ui) { onUpdate() }
+        // Schedule the initial update now so it cannot later cancel a user action submitted
+        // immediately after init(). Both update paths already wait for initJob to finish.
+        onUpdate()
     }
 
     private suspend fun loadFeatureData() {

@@ -47,7 +47,6 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -76,6 +75,7 @@ import com.samco.trackandgraph.ui.ui.resolve
 import com.samco.trackandgraph.graphstatinput.configviews.ui.LuaGraphConfigView
 import com.samco.trackandgraph.graphstatinput.configviews.ui.PieChartConfigView
 import com.samco.trackandgraph.graphstatinput.configviews.ui.TimeHistogramConfigView
+import com.samco.trackandgraph.graphstatinput.configviews.viewmodel.LuaGraphConfigViewModel
 import com.samco.trackandgraph.graphstatview.factories.viewdto.IGraphStatViewData
 import com.samco.trackandgraph.graphstatview.ui.GraphStatCardView
 import com.samco.trackandgraph.remoteconfig.UrlNavigator
@@ -177,21 +177,30 @@ internal fun GraphStatInputView(
 ) {
     val loading = viewModel.loading.observeAsState(true)
     val demoViewData by viewModel.demoViewData.observeAsState()
+    val selectionViewModel: GraphTypeSelectionViewModel = hiltViewModel()
+    val luaGraphViewModel: LuaGraphConfigViewModel = hiltViewModel()
 
     Column(modifier = Modifier.fillMaxHeight()) {
         var demoYOffset by remember { mutableFloatStateOf(0f) }
         var demoVisible by remember { mutableStateOf(false) }
-        var luaGraphResetRequest by remember { mutableIntStateOf(0) }
 
         val selectedGraphType = viewModel.graphStatType.observeAsState(GraphStatType.LINE_GRAPH)
 
         Box(modifier = Modifier.weight(1f)) {
             GraphStatInputViewForm(
                 graphName = viewModel.graphName,
-                selectedGraphType = selectedGraphType,
-                setGraphType = { graphType ->
-                    if (graphType == GraphStatType.LUA_SCRIPT) luaGraphResetRequest++
-                    viewModel.setGraphType(graphType)
+                graphTypeSelector = {
+                    GraphStatTypeSelector(
+                        selectedItem = selectedGraphType,
+                        onSelectGraph = { type, packageData ->
+                            if (type == GraphStatType.LUA_SCRIPT) {
+                                luaGraphViewModel.init(graphStatId)
+                                luaGraphViewModel.selectPackage(packageData)
+                            }
+                            viewModel.setGraphType(type)
+                        },
+                        viewModel = selectionViewModel,
+                    )
                 },
                 setGraphStatName = viewModel::setGraphStatName,
                 updateMode = viewModel.updateMode.observeAsState(false),
@@ -201,7 +210,7 @@ internal fun GraphStatInputView(
                         graphType = selectedGraphType,
                         graphStatId = graphStatId,
                         scrollState = scrollState,
-                        luaGraphResetRequest = luaGraphResetRequest,
+                        luaGraphViewModel = luaGraphViewModel,
                     )
                 },
             )
@@ -242,8 +251,7 @@ internal fun GraphStatInputView(
 private fun GraphStatInputViewForm(
     modifier: Modifier = Modifier,
     graphName: TextFieldValue,
-    selectedGraphType: State<GraphStatType>,
-    setGraphType: (GraphStatType) -> Unit,
+    graphTypeSelector: @Composable () -> Unit,
     setGraphStatName: (TextFieldValue) -> Unit = {},
     scrollState: ScrollState = rememberScrollState(),
     updateMode: State<Boolean>,
@@ -274,10 +282,7 @@ private fun GraphStatInputViewForm(
     DialogInputSpacing()
 
     if (!updateMode.value) {
-        GraphStatTypeSelector(
-            selectedItem = selectedGraphType,
-            setGraphType = setGraphType
-        )
+        graphTypeSelector()
     }
 
     DialogInputSpacing()
@@ -293,8 +298,9 @@ private fun GraphStatInputViewFormPreview() = TnGComposeTheme {
     Surface {
         GraphStatInputViewForm(
             graphName = TextFieldValue("Graph Stat Name"),
-            selectedGraphType = remember { mutableStateOf(GraphStatType.LINE_GRAPH) },
-            setGraphType = {},
+            graphTypeSelector = {
+                GraphStatTypeSelectorButton(stringResource(R.string.graph_type_line_graph), {})
+            },
             updateMode = remember { mutableStateOf(false) },
             configInputView = {}
         )
@@ -425,7 +431,7 @@ fun ConfigInputView(
     onConfigEvent: (GraphStatConfigEvent?) -> Unit,
     graphStatId: Long?,
     scrollState: ScrollState,
-    luaGraphResetRequest: Int,
+    luaGraphViewModel: LuaGraphConfigViewModel,
 ) {
     when (graphType.value) {
         GraphStatType.LINE_GRAPH -> LineGraphConfigView(
@@ -463,7 +469,7 @@ fun ConfigInputView(
             scrollState = scrollState,
             graphStatId = graphStatId,
             onConfigEvent = onConfigEvent,
-            resetRequest = luaGraphResetRequest,
+            viewModel = luaGraphViewModel,
         )
     }
 }
