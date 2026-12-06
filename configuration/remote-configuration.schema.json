@@ -16,9 +16,12 @@
         "tutorial-graphs",
         "tutorial-functions-reminders",
         "lua-community-scripts-root",
+        "lua-graphs-docs",
         "play-store-page",
         "function-catalogue-location",
         "function-catalogue-signature",
+        "graph-catalogue-location",
+        "graph-catalogue-signature",
         "functions-docs",
         "lua-custom-functions-docs",
         "app-lock-docs",
@@ -54,6 +57,11 @@
           "type": "string",
           "format": "uri"
         },
+        "lua-graphs-docs": {
+          "type": "string",
+          "format": "uri",
+          "description": "Developer guide for writing Lua graph scripts and packages"
+        },
         "play-store-page": {
           "type": "string",
           "format": "uri"
@@ -72,6 +80,16 @@
           "type": "string",
           "format": "uri",
           "description": "URL to the functions documentation"
+        },
+        "graph-catalogue-location": {
+          "type": "string",
+          "format": "uri",
+          "description": "URL to the ZIP graph catalogue"
+        },
+        "graph-catalogue-signature": {
+          "type": "string",
+          "format": "uri",
+          "description": "URL to the graph catalogue signature file"
         },
         "lua-custom-functions-docs": {
           "type": "string",
