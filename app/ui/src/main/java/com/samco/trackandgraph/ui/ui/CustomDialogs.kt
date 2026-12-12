@@ -63,7 +63,6 @@ fun CustomDialog(
     dismissOnBackPress: Boolean = true,
     backgroundColor: Color = MaterialTheme.colorScheme.surface,
     width: DialogWidth = DialogWidth.Standard,
-    decorFitsSystemWindows: Boolean? = null,
     supportSmoothHeightAnimation: Boolean = false,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
@@ -71,8 +70,7 @@ fun CustomDialog(
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(
-            decorFitsSystemWindows = decorFitsSystemWindows
-                ?: !supportSmoothHeightAnimation,
+            decorFitsSystemWindows = !supportSmoothHeightAnimation,
             dismissOnClickOutside = dismissOnClickOutside,
             dismissOnBackPress = dismissOnBackPress,
             usePlatformDefaultWidth = width == DialogWidth.Standard,

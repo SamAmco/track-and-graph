@@ -130,7 +130,6 @@ private fun NodeSelectionDialogUi(
         onDismissRequest = onDismiss,
         scrollContent = false,
         width = width,
-        decorFitsSystemWindows = false,
         paddingValues = PaddingValues(inputSpacingLarge),
         supportSmoothHeightAnimation = true,
     ) {
