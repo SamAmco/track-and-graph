@@ -142,6 +142,15 @@ A canvas cannot know its exact bounds during root UI generation. `ui.canvas` the
 
 There is no Lua/Compose ping-pong for individual drawing operations. Lua records a complete instruction list, then Compose draws it. The draw callback is a closure in the same Lua environment as `render`, so it can retain state and values from the render context; canvas-specific data should remain limited to facts only known after measurement, such as exact bounds.
 
+`LuaValueHandleImpl` field access creates a fresh wrapper, including when reading
+the same function again. `LuaCanvas` must remember its draw handle by rendered
+node identity before using it as a `remember`/`produceState` key. A fresh handle
+on each recomposition resets measured size and restarts the callback, causing a
+continuous redraw loop even while idle. A changed rendered node still refreshes
+the remembered callback. Diagnose this separately from root-render logs: canvas
+callbacks do not invoke the root renderer. On-device verification should check
+that settled canvases produce no frames while idle, as well as scroll timings.
+
 Standard linear, horizontal, vertical, radial, and sweep gradients are represented as serializable brush descriptions. The same boundary models Compose blend modes, tint/color-matrix/lighting filters, common path effects, and scoped or batched transforms. Paths support ordinary segment construction plus non-returning additions and mutations; operations that synchronously return computed geometry are not exposed.
 
 Canvas text uses Compose's native horizontal `TextAlign`. When an instruction supplies `size`, the bridge fixes the measured paragraph width to `size.width`; merely applying a maximum width leaves short labels at their intrinsic width and makes center/end alignment appear left-aligned. Height is intentionally different: `size.height` remains only the maximum measurement height so the result retains its natural text height.

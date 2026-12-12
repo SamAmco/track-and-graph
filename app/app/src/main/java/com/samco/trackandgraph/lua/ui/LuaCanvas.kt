@@ -35,7 +35,9 @@ internal fun LuaCanvas(
     modifier: Modifier,
     onError: (Throwable) -> Unit,
 ) {
-    val draw = node["draw"]?.asFunction() ?: return
+    // Field access creates a new handle even for the same Lua function. Keep it stable for
+    // this rendered node, otherwise size updates restart the draw effect on every recomposition.
+    val draw = remember(node) { node["draw"]?.asFunction() } ?: return
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     var size by remember(draw) { mutableStateOf(IntSize.Zero) }
