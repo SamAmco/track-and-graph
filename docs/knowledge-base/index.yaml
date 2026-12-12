@@ -19,8 +19,8 @@ docs:
 
   - file: graph-rendering.md
     title: Graph rendering — native Compose Canvas charts
-    description: Renderer-neutral graph contracts; native Compose line, bar, histogram, and pie renderers share layout, label, viewport, reveal, styling, and defensive-validation infrastructure.
-    keywords: [graph, chart, rendering, AndroidPlot, Vico, Compose, Canvas, line-graph, LineGraphView, LineGraphPerf, Logcat, performance, ILineGraphViewData, LineGraphPoint, bar-chart, BarChartView, IBarChartViewData, histogram, TimeHistogramView, pie-chart, PieChartView, marker, axis, label, zoom, pan, viewport, inspection-mode, Lua, migration, NaN, zero-range, finite]
+    description: Renderer-neutral graph contracts; native Compose line, bar, histogram, and pie renderers share layout, label, viewport, reveal, styling, and defensive-validation infrastructure; app-wide measured graph loading-height cache.
+    keywords: [GraphHeightCache, loading-height, cache, placeholder, graph, chart, rendering, AndroidPlot, Vico, Compose, Canvas, line-graph, LineGraphView, LineGraphPerf, Logcat, performance, ILineGraphViewData, LineGraphPoint, bar-chart, BarChartView, IBarChartViewData, histogram, TimeHistogramView, pie-chart, PieChartView, marker, axis, label, zoom, pan, viewport, inspection-mode, Lua, migration, NaN, zero-range, finite]
 
   - file: app-lock.md
     title: App lock — security boundary, persistence, and UI shell

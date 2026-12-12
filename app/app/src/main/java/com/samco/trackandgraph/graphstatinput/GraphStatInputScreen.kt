@@ -43,6 +43,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -79,6 +80,7 @@ import com.samco.trackandgraph.graphstatinput.configviews.ui.TimeHistogramConfig
 import com.samco.trackandgraph.graphstatinput.configviews.viewmodel.LuaGraphConfigViewModel
 import com.samco.trackandgraph.graphstatview.factories.viewdto.IGraphStatViewData
 import com.samco.trackandgraph.graphstatview.ui.GraphStatCardView
+import com.samco.trackandgraph.graphstatview.ui.LocalGraphHeightCache
 import com.samco.trackandgraph.remoteconfig.UrlNavigator
 import com.samco.trackandgraph.ui.compose.appbar.AppBarConfig
 import com.samco.trackandgraph.ui.compose.appbar.LocalTopBarController
@@ -338,14 +340,18 @@ private fun DemoOverlay(
         val offsetRatio = max(0f, min(demoYOffset * 3f, displayHeight) / max(1f, displayHeight))
         val offset = -offsetRatio * invisiblePixels
 
-        GraphStatCardView(
-            modifier = Modifier
-                .fillMaxWidth()
-                .offset(y = offset.dp)
-                .wrapContentHeight(align = Alignment.Top, unbounded = true)
-                .onSizeChanged { demoHeight = it.height.toFloat() },
-            graphStatViewData = demoViewData
-        )
+        // Editor previews share an unsaved ID, or show unsaved edits to an existing graph.
+        // Neither should read or overwrite measurements for saved graph cards.
+        CompositionLocalProvider(LocalGraphHeightCache provides null) {
+            GraphStatCardView(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .offset(y = offset.dp)
+                    .wrapContentHeight(align = Alignment.Top, unbounded = true)
+                    .onSizeChanged { demoHeight = it.height.toFloat() },
+                graphStatViewData = demoViewData
+            )
+        }
     }
 }
 

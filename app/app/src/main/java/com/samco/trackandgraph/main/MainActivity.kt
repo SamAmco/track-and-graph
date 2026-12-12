@@ -46,6 +46,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
+import com.samco.trackandgraph.graphstatview.GraphHeightCache
+import com.samco.trackandgraph.graphstatview.ui.LocalGraphHeightCache
 import com.samco.trackandgraph.IntentActions
 import com.samco.trackandgraph.applock.AppLockGate
 import com.samco.trackandgraph.applock.AppLockRepository
@@ -126,6 +128,9 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var appLockRepository: AppLockRepository
 
+    @Inject
+    lateinit var graphHeightCache: GraphHeightCache
+
     private val viewModel by viewModels<MainActivityViewModel>()
 
     private val currentTheme: MutableState<ThemeSelection> by lazy { mutableStateOf(getThemeValue()) }
@@ -154,7 +159,10 @@ class MainActivity : AppCompatActivity() {
             consumeWindowInsets = false
             setContent {
                 val pendingDeepLink by viewModel.pendingDeepLink.collectAsStateWithLifecycle()
-                CompositionLocalProvider(LocalSettings provides tngSettings) {
+                CompositionLocalProvider(
+                    LocalSettings provides tngSettings,
+                    LocalGraphHeightCache provides graphHeightCache,
+                ) {
                     AppLockGate {
                         var showTutorial by remember { mutableStateOf(prefHelper.isFirstRun()) }
                         AnimatedContent(showTutorial) { show ->

@@ -20,6 +20,7 @@ import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.jakewharton.threetenabp.AndroidThreeTen
+import com.samco.trackandgraph.graphstatview.GraphHeightCache
 import com.samco.trackandgraph.reminders.ReminderInteractor
 import com.samco.trackandgraph.support.SupportBillingRecovery
 import dagger.hilt.android.HiltAndroidApp
@@ -37,6 +38,10 @@ class TrackAndGraphApplication : Application(), Configuration.Provider {
 
     @Inject
     lateinit var supportBillingRecovery: SupportBillingRecovery
+
+    // Eager injection starts the small cache read before any graph UI is composed.
+    @Inject
+    lateinit var graphHeightCache: GraphHeightCache
 
     override fun onCreate() {
         super.onCreate()

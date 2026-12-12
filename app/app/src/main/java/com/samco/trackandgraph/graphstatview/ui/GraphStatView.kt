@@ -17,7 +17,6 @@
 package com.samco.trackandgraph.graphstatview.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -25,13 +24,11 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,15 +37,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.samco.trackandgraph.R
 import com.samco.trackandgraph.data.database.dto.GraphStatType
@@ -60,15 +54,12 @@ import com.samco.trackandgraph.graphstatview.factories.viewdto.ILastValueViewDat
 import com.samco.trackandgraph.graphstatview.factories.viewdto.ILineGraphViewData
 import com.samco.trackandgraph.graphstatview.factories.viewdto.ILuaGraphViewData
 import com.samco.trackandgraph.graphstatview.factories.viewdto.ILuaCustomGraphViewData
-import com.samco.trackandgraph.lua.ui.LuaUiHost
 import com.samco.trackandgraph.graphstatview.factories.viewdto.IPieChartViewData
-import com.samco.trackandgraph.graphstatview.factories.viewdto.ITextViewData
 import com.samco.trackandgraph.graphstatview.factories.viewdto.ITimeHistogramViewData
 import com.samco.trackandgraph.ui.ui.DialogInputSpacing
 import com.samco.trackandgraph.ui.ui.FadingScrollColumn
 import com.samco.trackandgraph.ui.ui.smallIconSize
 import com.samco.trackandgraph.data.lua.dto.LuaScriptException
-import com.samco.trackandgraph.data.lua.dto.LuaValueSnapshot
 import org.threeten.bp.OffsetDateTime
 
 @Composable
@@ -153,24 +144,35 @@ private fun GraphStatViewContent(
     DialogInputSpacing()
 
     when (graphStatViewData.state) {
-        IGraphStatViewData.State.LOADING -> {
-            Box(
-                modifier = modifier.heightIn(min = guessHeight(graphStatViewData)),
-                contentAlignment = Alignment.Center
-            ) { CircularProgressIndicator(
-                modifier = Modifier.testTag("loadingIndicator")
-            ) }
-        }
+        IGraphStatViewData.State.LOADING -> GraphHeightCacheLayout(
+            modifier = modifier,
+            graphOrStat = graphStatViewData.graphOrStat,
+            graphViewMode = graphViewMode,
+        ) { height, _ -> GraphLoadingView(Modifier.fillMaxWidth(), height) }
 
         IGraphStatViewData.State.ERROR -> GraphError(modifier, graphStatViewData)
 
-        else -> GraphStatInnerViewOrLuaGraph(
-            modifier = modifier,
-            graphStatViewData = graphStatViewData,
-            graphViewMode = graphViewMode,
-            graphBackgroundColor = graphBackgroundColor,
-            timeMarker = timeMarker,
-        )
+        IGraphStatViewData.State.READY -> {
+            if (graphStatViewData is ILuaGraphViewData) {
+                LuaGraphView(
+                    modifier = modifier,
+                    graphStatViewData = graphStatViewData,
+                    graphViewMode = graphViewMode,
+                    graphBackgroundColor = graphBackgroundColor,
+                    timeMarker = timeMarker,
+                )
+            } else {
+                MeasuredGraphBody(modifier, graphStatViewData.graphOrStat, graphViewMode) {
+                    NativeGraphStatView(
+                        modifier = Modifier.fillMaxWidth(),
+                        graphStatViewData = graphStatViewData,
+                        graphViewMode = graphViewMode,
+                        graphBackgroundColor = graphBackgroundColor,
+                        timeMarker = timeMarker,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -178,7 +180,7 @@ private fun GraphStatViewContent(
 private fun GraphHeading(
     graphStatViewData: IGraphStatViewData,
 ) {
-    if (graphStatViewData is ILuaGraphViewData) {
+    if (graphStatViewData.graphOrStat.type == GraphStatType.LUA_SCRIPT) {
         val annotatedString = remember(graphStatViewData) {
             buildAnnotatedString {
                 appendInlineContent("lua_icon")
@@ -223,7 +225,7 @@ private fun GraphError(
 ) = GraphThrowableError(modifier, graphStatViewData.error)
 
 @Composable
-private fun GraphThrowableError(
+internal fun GraphThrowableError(
     modifier: Modifier = Modifier,
     error: Throwable?,
 ) {
@@ -255,86 +257,8 @@ private fun GraphThrowableError(
     }
 }
 
-private fun guessHeight(graphStatViewData: IGraphStatViewData): Dp {
-    return when (graphStatViewData.graphOrStat.type) {
-        GraphStatType.AVERAGE_TIME_BETWEEN, GraphStatType.LAST_VALUE -> 125.dp
-        GraphStatType.LINE_GRAPH,
-        GraphStatType.PIE_CHART,
-        GraphStatType.TIME_HISTOGRAM,
-        GraphStatType.LUA_SCRIPT,
-        GraphStatType.BAR_CHART -> 240.dp
-    }
-}
-
 @Composable
-private fun GraphStatInnerViewOrLuaGraph(
-    modifier: Modifier,
-    graphStatViewData: IGraphStatViewData,
-    graphViewMode: GraphViewMode,
-    graphBackgroundColor: Color,
-    timeMarker: OffsetDateTime? = null,
-) {
-    if (graphStatViewData is ILuaGraphViewData) {
-        UnwrappedLuaGraphView(
-            modifier = modifier,
-            graphStatViewData = graphStatViewData,
-            graphViewMode = graphViewMode,
-            graphBackgroundColor = graphBackgroundColor,
-            timeMarker = timeMarker,
-        )
-    } else {
-        GraphStatInnerView(
-            modifier = modifier,
-            graphStatViewData = graphStatViewData,
-            graphViewMode = graphViewMode,
-            graphBackgroundColor = graphBackgroundColor,
-            timeMarker = timeMarker,
-        )
-    }
-}
-
-@Composable
-private fun UnwrappedLuaGraphView(
-    modifier: Modifier,
-    graphStatViewData: ILuaGraphViewData,
-    graphViewMode: GraphViewMode,
-    graphBackgroundColor: Color,
-    timeMarker: OffsetDateTime? = null,
-) {
-    if (!graphStatViewData.hasData) {
-        GraphErrorView(
-            modifier = modifier,
-            error = R.string.graph_stat_view_not_enough_data_graph
-        )
-        return
-    }
-
-    val unwrapped = graphStatViewData.wrapped ?: return
-
-    when (unwrapped) {
-        is ITextViewData -> LuaTextView(textData = unwrapped)
-        is ILuaCustomGraphViewData -> LuaUiHost(
-            modifier = modifier,
-            content = unwrapped.content,
-            errorContent = { GraphThrowableError(error = it) },
-            additionalParams = mapOf(
-                "view_mode" to LuaValueSnapshot.StringValue(when (graphViewMode) {
-                    GraphViewMode.ListMode -> "LIST"
-                    is GraphViewMode.FullScreenMode -> "FULL_SCREEN"
-                }),
-            ),
-        )
-        else -> GraphStatInnerView(
-            graphStatViewData = unwrapped,
-            graphViewMode = graphViewMode,
-            graphBackgroundColor = graphBackgroundColor,
-            timeMarker = timeMarker,
-        )
-    }
-}
-
-@Composable
-private fun GraphStatInnerView(
+internal fun NativeGraphStatView(
     modifier: Modifier = Modifier,
     graphStatViewData: IGraphStatViewData,
     graphViewMode: GraphViewMode,

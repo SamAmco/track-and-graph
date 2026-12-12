@@ -64,6 +64,14 @@ A UI renderer receives a context containing:
 
 Theme mode comes from the explicit `TnGComposeTheme` selection, not from guessing based on color luminance or independently reading the system setting. Visual colors should normally use `tng.theme.color` tokens so the app resolves them against the current theme. The mode string is for behavior that genuinely differs between light and dark modes.
 
+`LuaUiHost` has optional `loadingContent` and `contentModifier` slots and knows nothing
+about graph IDs or height caching. The graph-specific `LuaCustomGraphView` owns both
+slots: the first retains the cached body height until `render_graph` completes, and
+the second measures only the successful rendered tree. `GraphHeightCacheLayout`
+shares key/estimate/measurement logic with native graph cards. The view-data READY state does
+not mean this asynchronous UI render has finished. Keep placeholder constraints out
+of the renderer's root context, and never record loading/error sizes as graph heights.
+
 The initial context fields are intended to be dependable. Future optional fields must be additive; scripts targeting them should nil-check so they can degrade gracefully on older app versions.
 
 For coarse responsive decisions such as changing a graph's orientation, compare `constraints.max_width / density` to a dp breakpoint during `render`. The constraints choose the component tree; the measured canvas callback remains the source of truth for exact drawing geometry. Do not treat root constraints as the final canvas bounds.

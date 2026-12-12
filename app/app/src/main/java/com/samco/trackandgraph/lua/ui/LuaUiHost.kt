@@ -55,6 +55,7 @@ import com.samco.trackandgraph.ui.theming.TngColors
 import com.samco.trackandgraph.ui.theming.tngColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 private val LocalLuaUiErrorHandler = staticCompositionLocalOf<(Throwable) -> Unit> {
     { throw it }
@@ -71,6 +72,8 @@ internal fun LuaUiHost(
     errorContent: @Composable (Throwable) -> Unit,
     onRendered: (LuaValueAccessor) -> Unit = {},
     additionalParams: Map<String, LuaValueAccessor> = emptyMap(),
+    loadingContent: @Composable () -> Unit = {},
+    contentModifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
@@ -99,7 +102,10 @@ internal fun LuaUiHost(
             if (renderResult?.isSuccess == true) result.getOrNull()?.let(onRendered)
         }
         LaunchedEffect(content, context, additionalParams) {
-            publish(captureLuaUiResult { content.render(context, additionalParams) })
+            Timber.tag("LuaUiHost").d("render start widthPx=%d", constraints.maxWidth)
+            val result = captureLuaUiResult { content.render(context, additionalParams) }
+            publish(result)
+            Timber.tag("LuaUiHost").d("render complete success=%s", result.isSuccess)
         }
         val coroutineScope = rememberCoroutineScope()
         val actionHandler: (List<LuaUiAction>) -> Unit = { actions ->
@@ -110,13 +116,18 @@ internal fun LuaUiHost(
         val error = callbackError ?: renderResult?.exceptionOrNull()
         if (error != null) {
             errorContent(error)
+        } else if (renderResult == null) {
+            loadingContent()
         } else {
             renderResult?.getOrNull()?.let { tree ->
-                CompositionLocalProvider(
-                    LocalLuaUiErrorHandler provides { callbackError = it },
-                    LocalLuaUiActionHandler provides actionHandler,
-                ) {
-                    LuaNode(tree, content)
+                // Apply measurement only to rendered content, never the loading/error UI.
+                Box(modifier = contentModifier) {
+                    CompositionLocalProvider(
+                        LocalLuaUiErrorHandler provides { callbackError = it },
+                        LocalLuaUiActionHandler provides actionHandler,
+                    ) {
+                        LuaNode(tree, content)
+                    }
                 }
             }
         }

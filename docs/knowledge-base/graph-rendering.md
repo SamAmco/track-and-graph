@@ -2,6 +2,7 @@
 title: Graph rendering — native Compose Canvas charts
 description: Renderer-neutral graph contracts; native Compose line, bar, histogram, and pie renderers share layout, label, reveal, styling, and defensive-validation infrastructure.
 topics:
+  - Measured graph loading-height cache and startup persistence
   - Renderer-neutral graph view-data contracts
   - Compose Canvas line-graph rendering
   - Compose Canvas stacked bar-chart rendering
@@ -89,3 +90,63 @@ Default colors follow the palette's contrast-spreading sequence and wrap safely.
 Do not add chart-library types to graph view-data contracts. Standard and Lua producers should emit the same domain values, and any measured layout or renderer models should remain inside the Compose UI. When adding graph behavior that applies to more than one renderer, extend the neutral Canvas helpers instead of forking it per chart.
 
 Compose each size-dependent Canvas renderer inside `BoxWithConstraints` and calculate its layout once from the exact measured pixel constraints. The same layout must feed drawing and gesture hit-testing; do not reintroduce an `onSizeChanged` state round trip or a second inspection-only layout calculation. Compose preview and screenshot rendering still runs in inspection mode, so the common reveal starts fully visible there rather than waiting for an animation that the preview capture will not advance.
+
+## Loading height cache
+
+`graphstatview/GraphHeightCache.kt` is a Hilt singleton exposed to Compose through
+`LocalGraphHeightCache` in `MainActivity`. Application injection starts an asynchronous
+startup read. `GraphStatViewContent` handles outer data loading/errors and dispatches
+READY data to native or Lua graph composables. `GraphHeightCacheLayout` shares key
+construction, loading estimates, and a measurement modifier; it does not decide when
+a renderer is ready. `MeasuredGraphBody` applies that modifier to synchronous native
+and text graph bodies, including legends and wrapping text. Headings and spacing are
+already laid out while loading. The Lua heading icon depends on `graphOrStat.type`,
+not the view-data subtype: generic loading DTOs must show the same icon so adding it
+on READY cannot push a long title onto another line. Loading and ERROR placeholders never feed their
+heights back into the cache, and cached heights never constrain ready content.
+
+Custom Lua graphs have a second asynchronous loading phase: their view data can already
+be READY while `LuaUiHost` is still invoking `render_graph`, including after a lazy-list
+item is disposed and recreated during scrolling. `LuaCustomGraphView` in `LuaGraphView.kt`
+owns this phase: it gets an estimate from `GraphHeightCacheLayout`, supplies the host's
+loading placeholder, and applies the measurement modifier only to successfully rendered
+content. Neither placeholder sizing nor content measurement changes the constraints
+supplied to the Lua renderer. `LuaUiHost` stays independent of graph IDs and the cache.
+Lua graphs that produce native graphs/text use the outer saved Lua graph's identity
+for caching, rather than the unwrapped renderer's graph type.
+
+Diagnostic Logcat tags: `GraphHeightCache` logs restored entry counts, estimates
+(graph ID, width, dp height, exact-hit status), and changed measurements. `LuaUiHost`
+logs initial render start/completion. These log on loading/render events, not draw frames.
+
+Exact keys contain graph ID, graph type, content constraint max width in pixels, density,
+font scale, and locale tags. Lookup and recording use the same constraint-width key;
+`onSizeChanged` supplies only the measured height. Heights are stored in dp. Missing keys use the closest previous
+measurement for the same graph and type, comparing dp width, font scale, and locale;
+ties prefer the most recent measurement. If this graph has no measurements, native
+graph types borrow the median height from other graphs of the same type, with matching
+locale, font scale within 0.05, and dp width within 10%. Each graph contributes only its
+closest matching measurement, so graphs measured in many contexts do not dominate.
+Lua graphs skip this tier because their layouts can be unrelated. The final fallback
+is the shared type-based 125dp/240dp estimate. Keep `fallbackHeight` exhaustive, without
+an `else`, so adding a graph type requires an explicit fallback height decision.
+Changes to graph data/configuration intentionally retain the old
+estimate until the new content is measured. Full-screen views bypass cache lookups and
+measurement entirely and retain the type-based loading fallback.
+
+The cache keeps the latest 4,096 distinct measurements. It reuses `storage/FileCache`
+(`cacheDir/filestore/graph-heights.data`, no ETag), with a versioned binary snapshot and
+one IO coroutine that loads before processing writes. Writes debounce for one second;
+unchanged measurements do not schedule writes. Fresh measurements win over startup
+restoration. Missing, corrupt, or incompatible files are expendable and use the normal
+fallback. A process killed during the debounce window can lose recent measurements.
+The file lives in Android cache storage and is excluded from app backup. Startup never
+blocks the main thread; loading placeholders refresh their estimate when restoration
+finishes. All Long graph IDs, including zero and negative values, are valid cache keys.
+The graph editor's `DemoOverlay` explicitly provides a null `LocalGraphHeightCache`,
+so new-graph previews sharing an unsaved ID and previews of unsaved edits neither read
+nor overwrite saved graph measurements. Previews without a provider use the same type
+fallback without disk access.
+
+`GraphHeightCacheTest` covers lookup/fallback isolation, debouncing, persistence,
+startup races, corruption, invalid measurements, and bounded eviction.
