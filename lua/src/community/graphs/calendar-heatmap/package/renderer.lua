@@ -37,10 +37,20 @@ local function draw_day(scope, data, index, x, y, tile)
 end
 
 -- The list card remains a compact strip of the most recent weeks.
-local function draw_calendar(scope, data, font_scale)
-	local geometry = layout(scope.size.width, scope.density, font_scale)
-	if geometry == nil then return end
+-- Use the same header decision for the canvas height and its measured drawing pass.
+local function calendar_geometry(data, width, density, font_scale)
+	local geometry = layout(width, density, font_scale)
+	if geometry == nil then return nil end
 	local calendar = data.calendar(geometry.weeks)
+	if next(calendar.year_labels) ~= nil then
+		geometry = layout(width, density, font_scale, true)
+	end
+	return geometry, calendar
+end
+
+local function draw_calendar(scope, data, font_scale)
+	local geometry, calendar = calendar_geometry(data, scope.size.width, scope.density, font_scale)
+	if geometry == nil then return end
 	calendar.sources = data.sources
 	local top = math.floor(math.max(0, scope.size.height - geometry.height) / 2)
 	local grid_width = geometry.weeks * geometry.step - 1
@@ -72,8 +82,9 @@ local function draw_calendar(scope, data, font_scale)
 		local heading = headings[index]
 		if heading.x + heading.minimum <= label_right then
 			local width = math.min(scope:dp(40 * font_scale), label_right - heading.x)
-			if heading.year then label(scope, heading.year, heading.x, top, width, geometry.header / 2) end
-			label(scope, heading.month, heading.x, top + geometry.header / 2, width, geometry.header / 2)
+			if heading.year then label(scope, heading.year, heading.x, top, width, geometry.label_height) end
+			label(scope, heading.month, heading.x, top + geometry.header - geometry.label_height,
+				width, geometry.label_height)
 			label_right = heading.x
 		end
 	end
@@ -149,9 +160,11 @@ return function(params)
 			children = { ui.column({ spacing = theme.spacing.large, children = sections }) },
 		})
 	else
+		local width = context.constraints and context.constraints.max_width or 320 * density
+		local geometry = calendar_geometry(data, width, density, font_scale)
 		children[1] = ui.canvas({
 			key = "calendar",
-			modifier = ui.modifier(ui.fill_width(), ui.height(ui.dp(36 * font_scale + 7 * 14 + 6 / density))),
+			modifier = ui.modifier(ui.fill_width(), ui.height(ui.px(geometry and geometry.height or 0))),
 			draw = function(scope) draw_calendar(scope, data, font_scale) end,
 		})
 	end

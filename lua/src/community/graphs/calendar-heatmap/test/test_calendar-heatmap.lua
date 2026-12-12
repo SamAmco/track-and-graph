@@ -134,6 +134,41 @@ M.list_mode_records_fixed_tiles_and_optional_legend = function(h)
     assert(blanks[8].top_left.x - blanks[1].top_left.x == 29)
 end
 
+M.list_header_only_reserves_a_year_line_when_needed = function(h)
+    local function render(month)
+        return h:prepare({ sources = { source_1 = { point(2026, month, 14, 1) } },
+            state = { show_legend = false } }):render({ context = portrait, view_mode = "LIST" })
+    end
+    local function height(graph)
+        for _, modifier in ipairs(graph:find("calendar").modifier) do
+            if modifier.type == "HEIGHT" then return modifier.value.value end
+        end
+        error("Missing canvas height")
+    end
+    local november, january = render(11), render(1)
+    assert(height(november) == 36 + 7 * 29 - 1, "Month-only header has one line")
+    assert(height(january) == height(november) + 36, "January reserves a year line")
+    for _, graph in ipairs({ november, january }) do
+        local recording = graph:draw("calendar", {
+            bounds = { width = portrait.constraints.max_width, height = height(graph) }, density = 2,
+        })
+        local year_seen = false
+        for _, instruction in ipairs(recording.instructions) do
+            if instruction.type == "TEXT" then
+                if instruction.text == "2026" then
+                    year_seen = true
+                    assert(instruction.top_left.y == 0)
+                elseif instruction.text == "Nov" and graph == november then
+                    assert(instruction.top_left.y == 0, "Month starts at canvas top without a year")
+                elseif instruction.text == "Jan" then
+                    assert(instruction.top_left.y == 36, "Month sits below the year")
+                end
+            end
+        end
+        assert(year_seen == (graph == january))
+    end
+end
+
 M.full_screen_packs_whole_months_and_centres_year_sections = function(h)
     local graph = h:prepare({ sources = { source_1 = {
         point(2026, 11, 14, 1), point(2024, 1, 1, 1),
