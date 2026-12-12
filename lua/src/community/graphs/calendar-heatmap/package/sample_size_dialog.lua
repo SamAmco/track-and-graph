@@ -27,15 +27,10 @@ function M.render(state)
 	if not state.sample_size_dialog_visible or not draft then return ui.spacer({}) end
 	draft.quantity = ui.text_field_value(draft.quantity)
 	local quantity = sampling.quantity(draft.quantity.text)
-	local choices, selected_label = {}, strings.weeks
+	local choices = {}
 	for _, unit in ipairs(sampling.units) do
 		local id = unit.id
-		if draft.unit == id then selected_label = unit.label end
-		choices[#choices + 1] = ui.dropdown_menu_item({
-			key = "sample_unit_" .. id,
-			child = ui.text({ text = unit.label }),
-			on_click = function() draft.unit = id; draft.menu_visible = false end,
-		})
+		choices[#choices + 1] = { id = id, label = unit.label }
 	end
 	local close = function() state.sample_size_dialog_visible = false; state.sample_size_draft = nil end
 	return ui.continue_cancel_dialog({
@@ -54,14 +49,9 @@ function M.render(state)
 				style = theme.text_style.title_medium, text_align = ui.TEXT_ALIGN.CENTER, auto_focus = true,
 				modifier = ui.modifier(ui.weight(0.6)), is_error = quantity == nil,
 				on_value_change = function(value) draft.quantity = value end }),
-			ui.box({ modifier = ui.modifier(ui.weight(1)), children = {
-				commonui.dropdown_anchor({ key = "sample_unit_button", text = selected_label,
-					modifier = ui.modifier(ui.fill_width()), text_align = ui.TEXT_ALIGN.START,
-					expanded = draft.menu_visible == true,
-					on_click = function() draft.menu_visible = true end }),
-				ui.dropdown_menu({ expanded = draft.menu_visible == true, children = choices,
-					on_dismiss_request = function() draft.menu_visible = false end }),
-			} }),
+			commonui.spinner({ key = "sample_unit", state = draft, items = choices, selected = draft.unit,
+				modifier = ui.modifier(ui.weight(1)), text_align = ui.TEXT_ALIGN.START,
+				on_selected = function(id) draft.unit = id end }),
 		} }),
 	})
 end

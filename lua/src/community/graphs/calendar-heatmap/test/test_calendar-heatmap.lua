@@ -38,10 +38,7 @@ M.configuration_callbacks_and_json_round_trip = function(h)
         feature_map = { source = { id = 42, path = "/Health/Steps" } } })
     screen:invoke("source_feature_1_dialog", "on_feature_selected", { id = 99, path = "/Health/Sleep" })
     screen:invoke("source_color_1_color_7", "on_click")
-    screen:invoke(matching(screen.ui, function(node)
-        return node.type == "DROPDOWN_MENU_ITEM" and type(node.child.text) == "table"
-            and node.child.text.en == "Range"
-    end), "on_click")
+    screen:invoke("source_mode_1_RANGE", "on_click")
     -- LuaK currently parses a lone minus as zero, unlike standard Lua. Use an
     -- unambiguously nonnumeric value here; that engine discrepancy is separate.
     screen:invoke("minimum", "on_value_change", ui.text_field_value("invalid"))
@@ -180,7 +177,7 @@ M.sample_size_and_legend_dropdowns_follow_native_order = function(h)
     assert(divider.modifier[3].value.value == 1, "Native divider thickness")
     assert(divider.modifier[4].color == "THEME_OUTLINE_VARIANT", "Native divider colour")
     assert(screen.ui.children[5].children[1].key == "add_source_control", "No data-sources heading")
-    local choices = screen:find("sample_size").children[2].children[2].children
+    local choices = screen:find("sample_size_dropdown").children
     local expected = { "ALL_DATA", "A_DAY", "A_WEEK", "A_MONTH", "THREE_MONTHS", "SIX_MONTHS", "A_YEAR" }
     assert(#choices == #expected + 1 and choices[#choices].key == "sample_size_CUSTOM",
         "Custom follows the native presets")
@@ -207,7 +204,7 @@ M.custom_sample_size_edits_a_draft_confirms_and_restores = function(h)
     assert(anchor.children[1].text_align == "START" and anchor.children[1].modifier[1].type == "WEIGHT",
         "Native unit text occupies remaining width and the arrow sits at the trailing edge")
     local dialog = screen:find("custom_sample_size_dialog")
-    local units = dialog.content.children[2].children[2].children
+    local units = screen:find("sample_unit_dropdown").children
     local ids = { "SECONDS", "MINUTES", "HOURS", "DAYS", "WEEKS", "MONTHS", "YEARS" }
     for index, id in ipairs(ids) do assert(units[index].key == "sample_unit_" .. id) end
     for _, text in ipairs({ "", "-1", "1.5", "no", "9999999999999999999999" }) do

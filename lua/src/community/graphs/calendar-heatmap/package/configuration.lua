@@ -18,37 +18,17 @@ local function initial_state(state)
 end
 
 local function dropdown_setting(state, field, label, choices, on_selected, selected_text)
-	local items, selected = {}, choices[1].label
-	local visible_key = field .. "_menu_visible"
-	for _, choice in ipairs(choices) do
-		local value, text = choice.id, choice.label
-		if state[field] == value then selected = text end
-		items[#items + 1] = ui.dropdown_menu_item({
-			key = field .. "_" .. tostring(value),
-			child = ui.text({ text = text }),
-			on_click = function()
-				if on_selected then on_selected(value) else state[field] = value end
-				state[visible_key] = false
-			end,
-		})
-	end
 	return ui.row({
 		key = field, alignment = ui.ALIGNMENT.CENTER,
 		modifier = ui.modifier(ui.fill_width(), ui.padding({ start = theme.spacing.medium })),
 		spacing = theme.spacing.large,
 		children = {
 			ui.text({ text = label, style = theme.text_style.title_small }),
-			ui.box({ modifier = ui.modifier(ui.weight(1)), children = {
-				commonui.dropdown_anchor({
-					key = field .. "_button", text = selected_text or selected,
-					expanded = state[visible_key] == true,
-					on_click = function() state[visible_key] = true end,
-				}),
-				ui.dropdown_menu({
-					expanded = state[visible_key] == true, children = items,
-					on_dismiss_request = function() state[visible_key] = false end,
-				}),
-			} }),
+			commonui.spinner({ key = field, state = state, items = choices, selected = state[field],
+				selected_text = selected_text, modifier = ui.modifier(ui.weight(1)),
+				on_selected = function(value)
+					if on_selected then on_selected(value) else state[field] = value end
+				end }),
 		},
 	})
 end
@@ -100,16 +80,6 @@ local function source_row(state, index, source)
 	source.mode = source.mode or "BINARY"
 	source.minimum = ui.text_field_value(source.minimum or "0")
 	source.maximum = ui.text_field_value(source.maximum or "100")
-	local mode_menu = {}
-	for _, mode in ipairs({ "BINARY", "RANGE" }) do
-		mode_menu[#mode_menu + 1] = ui.dropdown_menu_item({
-			on_click = function()
-				source.mode = mode
-				source.mode_menu_visible = false
-			end,
-			child = ui.text({ text = mode == "BINARY" and strings.binary or strings.range }),
-		})
-	end
 	local settings = {
 		commonui.feature_selector({
 			key = "source_feature_" .. source_key,
@@ -136,21 +106,10 @@ local function source_row(state, index, source)
 			spacing = theme.spacing.medium,
 			children = {
 				ui.text({ text = strings.intensity, style = theme.text_style.title_small }),
-				ui.box({
-					modifier = ui.modifier(ui.weight(1)),
-					children = {
-						commonui.dropdown_anchor({
-							text = source.mode == "RANGE" and strings.range or strings.binary,
-							expanded = source.mode_menu_visible == true,
-							on_click = function() source.mode_menu_visible = true end,
-						}),
-						ui.dropdown_menu({
-							expanded = source.mode_menu_visible == true,
-							on_dismiss_request = function() source.mode_menu_visible = false end,
-							children = mode_menu,
-						}),
-					},
-				}),
+				commonui.spinner({ key = "source_mode_" .. source_key, state = state,
+					modifier = ui.modifier(ui.weight(1)), selected = source.mode,
+					items = { { id = "BINARY", label = strings.binary }, { id = "RANGE", label = strings.range } },
+					on_selected = function(mode) source.mode = mode end }),
 			},
 		}),
 	}
@@ -244,19 +203,10 @@ end
 local function ending_at_control(state)
 	local choices = { { "LATEST", strings.ending_at_latest }, { "NOW", strings.ending_at_now },
 		{ "CUSTOM", strings.ending_at_custom } }
-	local items, selected = {}, strings.ending_at_latest
+	local items, selected = {}, nil
 	for _, choice in ipairs(choices) do
 		local mode, text = choice[1], choice[2]
-		if state.sample_ending_at == mode then selected = text end
-		items[#items + 1] = ui.dropdown_menu_item({
-			key = "ending_at_" .. mode,
-			child = ui.text({ text = text }),
-			on_click = function()
-				state.ending_at_menu_visible = false
-				if mode == "CUSTOM" then state.ending_at_date_visible = true
-				else state.sample_ending_at = mode end
-			end,
-		})
+		items[#items + 1] = { id = mode, label = text }
 	end
 	if state.sample_ending_at == "CUSTOM" and state.sample_end_date then
 		selected = core.format(state.sample_end_date, "d MMM yyyy")
@@ -268,15 +218,12 @@ local function ending_at_control(state)
 		children = {
 			ui.text({ text = strings.ending_at, style = theme.text_style.title_small }),
 			ui.box({ modifier = ui.modifier(ui.weight(1)), children = {
-				commonui.dropdown_anchor({
-					key = "ending_at_button", text = selected,
-					expanded = state.ending_at_menu_visible == true,
-					on_click = function() state.ending_at_menu_visible = true end,
-				}),
-				ui.dropdown_menu({
-					expanded = state.ending_at_menu_visible == true, children = items,
-					on_dismiss_request = function() state.ending_at_menu_visible = false end,
-				}),
+				commonui.spinner({ key = "ending_at", state = state, items = items,
+					selected = state.sample_ending_at, selected_text = selected,
+					on_selected = function(mode)
+						if mode == "CUSTOM" then state.ending_at_date_visible = true
+						else state.sample_ending_at = mode end
+					end }),
 				ui.date_picker_dialog({
 					key = "ending_at_date", visible = state.ending_at_date_visible == true,
 					initial_date = state.sample_end_date,

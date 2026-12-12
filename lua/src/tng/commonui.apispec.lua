@@ -1,4 +1,6 @@
 return {
+	SpinnerParams = 5,
+	spinner = 5,
 	SelectorButtonParams = 5,
 	DropdownAnchorParams = 5,
 	dropdown_anchor = 5,

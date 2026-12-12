@@ -15,6 +15,35 @@ local function modifier_of_type(modifiers, modifier_type)
 	return nil
 end
 
+test("spinner owns menu wiring and matches native popup alignment", function()
+	local state, selected = {}, nil
+	local params = { key = "sample", state = state, selected = "a",
+		items = { { id = "a", label = "First" }, { id = "b", label = { en = "Second" } } },
+		on_selected = function(id, item) selected = id; assert(item.id == id) end }
+	for _, alignment in ipairs({ ui.ALIGNMENT.START, ui.ALIGNMENT.CENTER, ui.ALIGNMENT.END }) do
+		params.text_align = alignment
+		local spinner = commonui.spinner(params)
+		local position = spinner.children[2].modifier[1].value
+		assert(position == (alignment == "START" and "TOP_START" or alignment == "END" and "TOP_END" or "CENTER"))
+		local trigger = spinner.children[1]
+		assert(trigger.children[1].text == "First")
+		modifier_of_type(trigger.modifier, ui.MODIFIER_TYPE.ON_CLICK).callback()
+		spinner = commonui.spinner(params)
+		local menu = spinner.children[2].children[1]
+		assert(menu.expanded)
+		assert(menu.children[2].child.alignment == alignment)
+		menu.children[2].on_click()
+		assert(selected == "b" and not state.__commonui.dropdowns.sample)
+		modifier_of_type(trigger.modifier, ui.MODIFIER_TYPE.ON_CLICK).callback()
+		menu.on_dismiss_request()
+		assert(not state.__commonui.dropdowns.sample)
+	end
+	params.enabled = false
+	local disabled = commonui.spinner(params)
+	assert(modifier_of_type(disabled.children[1].modifier, ui.MODIFIER_TYPE.ON_CLICK) == nil)
+	assert(not disabled.children[2].children[1].children[1].enabled)
+end)
+
 test("selector button matches the native shared component", function()
 	local clicked = function() end
 	local button = commonui.selector_button({

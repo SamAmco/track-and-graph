@@ -28,6 +28,19 @@ M.SelectorButtonParams = {}
 M.DropdownAnchorParams = {}
 
 --- @since (API level 5)
+--- @class SpinnerParams
+--- @field key string: Stable identity, unique within state.
+--- @field state table: Retained state; owns the spinner's expanded flag.
+--- @field items table[]: Ordered entries with an id and a label (string or translated string).
+--- @field selected any: Selected item ID.
+--- @field on_selected fun(id, item): Called on selection; the menu closes automatically.
+--- @field selected_text? string|table<string,string>: Optional selected-label override: plain text or a translation table keyed by language code (e.g. { en = "14 days" }), not item ID.
+--- @field text_align? TEXT_ALIGN: Text and popup alignment; defaults to END, as in native graph settings.
+--- @field enabled? boolean
+--- @field modifier? table[]
+M.SpinnerParams = {}
+
+--- @since (API level 5)
 --- @class TextChipParams
 --- @field key? string: Stable identity across renders.
 --- @field text string|table<string,string>: Chip label.
@@ -130,6 +143,40 @@ M.dropdown_anchor = function(params)
 			ui.icon({ icon = params.expanded and icons.ICON.ARROW_DROP_UP or icons.ICON.ARROW_DROP_DOWN }),
 		},
 	})
+end
+
+--- Text spinner matching the native Spinner layout. Lua owns selection; this wrapper owns menu wiring.
+--- @param params SpinnerParams
+M.spinner = function(params)
+	assert(type(params.key) == "string" and type(params.state) == "table", "spinner requires key and state")
+	assert(type(params.items) == "table" and type(params.on_selected) == "function", "spinner requires items and on_selected")
+	params.state.__commonui = params.state.__commonui or {}
+	local retained = params.state.__commonui
+	retained.dropdowns = retained.dropdowns or {}
+	local dropdowns = retained.dropdowns
+	local close = function() dropdowns[params.key] = false end
+	local alignment = params.text_align or ui.TEXT_ALIGN.END
+	local position = alignment == ui.ALIGNMENT.END and ui.BOX_ALIGNMENT.TOP_END
+		or alignment == ui.ALIGNMENT.CENTER and ui.BOX_ALIGNMENT.CENTER or ui.BOX_ALIGNMENT.TOP_START
+	local items, selected = {}, ""
+	for _, item in ipairs(params.items) do
+		if item.id == params.selected then selected = item.label end
+		items[#items + 1] = ui.dropdown_menu_item({
+			key = params.key .. "_" .. tostring(item.id), enabled = params.enabled,
+			child = ui.column({ modifier = ui.modifier(ui.fill_width()), alignment = alignment,
+				children = { ui.text({ text = item.label, text_align = alignment, style = theme.text_style.label_large }) } }),
+			on_click = function() params.on_selected(item.id, item); close() end,
+		})
+	end
+	return ui.box({ key = params.key, modifier = params.modifier, children = {
+		M.dropdown_anchor({ key = params.key .. "_button", text = params.selected_text or selected,
+			expanded = dropdowns[params.key] == true, enabled = params.enabled, text_align = params.text_align,
+			on_click = function() dropdowns[params.key] = not dropdowns[params.key] end }),
+		ui.box({ modifier = ui.modifier(ui.align(position)), children = {
+			ui.dropdown_menu({ key = params.key .. "_dropdown", expanded = dropdowns[params.key] == true,
+				on_dismiss_request = close, children = items }),
+		} }),
+	} })
 end
 
 --- Creates the Lua equivalent of the app's SelectorButton.
