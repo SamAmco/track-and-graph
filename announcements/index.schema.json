@@ -1,0 +1,76 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Announcement Index",
+  "description": "Unified announcement feed with frozen legacy changelog entries for older clients",
+  "type": "object",
+  "properties": {
+    "changelogs": {
+      "type": "object",
+      "patternProperties": {
+        "^\\d+\\.\\d+\\.\\d+(-.*)?$": {
+          "type": "object",
+          "patternProperties": {
+            "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "en"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "$comment": "Frozen compatibility data. Publishing tools update only announcements."
+    },
+    "announcements": {
+      "type": "object",
+      "patternProperties": {
+        "^[1-9][0-9]*$": {
+          "$ref": "#/definitions/announcement"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "changelogs",
+    "announcements"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "locales": {
+      "type": "object",
+      "patternProperties": {
+        "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "en"
+      ],
+      "additionalProperties": false
+    },
+    "announcement": {
+      "type": "object",
+      "properties": {
+        "minAppVersion": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+(-.*)?$"
+        },
+        "appReleaseVersion": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+(-.*)?$"
+        },
+        "locales": {
+          "$ref": "#/definitions/locales"
+        }
+      },
+      "required": [
+        "minAppVersion",
+        "locales"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

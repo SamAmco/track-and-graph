@@ -27,20 +27,20 @@ ifndef FILE
 endif
 	@./scripts/deep-link-inject.sh $(FILE)
 
-.PHONY: validate-remote-config in-app-changelog-index-update in-app-changelog-validate
+.PHONY: validate-remote-config announcement-index-update announcement-validate
 ## validate-remote-config: Validate the checked-in remote configuration and referenced assets.
 validate-remote-config:
 	@./scripts/validate-remote-config.sh
 
-## in-app-changelog-index-update: Discover VERSION's Markdown locales and update the in-app changelog index.
-in-app-changelog-index-update:
-	@test -n "$(VERSION)" || (echo "Usage: make in-app-changelog-index-update VERSION=<version>" && exit 1)
-	@python3 -B scripts/in_app_changelog_index.py update "$(VERSION)"
+## announcement-index-update: Index DIRECTORY's locales under REVISION with MIN_APP_VERSION; optionally identify an APP_RELEASE_VERSION.
+announcement-index-update:
+	@test -n "$(REVISION)" -a -n "$(DIRECTORY)" -a -n "$(MIN_APP_VERSION)" || (echo "Usage: make announcement-index-update REVISION=<number> DIRECTORY=<relative-directory> MIN_APP_VERSION=<version> [APP_RELEASE_VERSION=<version>]" && exit 1)
+	@python3 -B scripts/announcement_index.py update "$(REVISION)" "$(DIRECTORY)" --min-app-version "$(MIN_APP_VERSION)" $(if $(APP_RELEASE_VERSION),--app-release-version "$(APP_RELEASE_VERSION)")
 
-## in-app-changelog-validate: Validate the in-app changelog index schema, ordering, paths, and files.
-in-app-changelog-validate:
-	@jsonschema-cli validate changelogs/index.schema.json -i changelogs/index.json
-	@python3 -B scripts/in_app_changelog_index.py validate
+## announcement-validate: Validate the announcement feed schema, ordering, paths, and files.
+announcement-validate:
+	@jsonschema-cli validate announcements/index.schema.json -i announcements/index.json
+	@python3 -B scripts/announcement_index.py validate
 
 .PHONY: translations-audit translations-apply-failure translations-baseline translations-generate translations-test translations-validate fastlane-translations-generate frameit-translations-generate lua-translations-function lua-translations-shared lua-translations-apply
 ## translations-audit: Report missing, stale, and target-only Android translations without modifying files.
@@ -184,7 +184,7 @@ graph-screenshots-validate:
 	cd app && ./gradlew :app:validateFossDebugScreenshotTest --tests "com.samco.trackandgraph.regression.graphs.GraphScreenshotTestsKt" --rerun
 
 ## validate-all: Run the complete pre-release validation suite.
-validate-all: translations-test translations-validate lua-test-api lua-test-tools validate-remote-config in-app-changelog-validate run-community-tests lua-verify-api-specs lua-validate-functions lua-detect-changes graph-screenshots-validate
+validate-all: translations-test translations-validate lua-test-api lua-test-tools validate-remote-config announcement-validate run-community-tests lua-verify-api-specs lua-validate-functions lua-detect-changes graph-screenshots-validate
 	@echo "All validations passed."
 
 .PHONY: assemble-release

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Translate one complete in-app Markdown changelog per target locale."""
+"""Translate one complete in-app Markdown announcement per target locale."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from in_app_changelog_index import REVIEW_ONLY_MARKER
+from announcement_index import REVIEW_ONLY_MARKER
 from markdown_validation import validate_markdown
 from providers.base import Translator, TranslatorError
 from languages import SUPPORTED_TARGETS, TranslationTarget
@@ -45,7 +45,7 @@ def _instructions(
             + "\nCorrect those problems in this attempt.\n"
             + "\n".join(details)
         )
-    return f"""Translate this complete in-app Markdown changelog from English into {target_language}.
+    return f"""Translate this complete in-app Markdown announcement from English into {target_language}.
 
 Return only the translated Markdown file. Do not wrap it in a code fence and do not add commentary.
 
@@ -88,7 +88,7 @@ def main() -> int:
     source = args.markdown.read_text(encoding="utf-8")
     if REVIEW_ONLY_MARKER in source:
         parser.error(
-            "remove the review-only commit inventory before translating this changelog"
+            "remove the review-only commit inventory before translating this announcement"
         )
     try:
         translator = create_translator(args.provider, args.model)

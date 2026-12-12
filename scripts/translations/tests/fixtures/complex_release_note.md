@@ -23,7 +23,7 @@ You can now:
    - [x] Lock a value
    - [ ] Lock a note
 
-![The multi-select toolbar](https://raw.githubusercontent.com/SamAmco/track-and-graph/refs/heads/master/changelogs/10.0.0/data_point_actions.jpg "Data point actions")
+![The multi-select toolbar](https://raw.githubusercontent.com/SamAmco/track-and-graph/refs/heads/master/announcements/10.0.0/data_point_actions.jpg "Data point actions")
 
 Read the [function guide](https://github.com/SamAmco/track-and-graph/blob/master/docs/docs/lua/functions.md#examples), visit <https://github.com/SamAmco/track-and-graph>, or email <help@example.com>.
 
