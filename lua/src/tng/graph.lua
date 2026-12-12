@@ -1,5 +1,13 @@
 local M = {}
 
+-- A graph descriptor may specify `icon` as a package-relative image path (PNG/WebP)
+-- or a canvas.create(...) function. Canvas icons follow the ordinary measured
+-- canvas contract: scope.size contains actual pixel bounds, and dp/sp use device
+-- density/font scaling. The host generates instructions after measurement and
+-- again when bounds/density change, not while scrolling. No graph data or state
+-- is provided. Theme tokens resolve at display time.
+-- Omit icon to use the app's placeholder. Images require a package, canvas icons do not.
+
 --- Custom UI graph type.
 --- @since (API level 5)
 M.TYPE = "GRAPH"

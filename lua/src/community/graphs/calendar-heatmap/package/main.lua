@@ -8,6 +8,7 @@ return {
 	id = "calendar-heatmap",
 	version = "5.0.1",
 	title = strings.title,
+	icon = require("icon"),
 	purpose = graph.TYPE,
 	type = graph.GRAPH_TYPE.CUSTOM,
 	prepare_data = data,

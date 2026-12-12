@@ -156,8 +156,8 @@ A canvas cannot know its exact bounds during root UI generation. `ui.canvas` the
 There is no Lua/Compose ping-pong for individual drawing operations. Lua records a complete instruction list, then Compose draws it. The draw callback is a closure in the same Lua environment as `render`, so it can retain state and values from the render context; canvas-specific data should remain limited to facts only known after measurement, such as exact bounds.
 
 `LuaValueHandleImpl` field access creates a fresh wrapper, including when reading
-the same function again. `LuaCanvas` must remember its draw handle by rendered
-node identity before using it as a `remember`/`produceState` key. A fresh handle
+the same function again. `LuaUiHost` must remember the draw handle by rendered
+node identity before passing it to `LuaCanvas` as a `remember`/`produceState` key. A fresh handle
 on each recomposition resets measured size and restarts the callback, causing a
 continuous redraw loop even while idle. A changed rendered node still refreshes
 the remembered callback. Diagnose this separately from root-render logs: canvas

@@ -42,6 +42,50 @@ class GraphCatalogParserTest {
     }
 
     @Test
+    fun `canvas icons retain a stable callback without executing during catalog parsing`() = runTest {
+        val icon = mock<LuaValueHandle>()
+        whenever(icon.asFunction()).thenReturn(icon)
+        val graph = parseWithIcon(icon)
+        assertSame(icon, (graph.icon as CatalogGraphIcon.Canvas).draw)
+        verify(engine, never()).callLuaFunction(any(), any(), any())
+        verify(engine).releaseVM(lock)
+    }
+
+    @Test
+    fun `image icons read package-relative binary assets`() = runTest {
+        val icon = mock<LuaValueHandle>()
+        whenever(icon.asString()).thenReturn("icons/calendar.webp")
+        val bytes = byteArrayOf(0, -1, -2, 42)
+        val graph = parseWithIcon(icon, mapOf("icons/calendar.webp" to bytes))
+        assertArrayEquals(bytes, (graph.icon as CatalogGraphIcon.Image).bytes)
+        verify(engine, never()).callLuaFunction(any(), any(), any())
+    }
+
+    @Test
+    fun `invalid or missing icons keep the graph available with its fallback`() = runTest {
+        val missing = mock<LuaValueHandle>()
+        whenever(missing.asString()).thenReturn("missing.png")
+        assertNull(parseWithIcon(missing).icon)
+        val traversal = mock<LuaValueHandle>()
+        whenever(traversal.asString()).thenReturn("../outside.png")
+        assertNull(parseWithIcon(traversal).icon)
+        assertNull(parseWithIcon(mock<LuaValueHandle>()).icon)
+    }
+
+    private suspend fun TestScope.parseWithIcon(icon: LuaValueHandle, assets: Map<String, ByteArray> = emptyMap()): CatalogGraph {
+        whenever(engine.acquireVM()).thenReturn(lock)
+        whenever(engine.getMaxApiLevel(lock)).thenReturn(5)
+        val descriptor = descriptor("fixture", "5.0.0")
+        whenever(descriptor["icon"]).thenReturn(icon)
+        whenever(engine.runLuaScript(eq(lock), scriptAccessor = any())).thenReturn(descriptor)
+        val index = GraphCatalogIndex(listOf(GraphCatalogEntry("fixture", "5.0.0", archive = "graph.zip")))
+        return parser().parse(zip(mapOf(
+            "catalog.json" to json.encodeToString(index).toByteArray(),
+            "graph.zip" to zip(mapOf("main.lua" to "return {}".toByteArray()) + assets),
+        )), signature).single()
+    }
+
+    @Test
     fun `index filters unsupported and deprecated graphs before running packages and picks latest compatible version`() = runTest {
         whenever(engine.acquireVM()).thenReturn(lock)
         whenever(engine.getMaxApiLevel(lock)).thenReturn(5)

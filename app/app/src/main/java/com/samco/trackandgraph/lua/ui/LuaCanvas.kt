@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
@@ -23,6 +24,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.sp
 import com.samco.trackandgraph.data.lua.dto.LuaValueHandle
+import com.samco.trackandgraph.data.lua.dto.LuaValueAccessor
 import com.samco.trackandgraph.data.lua.dto.LuaValueSnapshot
 import com.samco.trackandgraph.ui.theming.tngColors
 import com.samco.trackandgraph.ui.theming.tngTypography
@@ -31,21 +33,21 @@ private val canvasSpBreakpoints = listOf(8f, 10f, 12f, 14f, 18f, 20f, 24f, 30f, 
 
 @Composable
 internal fun LuaCanvas(
-    node: LuaValueHandle,
-    content: LuaUiContent,
+    draw: LuaValueHandle,
+    call: suspend (LuaValueHandle, LuaValueAccessor) -> LuaValueHandle,
     modifier: Modifier,
     onError: (Throwable) -> Unit,
 ) {
-    // Field access creates a new handle even for the same Lua function. Keep it stable for
-    // this rendered node, otherwise size updates restart the draw effect on every recomposition.
-    val draw = remember(node) { node["draw"]?.asFunction() } ?: return
+    // A caller lambda may be recreated by recomposition. Only draw identity, bounds and density
+    // invalidate the recorded instructions; changing the lambda must not restart Lua drawing.
+    val currentCall by rememberUpdatedState(call)
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     var size by remember(draw) { mutableStateOf(IntSize.Zero) }
-    val result by produceState<LuaValueHandle?>(null, content, draw, size, density) {
+    val result by produceState<LuaValueHandle?>(null, draw, size, density) {
         value = if (size == IntSize.Zero) null else {
             captureLuaUiResult {
-                content.call(
+                currentCall(
                     draw,
                     LuaValueSnapshot.TableValue(mapOf(
                         "bounds" to LuaValueSnapshot.TableValue(mapOf(
@@ -74,7 +76,11 @@ internal fun LuaCanvas(
     val typography = MaterialTheme.tngTypography
     Canvas(modifier.onSizeChanged { size = it }) {
         result?.get("instructions")?.let {
-            LuaCanvasInstructionParser.draw(this, it, colors, textMeasurer, typography)
+            try {
+                LuaCanvasInstructionParser.draw(this, it, colors, textMeasurer, typography)
+            } catch (e: Exception) {
+                onError(e)
+            }
         }
     }
 }

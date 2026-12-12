@@ -325,7 +325,26 @@ Inner DEFLATE packages still use the existing script accessor. It filters semver
 `LuaEngine.getMaxApiLevel(lock)` and omits entries deprecated at/below that API
 level, keeping the latest compatible version per ID. Only supported packages are
 evaluated for translated titles; index/package identities must agree. Broken
-individual packages are skipped, and no live Lua values are retained in the grid.
+individual packages are skipped. Titles are detached, while canvas icon callbacks
+retain their originating VM affinity without keeping its execution lock acquired.
+An optional descriptor `icon` is either a package-relative image path (PNG/WebP,
+decoded by Android) or a `tng.canvas.create(...)` function. The parser retains
+the canvas function without invoking it. The grid uses the same measured
+`LuaCanvas` implementation as ordinary Lua UI: it supplies actual pixel bounds,
+device density/font scaling and the non-linear SP conversion table once measured.
+`GraphTypeSelectionViewModel.callIconCanvas` executes it on the default dispatcher
+under a short-lived affinity lock, released in `finally`.
+Icons have no graph inputs or configuration and should use theme colour tokens,
+not branch on the current theme. Instructions are retained for the mounted canvas
+and regenerated only when the callback, measured size or density changes.
+Recomposition/scrolling does not itself execute Lua. Reopening the dialog or
+recreating the composition can generate them again. Theme tokens resolve at draw
+time; there is no icon-specific logical canvas or host scaling transform.
+Image paths are exact, case-sensitive package paths, not module names, URLs or
+Android resource IDs. `LuaScriptAccessor.readAsset` reads binary bytes without
+UTF-8 decoding and applies the package's existing path validation. Images decode
+off the UI thread with sampling near their display size. Missing/broken icons
+use the existing placeholder without removing an otherwise valid graph.
 Titles are resolved using the normal translation helper. The grid measures all
 available titles before drawing to reserve a uniform, vertically centered text
 area; updates remeasure the complete list rather than publishing tiles one by one.

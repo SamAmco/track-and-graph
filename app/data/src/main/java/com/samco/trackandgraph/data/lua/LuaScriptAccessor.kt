@@ -15,10 +15,13 @@ import java.nio.charset.CodingErrorAction
 import java.nio.charset.StandardCharsets
 import java.util.zip.ZipInputStream
 
-/** Supplies a main chunk and lazily loaded modules without exposing storage to the Lua engine. */
+/** Supplies a main chunk, lazy modules and package assets without exposing their storage. */
 interface LuaScriptAccessor {
     fun mainScript(): String
     fun moduleScript(moduleName: String): String?
+
+    /** Reads a package-relative binary asset without interpreting its bytes as Lua or UTF-8. */
+    fun readAsset(path: String): ByteArray? = null
 }
 
 class InlineLuaScriptAccessor(private val script: String) : LuaScriptAccessor {
@@ -36,12 +39,15 @@ class ZipLuaScriptAccessor(private val archive: ByteArray) : LuaScriptAccessor {
         require(MAIN_SCRIPT in entryNames()) { "Lua graph package must contain $MAIN_SCRIPT" }
     }
 
-    override fun mainScript(): String = requireNotNull(readEntry(MAIN_SCRIPT))
+    override fun mainScript(): String = decodeUtf8(requireNotNull(readAsset(MAIN_SCRIPT)), MAIN_SCRIPT)
 
     override fun moduleScript(moduleName: String): String? {
         require(MODULE_NAME.matches(moduleName)) { "Invalid Lua module name: $moduleName" }
         val path = moduleName.replace('.', '/')
-        return readEntry("$path.lua") ?: readEntry("$path/init.lua")
+        for (name in listOf("$path.lua", "$path/init.lua")) {
+            readAsset(name)?.let { return decodeUtf8(it, name) }
+        }
+        return null
     }
 
     private fun entryNames(): Set<String> {
@@ -73,12 +79,13 @@ class ZipLuaScriptAccessor(private val archive: ByteArray) : LuaScriptAccessor {
         return result
     }
 
-    private fun readEntry(name: String): String? {
+    override fun readAsset(path: String): ByteArray? {
+        validateEntryName(path)
         zipInput().use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: return null
                 validateEntryName(entry.name)
-                if (!entry.isDirectory && entry.name == name) {
+                if (!entry.isDirectory && entry.name == path) {
                     val output = ByteArrayOutputStream()
                     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                     while (true) {
@@ -86,7 +93,7 @@ class ZipLuaScriptAccessor(private val archive: ByteArray) : LuaScriptAccessor {
                         if (read < 0) break
                         output.write(buffer, 0, read)
                     }
-                    return decodeUtf8(output.toByteArray(), name)
+                    return output.toByteArray()
                 }
             }
         }

@@ -180,7 +180,16 @@ private fun LuaNode(node: LuaValueHandle, content: LuaUiContent, parentModifier:
                 actionHandler = LocalLuaUiActionHandler.current,
             ) { LuaNode(it, content) }
             "SURFACE" -> LuaSurface(node, content, modifier)
-            "CANVAS" -> LuaCanvas(node, content, modifier, LocalLuaUiErrorHandler.current)
+            "CANVAS" -> {
+                // Accessing a field creates a fresh handle; preserve draw identity across recompositions.
+                val draw = remember(node) { node["draw"]?.asFunction() }
+                if (draw != null) LuaCanvas(
+                    draw = draw,
+                    call = { function, argument -> content.call(function, argument) },
+                    modifier = modifier,
+                    onError = LocalLuaUiErrorHandler.current,
+                )
+            }
             "DROPDOWN_MENU" -> LuaDropdownMenu(
                 node = node,
                 modifier = modifier,

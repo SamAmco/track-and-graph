@@ -8,6 +8,8 @@ import com.samco.trackandgraph.data.di.IODispatcher
 import com.samco.trackandgraph.data.localisation.TranslatedString
 import com.samco.trackandgraph.data.lua.LuaEngine
 import com.samco.trackandgraph.data.lua.ZipLuaScriptAccessor
+import com.samco.trackandgraph.data.lua.LuaScriptAccessor
+import com.samco.trackandgraph.data.lua.dto.LuaValueHandle
 import io.github.z4kn4fein.semver.toVersion
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -70,7 +72,8 @@ class GraphCatalogParser @Inject constructor(
             return supported.mapNotNull { entry ->
                 try {
                     val bytes = requireNotNull(packages[entry.archive]) { "Missing graph package: ${entry.archive}" }
-                    val descriptor = luaEngine.runLuaScript(lock, ZipLuaScriptAccessor(bytes))
+                    val accessor = ZipLuaScriptAccessor(bytes)
+                    val descriptor = luaEngine.runLuaScript(lock, accessor)
                     require(descriptor["purpose"]?.asString() == "GRAPH")
                     require(descriptor["id"]?.asString() == entry.id && descriptor["version"]?.asString() == entry.version) {
                         "Graph package identity differs from its catalog index"
@@ -79,7 +82,8 @@ class GraphCatalogParser @Inject constructor(
                     val translatedTitle = title?.asString()?.let(TranslatedString::Simple)
                         ?: title?.asStringMap()?.takeIf { it.isNotEmpty() }?.let(TranslatedString::Translations)
                         ?: error("Graph package has no title: ${entry.id}")
-                    CatalogGraph(LuaGraphPackage(entry.id, entry.version, bytes), translatedTitle)
+                    CatalogGraph(LuaGraphPackage(entry.id, entry.version, bytes), translatedTitle,
+                        readIcon(descriptor["icon"], accessor))
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -89,6 +93,28 @@ class GraphCatalogParser @Inject constructor(
             }
         } finally {
             luaEngine.releaseVM(lock)
+        }
+    }
+
+    /**
+     * Descriptor `icon` is either a package-relative image path or a `canvas.create` function.
+     * Canvas callbacks are retained on their originating VM, not executed during catalog parsing.
+     * The host invokes them under an affinity lock once their actual pixel bounds are measured.
+     * Icons have no graph inputs or configuration; a missing/broken icon uses the native fallback.
+     */
+    private fun readIcon(icon: LuaValueHandle?, accessor: LuaScriptAccessor): CatalogGraphIcon? {
+        if (icon == null) return null
+        return try {
+            icon.asString()?.let { path ->
+                return CatalogGraphIcon.Image(requireNotNull(accessor.readAsset(path)) { "Missing icon asset: $path" })
+            }
+            val draw = requireNotNull(icon.asFunction()) { "Graph icon must be a canvas function or asset path" }
+            CatalogGraphIcon.Canvas(draw)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Could not load graph icon")
+            null
         }
     }
 

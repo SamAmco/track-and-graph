@@ -30,8 +30,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,8 +45,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -148,6 +148,13 @@ fun GraphStatTypeSelector(
                     }
                 },
                 onDismiss = { dialogVisible = false },
+                icon = { option ->
+                    GraphCatalogIcon(
+                        icon = (option as? GraphTypeOption.Package)?.graph?.icon,
+                        modifier = Modifier.size(largeIconSize),
+                        callCanvas = viewModel::callIconCanvas,
+                    )
+                },
             )
         }
     }
@@ -197,6 +204,9 @@ private fun GraphStatTypeDialogContent(
     loadFailed: Boolean = false,
     onSelect: (GraphTypeOption) -> Unit,
     onDismiss: () -> Unit,
+    icon: @Composable (GraphTypeOption) -> Unit = {
+        Icon(painterResource(R.drawable.chart_data), contentDescription = null, modifier = Modifier.size(largeIconSize))
+    },
 ) {
     Column {
         Text(
@@ -225,7 +235,7 @@ private fun GraphStatTypeDialogContent(
         } else FadingScrollColumn(
             modifier = Modifier.weight(1f, fill = false),
         ) {
-            GraphStatTypeGrid(selectedType, options, onSelect)
+            GraphStatTypeGrid(selectedType, options, onSelect, icon)
         }
         DialogInputSpacing()
         ContinueCancelButtons(
@@ -240,6 +250,7 @@ private fun GraphStatTypeGrid(
     selectedType: GraphTypeOption,
     options: Map<GraphTypeOption, String>,
     onSelect: (GraphTypeOption) -> Unit,
+    icon: @Composable (GraphTypeOption) -> Unit,
 ) {
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -285,6 +296,7 @@ private fun GraphStatTypeGrid(
                             title = title,
                             titleHeight = titleHeight,
                             titleLines = titleLines,
+                            icon = { icon(type) },
                             isSelected = type == selectedType,
                             onClick = { onSelect(type) },
                         )
@@ -302,6 +314,7 @@ private fun GraphStatTypeCard(
     title: String,
     titleHeight: Dp,
     titleLines: Int,
+    icon: @Composable () -> Unit,
     isSelected: Boolean,
     onClick: () -> Unit,
 ) {
@@ -323,12 +336,7 @@ private fun GraphStatTypeCard(
                     modifier = Modifier.size(buttonSize + dialogInputSpacing),
                     contentAlignment = Alignment.Center,
                 ) {
-                    // A shared placeholder until each graph type has its own iconography.
-                    Icon(
-                        painter = painterResource(R.drawable.chart_data),
-                        contentDescription = null,
-                        modifier = Modifier.size(largeIconSize),
-                    )
+                    icon()
                 }
             }
             Box(

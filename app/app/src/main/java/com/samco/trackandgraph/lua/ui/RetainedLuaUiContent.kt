@@ -9,11 +9,11 @@
 package com.samco.trackandgraph.lua.ui
 
 import com.samco.trackandgraph.data.lua.LuaEngine
-import com.samco.trackandgraph.data.lua.LuaVMAffinity
 import com.samco.trackandgraph.data.lua.LuaVMLock
 import com.samco.trackandgraph.data.lua.dto.LuaUiContext
 import com.samco.trackandgraph.data.lua.dto.LuaValueAccessor
 import com.samco.trackandgraph.data.lua.dto.LuaValueHandle
+import com.samco.trackandgraph.lua.callLuaFunctionWithLock
 
 /** Retains one renderer and its current state on their originating Lua runtime. */
 internal class RetainedLuaUiContent(
@@ -51,9 +51,7 @@ internal class RetainedLuaUiContent(
     override suspend fun call(
         function: LuaValueHandle,
         vararg arguments: LuaValueAccessor,
-    ): LuaValueHandle = withVMLock(function.affinity) { vmLock ->
-        luaEngine.callLuaFunction(vmLock, function, *arguments)
-    }
+    ): LuaValueHandle = luaEngine.callLuaFunctionWithLock(function, *arguments)
 
     private fun renderLocked(
         vmLock: LuaVMLock,
@@ -72,10 +70,9 @@ internal class RetainedLuaUiContent(
     }
 
     private suspend fun <T> withVMLock(
-        affinity: LuaVMAffinity = renderFunction.affinity,
         block: (LuaVMLock) -> T,
     ): T {
-        val vmLock = luaEngine.acquireVM(affinity)
+        val vmLock = luaEngine.acquireVM(renderFunction.affinity)
         return try {
             block(vmLock)
         } finally {
