@@ -46,7 +46,7 @@ android {
         applicationId = "com.samco.trackandgraph"
         //If the backup file is not backwards compatible after this update, upgrade the major version number!
         versionCode = 800046
-        versionName = "11.0.0-SNAPSHOT1"
+        versionName = "11.0.0-SNAPSHOT2"
         // Default manifest placeholder for RecreateAlarms receiver
         manifestPlaceholders["recreateAlarmsEnabled"] = "true"
 
