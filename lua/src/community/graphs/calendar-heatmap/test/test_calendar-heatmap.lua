@@ -7,12 +7,12 @@ local portrait = { density = 2, font_scale = 1, theme = "LIGHT", layout_directio
 
 M.icon_records_theme_aware_calendar_without_graph_inputs = function(h)
     local result = h:call(h.descriptor.icon, { bounds = { width = 48, height = 48 }, density = 1, font_scale = 1 })
-    assert(#result.instructions == 17)
+    assert(#result.instructions == 12)
     assert(result.instructions[1].type == "ROUND_RECT" and result.instructions[1].color == "THEME_ON_SURFACE")
     assert(result.instructions[2].type == "LINE")
-    for index = 3, #result.instructions do
+    for index = 5, #result.instructions do
         local tile = result.instructions[index]
-        assert(tile.type == "RECT" and (tile.color == core.COLOR.BLUE or tile.color == "THEME_DATA_VIS_BLANK"))
+        assert(tile.type == "RECT" and tile.color == "THEME_ON_SURFACE")
         assert(tile.top_left.x >= 0 and tile.top_left.x + tile.size.width <= 48)
         assert(tile.top_left.y >= 0 and tile.top_left.y + tile.size.height <= 48)
     end
@@ -22,11 +22,11 @@ M.icon_uses_measured_bounds_and_real_density = function(h)
     for _, bounds in ipairs({ { width = 84, height = 84 }, { width = 120, height = 84 } }) do
         local result = h:call(h.descriptor.icon, { bounds = bounds, density = 3, font_scale = 1.15 })
         local frame = result.instructions[1]
-        assert(frame.stroke_width == 6, "Two dp stroke uses the device density")
-        assert(frame.size.width == 38 * 84 / 48, "Geometry fits the actual measured icon size")
-        assert(frame.top_left.x == (bounds.width - 84) / 2 + 5 * 84 / 48,
+        assert(frame.stroke_width == 7, "Stroke scales with the measured icon, like native vectors")
+        assert(frame.size.width == 18 * 84 / 24, "Geometry fits the actual measured icon size")
+        assert(frame.top_left.x == (bounds.width - 84) / 2 + 3 * 84 / 24,
             "Centre the calendar within non-square bounds")
-        for index = 3, #result.instructions do
+        for index = 5, #result.instructions do
             local tile = result.instructions[index]
             assert(tile.top_left.x >= 0 and tile.top_left.x + tile.size.width <= bounds.width)
             assert(tile.top_left.y >= 0 and tile.top_left.y + tile.size.height <= bounds.height)

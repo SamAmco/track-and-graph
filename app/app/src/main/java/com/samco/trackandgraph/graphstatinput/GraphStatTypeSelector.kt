@@ -149,11 +149,14 @@ fun GraphStatTypeSelector(
                 },
                 onDismiss = { dialogVisible = false },
                 icon = { option ->
-                    GraphCatalogIcon(
-                        icon = (option as? GraphTypeOption.Package)?.graph?.icon,
-                        modifier = Modifier.size(largeIconSize),
-                        callCanvas = viewModel::callIconCanvas,
-                    )
+                    when (option) {
+                        is GraphTypeOption.Native -> NativeGraphTypeIcon(option.type)
+                        is GraphTypeOption.Package -> GraphCatalogIcon(
+                            icon = option.graph.icon,
+                            modifier = Modifier.size(largeIconSize),
+                            callCanvas = viewModel::callIconCanvas,
+                        )
+                    }
                 },
             )
         }
@@ -205,7 +208,10 @@ private fun GraphStatTypeDialogContent(
     onSelect: (GraphTypeOption) -> Unit,
     onDismiss: () -> Unit,
     icon: @Composable (GraphTypeOption) -> Unit = {
-        Icon(painterResource(R.drawable.chart_data), contentDescription = null, modifier = Modifier.size(largeIconSize))
+        when (it) {
+            is GraphTypeOption.Native -> NativeGraphTypeIcon(it.type)
+            is GraphTypeOption.Package -> Icon(painterResource(R.drawable.chart_data), null, Modifier.size(largeIconSize))
+        }
     },
 ) {
     Column {
