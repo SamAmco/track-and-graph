@@ -366,7 +366,7 @@ Debug builds use `DebugGraphCatalogRepository` and locally published signed asse
 without production HTTP/cache access. Function and graph catalogs share public
 key lookup and signature verification; private keys remain outside the app.
 The `graph-catalogue-location` and `graph-catalogue-signature` remote endpoints
-currently point to `refs/heads/lua-canvas-graph`, not master. Configuration changes
+point to `refs/heads/master`. Configuration changes
 and catalog artifacts are not deployed by building or installing the app.
 
 `make lua-test-tools` discovers the Lua packaging/signing suite alongside the

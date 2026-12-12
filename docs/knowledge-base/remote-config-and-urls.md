@@ -32,7 +32,7 @@ Update these files (all required):
 
 The `UrlNavigator` steps apply to browser destinations only, not service/download
 endpoints. Graph catalog downloads use `graph-catalogue-location` and
-`graph-catalogue-signature`; both currently target `refs/heads/lua-canvas-graph`.
+`graph-catalogue-signature`; both target `refs/heads/master`.
 The remote configuration provider itself still reads configuration from master,
 so the new fields must be published there before release-mode loading can use them.
 
