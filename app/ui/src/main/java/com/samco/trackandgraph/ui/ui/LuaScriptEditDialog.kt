@@ -55,6 +55,7 @@ fun LuaScriptEditDialog(
     onDismiss: () -> Unit,
     onValueChanged: (TextFieldValue) -> Unit
 ) = CustomDialog(
+    width = DialogWidth.Expanded,
     onDismissRequest = onDismiss,
     scrollContent = false,
     paddingValues = PaddingValues(halfDialogInputSpacing),

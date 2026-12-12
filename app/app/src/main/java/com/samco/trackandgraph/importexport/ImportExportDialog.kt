@@ -62,6 +62,7 @@ import com.samco.trackandgraph.importexport.ImportExportFeatureUtils.getFileName
 import com.samco.trackandgraph.ui.theming.DialogTheme
 import com.samco.trackandgraph.ui.ui.ContinueCancelButtons
 import com.samco.trackandgraph.ui.ui.CustomDialog
+import com.samco.trackandgraph.ui.ui.DialogWidth
 import com.samco.trackandgraph.ui.ui.DialogInputSpacing
 import com.samco.trackandgraph.ui.ui.HalfDialogInputSpacing
 import com.samco.trackandgraph.ui.ui.InputSpacingLarge
@@ -228,6 +229,7 @@ private fun ImportExportDialogContent(
     onDismissRequest: () -> Unit,
 ) {
     CustomDialog(
+        width = DialogWidth.Expanded,
         onDismissRequest = onDismissRequest,
         paddingValues = PaddingValues(
             start = inputSpacingLarge,

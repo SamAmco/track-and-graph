@@ -41,6 +41,7 @@ import com.samco.trackandgraph.ui.compose.compositionlocals.LocalSettings
 import com.samco.trackandgraph.ui.theming.TnGComposeTheme
 import com.samco.trackandgraph.ui.ui.ContinueCancelDialog
 import com.samco.trackandgraph.ui.ui.CustomContinueCancelDialog
+import com.samco.trackandgraph.ui.ui.DialogWidth
 import com.samco.trackandgraph.ui.ui.DateTimeButtonRow
 import com.samco.trackandgraph.ui.ui.DialogInputSpacing
 import com.samco.trackandgraph.ui.ui.FullWidthTextField
@@ -85,6 +86,7 @@ private fun GlobalNoteInputDialog(
     onDismissRequest: () -> Unit,
     onConfirm: () -> Unit
 ) = CustomContinueCancelDialog(
+    width = DialogWidth.Expanded,
     onDismissRequest = onDismissRequest,
     dismissOnClickOutside = false,
     onConfirm = onConfirm,

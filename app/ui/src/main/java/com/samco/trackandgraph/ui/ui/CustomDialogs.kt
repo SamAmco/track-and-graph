@@ -62,7 +62,7 @@ fun CustomDialog(
     dismissOnClickOutside: Boolean = true,
     dismissOnBackPress: Boolean = true,
     backgroundColor: Color = MaterialTheme.colorScheme.surface,
-    usePlatformDefaultWidth: Boolean = true,
+    width: DialogWidth = DialogWidth.Standard,
     decorFitsSystemWindows: Boolean? = null,
     supportSmoothHeightAnimation: Boolean = false,
     modifier: Modifier = Modifier,
@@ -72,10 +72,10 @@ fun CustomDialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(
             decorFitsSystemWindows = decorFitsSystemWindows
-                ?: if (supportSmoothHeightAnimation) false else usePlatformDefaultWidth,
+                ?: !supportSmoothHeightAnimation,
             dismissOnClickOutside = dismissOnClickOutside,
             dismissOnBackPress = dismissOnBackPress,
-            usePlatformDefaultWidth = usePlatformDefaultWidth,
+            usePlatformDefaultWidth = width == DialogWidth.Standard,
         )
     ) {
         Box(
@@ -101,7 +101,7 @@ fun CustomDialog(
             }
 
             Surface(
-                modifier = modifier,
+                modifier = Modifier.dialogWidth(width).then(modifier),
                 shape = MaterialTheme.shapes.large,
                 color = backgroundColor,
             ) {
@@ -130,12 +130,14 @@ fun CustomContinueCancelDialog(
     scrollContent: Boolean = true,
     dismissOnClickOutside: Boolean = true,
     backgroundColor: Color = MaterialTheme.colorScheme.surface,
+    width: DialogWidth = DialogWidth.Standard,
     content: @Composable ColumnScope.() -> Unit
 ) = CustomDialog(
     onDismissRequest = onDismissRequest,
     scrollContent = false,
     dismissOnClickOutside = dismissOnClickOutside,
     backgroundColor = backgroundColor,
+    width = width,
     paddingValues = PaddingValues(
         start = inputSpacingLarge,
         end = inputSpacingLarge,

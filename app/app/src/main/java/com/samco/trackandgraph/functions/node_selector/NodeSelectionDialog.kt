@@ -50,6 +50,7 @@ import com.samco.trackandgraph.data.lua.dto.LuaFunctionMetadata
 import com.samco.trackandgraph.data.localisation.TranslatedString
 import com.samco.trackandgraph.ui.theming.TnGComposeTheme
 import com.samco.trackandgraph.ui.ui.CustomDialog
+import com.samco.trackandgraph.ui.ui.DialogWidth
 import com.samco.trackandgraph.ui.ui.DialogInputSpacing
 import com.samco.trackandgraph.ui.ui.Divider
 import com.samco.trackandgraph.ui.ui.dialogInputSpacing
@@ -119,23 +120,21 @@ private fun NodeSelectionDialogUi(
     onCloseInfo: () -> Unit = {},
     onLuaScriptInfoClick: () -> Unit = {},
 ) {
-    val usePlatformDefaultWidth = when {
-        state !is NodeSelectionUiState.Ready -> true
-        !isLandscape -> true
-        state.selectedCategory == null -> true
-        else -> false
+    val width = if (state is NodeSelectionUiState.Ready && isLandscape && state.selectedCategory != null) {
+        DialogWidth.Expanded
+    } else {
+        DialogWidth.Standard
     }
-    val widthPercentage = if (usePlatformDefaultWidth) 1f else 0.9f
 
     CustomDialog(
         onDismissRequest = onDismiss,
         scrollContent = false,
-        usePlatformDefaultWidth = usePlatformDefaultWidth,
+        width = width,
         decorFitsSystemWindows = false,
         paddingValues = PaddingValues(inputSpacingLarge),
         supportSmoothHeightAnimation = true,
     ) {
-        Column(modifier = Modifier.fillMaxWidth(widthPercentage)) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             SelectionView(
                 state = state,
                 isLandscape = isLandscape,

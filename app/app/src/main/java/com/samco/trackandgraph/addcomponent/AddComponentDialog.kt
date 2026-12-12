@@ -53,6 +53,7 @@ import com.samco.trackandgraph.ui.theming.tngColors
 import com.samco.trackandgraph.ui.ui.ContinueCancelButtons
 import com.samco.trackandgraph.ui.ui.ContinueDialog
 import com.samco.trackandgraph.ui.ui.CustomDialog
+import com.samco.trackandgraph.ui.ui.DialogWidth
 import com.samco.trackandgraph.ui.ui.DialogInputSpacing
 import com.samco.trackandgraph.ui.ui.cardElevation
 import com.samco.trackandgraph.ui.ui.halfDialogInputSpacing
@@ -137,6 +138,7 @@ fun AddComponentDialog(
 
     if (visible && entries.isNotEmpty()) {
         CustomDialog(
+            width = DialogWidth.Expanded,
             onDismissRequest = dismiss,
             scrollContent = false,
             supportSmoothHeightAnimation = true,

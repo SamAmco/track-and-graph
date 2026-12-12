@@ -28,6 +28,7 @@ import com.samco.trackandgraph.R
 import com.samco.trackandgraph.ui.ui.CheckboxLabeledExpandingSection
 import com.samco.trackandgraph.ui.ui.ContinueCancelDialog
 import com.samco.trackandgraph.ui.ui.CustomContinueCancelDialog
+import com.samco.trackandgraph.ui.ui.DialogWidth
 import com.samco.trackandgraph.ui.ui.DialogInputSpacing
 import com.samco.trackandgraph.ui.ui.DurationInput
 import com.samco.trackandgraph.ui.ui.InputSpacingLarge
@@ -38,6 +39,7 @@ import com.samco.trackandgraph.ui.ui.ValueInputTextField
 internal fun UpdateDialog(
     viewModel: UpdateDialogViewModel
 ) = CustomContinueCancelDialog(
+    width = DialogWidth.Expanded,
     onDismissRequest = viewModel::onCancelUpdate,
     onConfirm = viewModel::onUpdateClicked,
     continueText = R.string.update,

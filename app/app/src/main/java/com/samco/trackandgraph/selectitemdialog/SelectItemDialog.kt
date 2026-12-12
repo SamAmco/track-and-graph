@@ -67,6 +67,7 @@ import com.samco.trackandgraph.ui.theming.TngColors
 import com.samco.trackandgraph.ui.theming.tngColors
 import com.samco.trackandgraph.ui.ui.ContinueCancelDialogContent
 import com.samco.trackandgraph.ui.ui.CustomDialog
+import com.samco.trackandgraph.ui.ui.DialogWidth
 import com.samco.trackandgraph.ui.ui.HalfDialogInputSpacing
 import com.samco.trackandgraph.ui.ui.InputSpacingLarge
 import com.samco.trackandgraph.ui.ui.LoadingOverlay
@@ -99,6 +100,7 @@ fun SelectItemDialog(
     }
 
     CustomDialog(
+        width = DialogWidth.Expanded,
         onDismissRequest = dismiss,
         scrollContent = false,
         paddingValues = PaddingValues(

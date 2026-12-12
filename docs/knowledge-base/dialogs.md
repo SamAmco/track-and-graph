@@ -21,6 +21,28 @@ Use `CustomContinueCancelDialog` for a conventional dialog with body content fol
 
 Use `CustomDialog` when the structure is genuinely different: animated navigation between content screens, a custom footer, tabs that reach the dialog edge, or another layout that cannot be expressed by the standard wrapper. Reuse `ContinueCancelButtons` for a standard action row inside that custom structure.
 
+## Width policy
+
+`CustomDialog` and `CustomContinueCancelDialog` expose
+`width = DialogWidth.Standard` (the default) or `DialogWidth.Expanded`.
+Standard uses platform-default width for ordinary prompts and confirmations.
+Expanded uses 90% of the usable window width, capped at 560dp, for substantial
+forms, browsers and pickers. Keep the percentage and cap in `DialogWidth.kt`,
+not individual call sites. Width does not prescribe height or scrolling.
+
+Expanded is used by graph selection, data input, item selection (including Move),
+Add Component, add/edit reminder, import/export, bulk
+data-point update, Lua script editing, global-note editing, and symlink locations.
+Multi-destination hosts own the policy so navigation does not change their width.
+Function node selection preserves its conditional sizing: Expanded only for a
+selected category in the Ready state in landscape; Standard otherwise.
+
+The data-input dialog retains its custom window host for animation performance.
+It shares `Modifier.dialogWidth(DialogWidth.Expanded)` and disables platform
+default width, rather than reimplementing sizing. Play Store screenshot fixtures
+use the same width policy as production, without overrides. App unlock remains a separate
+full-screen window, not an expanded dialog.
+
 ## Footer padding contract
 
 Material text buttons already occupy a generous touch target. When `ContinueCancelButtons` or an equivalent text-button row is the final content in a `CustomDialog`, use:

@@ -21,6 +21,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -190,12 +191,15 @@ internal fun GraphStatInputView(
 
         val selectedGraphType = viewModel.graphStatType.observeAsState(GraphStatType.LINE_GRAPH)
 
-        Box(modifier = Modifier.weight(1f)) {
+        BoxWithConstraints(modifier = Modifier.weight(1f)) {
+            // This viewport excludes the app bar and the preview/create/update controls.
+            val dialogMaxHeight = (maxHeight - inputSpacingLarge * 2).coerceAtLeast(0.dp)
             GraphStatInputViewForm(
                 graphName = viewModel.graphName,
                 graphTypeSelector = {
                     GraphStatTypeSelector(
                         selectedItem = selectedGraphType,
+                        dialogMaxHeight = dialogMaxHeight,
                         onSelectGraph = { type, packageData ->
                             if (type == GraphStatType.LUA_SCRIPT) {
                                 luaGraphViewModel.init(graphStatId)

@@ -41,7 +41,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
@@ -87,7 +86,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -98,6 +96,8 @@ import com.samco.trackandgraph.ui.theming.DialogTheme
 import com.samco.trackandgraph.ui.theming.TnGComposeTheme
 import com.samco.trackandgraph.ui.theming.tngColors
 import com.samco.trackandgraph.ui.ui.ContinueCancelDialog
+import com.samco.trackandgraph.ui.ui.DialogWidth
+import com.samco.trackandgraph.ui.ui.dialogWidth
 import com.samco.trackandgraph.ui.ui.FadingScrollColumn
 import com.samco.trackandgraph.ui.ui.SmallTextButton
 import com.samco.trackandgraph.ui.ui.halfDialogInputSpacing
@@ -110,7 +110,6 @@ import kotlinx.coroutines.launch
 fun AddDataPointsDialog(
     viewModel: AddDataPointsViewModel,
     onDismissRequest: () -> Unit = {},
-    dialogWidth: Dp? = null,
     scrollInputContent: Boolean = true,
 ) {
 
@@ -131,7 +130,6 @@ fun AddDataPointsDialog(
         // we drop a lot of frames.
         AddDataPointsDialogContent(
             onDismissRequest = onDismissRequest,
-            dialogWidth = dialogWidth,
             onBack = {
                 if (viewModel.showCancelConfirmDialog.value == true) {
                     viewModel.onConfirmCancelDismissed()
@@ -149,7 +147,6 @@ fun AddDataPointsDialog(
 @Composable
 internal fun AddDataPointsDialogContent(
     onDismissRequest: () -> Unit = {},
-    dialogWidth: Dp? = null,
     onBack: () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
@@ -159,7 +156,7 @@ internal fun AddDataPointsDialogContent(
             properties = DialogProperties(
                 decorFitsSystemWindows = false,
                 dismissOnClickOutside = false,
-                usePlatformDefaultWidth = true,
+                usePlatformDefaultWidth = false,
             )
         ) {
             Box(
@@ -169,7 +166,7 @@ internal fun AddDataPointsDialogContent(
                 Surface(
                     modifier = Modifier
                         .wrapContentHeight()
-                        .let { if (dialogWidth != null) it.width(dialogWidth) else it }
+                        .dialogWidth(DialogWidth.Expanded)
                         .systemBarsPadding()
                         .imePadding(),
                     shape = MaterialTheme.shapes.large,

@@ -20,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import com.samco.trackandgraph.R
@@ -50,7 +49,6 @@ internal fun PlayStoreAddStressDialogOverlay() {
     }
     AddDataPointsDialog(
         viewModel = viewModel,
-        dialogWidth = 330.dp,
         scrollInputContent = false,
     )
 }

@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.samco.trackandgraph.R
 import com.samco.trackandgraph.ui.theming.TnGComposeTheme
 import com.samco.trackandgraph.ui.ui.CustomDialog
+import com.samco.trackandgraph.ui.ui.DialogWidth
 import com.samco.trackandgraph.ui.ui.DialogInputSpacing
 import com.samco.trackandgraph.ui.ui.SmallTextButton
 import com.samco.trackandgraph.ui.ui.halfDialogInputSpacing
@@ -63,6 +64,7 @@ internal fun SymlinksDialogContent(
     onPathClick: ((Int) -> Unit)? = null,
 ) {
     CustomDialog(
+        width = DialogWidth.Expanded,
         onDismissRequest = onDismiss,
         paddingValues = PaddingValues(
             start = inputSpacingLarge,

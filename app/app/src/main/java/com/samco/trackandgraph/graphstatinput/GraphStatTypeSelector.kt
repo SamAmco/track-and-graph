@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -67,6 +68,7 @@ import com.samco.trackandgraph.ui.theming.TnGComposeTheme
 import com.samco.trackandgraph.ui.theming.tngColors
 import com.samco.trackandgraph.ui.ui.ContinueCancelButtons
 import com.samco.trackandgraph.ui.ui.CustomDialog
+import com.samco.trackandgraph.ui.ui.DialogWidth
 import com.samco.trackandgraph.ui.ui.DialogInputSpacing
 import com.samco.trackandgraph.ui.ui.FadingScrollColumn
 import com.samco.trackandgraph.ui.ui.InputSpacingLarge
@@ -89,6 +91,7 @@ private sealed interface GraphTypeOption {
 @Composable
 fun GraphStatTypeSelector(
     selectedItem: State<GraphStatType>,
+    dialogMaxHeight: Dp,
     onSelectGraph: (GraphStatType, LuaGraphPackage?) -> Unit,
     viewModel: GraphTypeSelectionViewModel = hiltViewModel(),
 ) {
@@ -115,6 +118,9 @@ fun GraphStatTypeSelector(
         CustomDialog(
             onDismissRequest = { dialogVisible = false },
             scrollContent = false,
+            width = DialogWidth.Expanded,
+            modifier = Modifier
+                .heightIn(max = dialogMaxHeight),
             paddingValues = PaddingValues(
                 start = inputSpacingLarge,
                 top = inputSpacingLarge,

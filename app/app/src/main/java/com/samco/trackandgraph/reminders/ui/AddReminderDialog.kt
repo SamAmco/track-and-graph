@@ -35,6 +35,7 @@ import com.samco.trackandgraph.data.database.dto.Reminder
 import com.samco.trackandgraph.data.database.dto.ReminderInput
 import com.samco.trackandgraph.data.database.dto.ReminderParams
 import com.samco.trackandgraph.ui.ui.CustomDialog
+import com.samco.trackandgraph.ui.ui.DialogWidth
 import com.samco.trackandgraph.ui.ui.halfDialogInputSpacing
 import com.samco.trackandgraph.ui.ui.inputSpacingLarge
 
@@ -49,6 +50,7 @@ fun AddReminderDialog(
 
     CompositionLocalProvider(LocalViewModelStoreOwner provides dialogOwner) {
         CustomDialog(
+            width = DialogWidth.Expanded,
             onDismissRequest = onDismiss,
             scrollContent = false,
             supportSmoothHeightAnimation = true,
@@ -75,6 +77,7 @@ fun EditReminderDialog(
 
     CompositionLocalProvider(LocalViewModelStoreOwner provides dialogOwner) {
         CustomDialog(
+            width = DialogWidth.Expanded,
             onDismissRequest = onDismiss,
             supportSmoothHeightAnimation = true,
             paddingValues = PaddingValues(
