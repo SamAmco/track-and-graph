@@ -12,11 +12,13 @@ import androidx.annotation.DrawableRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
@@ -30,7 +32,7 @@ internal fun LuaIcon(node: LuaValueHandle, modifier: Modifier) {
     Icon(
         painter = painter,
         contentDescription = node["content_description"]?.let { luaText(it) },
-        modifier = modifier,
+        modifier = if (node["icon"]?.asString() == "ICON_ARROW_DROP_UP") modifier.rotate(180f) else modifier,
         tint = luaColor(node["tint"]) ?: LocalContentColor.current,
     )
 }
@@ -54,6 +56,7 @@ internal fun LuaIconButton(
 
 @Composable
 private fun luaIconPainter(token: String?): Painter? = when (token) {
+    "ICON_ARROW_DROP_DOWN", "ICON_ARROW_DROP_UP" -> rememberVectorPainter(Icons.Filled.ArrowDropDown)
     "ICON_BACK" -> rememberVectorPainter(Icons.AutoMirrored.Filled.ArrowBack)
     "ICON_MENU" -> rememberVectorPainter(Icons.Filled.Menu)
     else -> luaIconDrawableResource(token)?.let { painterResource(it) }

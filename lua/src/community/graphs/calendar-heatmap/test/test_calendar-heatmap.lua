@@ -82,6 +82,10 @@ M.source_cards_match_the_native_line_graph_layout = function(h)
         "Feature selector starts the settings column")
     assert(card.child.spacing == "SPACING_MEDIUM", "Separate the name and feature settings by 10dp")
     assert(settings.spacing == "SPACING_MEDIUM", "Keep 10dp between the feature and intensity controls")
+    local intensity = settings.children[2]
+    assert(intensity.modifier[1].type == "FILL_WIDTH", "Intensity uses the whole settings width")
+    assert(intensity.children[1].style == "TEXT_STYLE_TITLE_SMALL", "Consistent settings label weight")
+    assert(intensity.children[1].modifier[1].type == "WEIGHT", "Label pushes the dropdown to the end")
 end
 
 M.source_names_follow_features_unless_edited = function(h)
@@ -153,7 +157,7 @@ M.sampling_controls_support_cancellation_and_selected_dates = function(h)
     h:call(dialog.on_dismiss_request)
     screen:render()
     assert(screen.state.sample_ending_at == "CUSTOM" and not screen.state.ending_at_date_visible)
-    assert(screen:find("ending_at_button").child.children[1].text == "3 Jan 2024")
+    assert(screen:find("ending_at_button").children[1].text == "3 Jan 2024")
 end
 
 M.sample_size_and_legend_dropdowns_follow_native_order = function(h)
@@ -161,6 +165,18 @@ M.sample_size_and_legend_dropdowns_follow_native_order = function(h)
     assert(screen.ui.children[1].key == "sample_size")
     assert(screen.ui.children[2].key == "sample_ending_at")
     assert(screen.ui.children[3].key == "show_legend", "Legend follows ending-at, above sources")
+    assert(screen.ui.spacing.value == 0, "Native settings rows rely on control padding, without extra column gaps")
+    for index = 1, 3 do
+        local row = screen.ui.children[index]
+        assert(row.children[1].style == "TEXT_STYLE_TITLE_SMALL", "Match native LabeledRow typography")
+        assert(row.modifier[2].start == "SPACING_MEDIUM", "Match native 10dp label inset")
+    end
+    local divider = screen:find("settings_divider")
+    assert(divider == screen.ui.children[4], "Separate settings and sources with a divider, not a heading")
+    assert(divider.modifier[2].vertical == "SPACING_MEDIUM", "Native 10dp spacing above and below divider")
+    assert(divider.modifier[3].value.value == 1, "Native divider thickness")
+    assert(divider.modifier[4].color == "THEME_OUTLINE_VARIANT", "Native divider colour")
+    assert(screen.ui.children[5].children[1].key == "add_source_control", "No data-sources heading")
     local choices = screen:find("sample_size").children[2].children[2].children
     local expected = { "ALL_DATA", "A_DAY", "A_WEEK", "A_MONTH", "THREE_MONTHS", "SIX_MONTHS", "A_YEAR" }
     assert(#choices == #expected, "No custom option until a suitable dialog is exposed")
@@ -170,7 +186,7 @@ M.sample_size_and_legend_dropdowns_follow_native_order = function(h)
         assert(screen.state.sample_size == id)
     end
     screen:invoke("show_legend_false", "on_click")
-    assert(screen:find("show_legend_button").child.children[1].text.en == "No")
+    assert(screen:find("show_legend_button").children[1].text.en == "No")
     local reopened = h:configure({ context = portrait, state = screen:save() })
     assert(reopened.state.sample_size == "A_YEAR" and reopened.state.show_legend == false)
 end

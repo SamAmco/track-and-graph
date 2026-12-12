@@ -33,13 +33,15 @@ local function dropdown_setting(state, field, label, choices)
 	end
 	return ui.row({
 		key = field, alignment = ui.ALIGNMENT.CENTER,
-		modifier = ui.modifier(ui.fill_width()), spacing = theme.spacing.medium,
+		modifier = ui.modifier(ui.fill_width(), ui.padding({ start = theme.spacing.medium })),
+		spacing = theme.spacing.large,
 		children = {
-			ui.text({ text = label, style = theme.text_style.body_medium,
+			ui.text({ text = label, style = theme.text_style.title_small,
 				modifier = ui.modifier(ui.weight(1)) }),
 			ui.box({ children = {
-				commonui.selector_button({
+				commonui.dropdown_anchor({
 					key = field .. "_button", text = selected,
+					expanded = state[visible_key] == true,
 					on_click = function() state[visible_key] = true end,
 				}),
 				ui.dropdown_menu({
@@ -129,14 +131,17 @@ local function source_row(state, index, source)
 			modifier = ui.modifier(ui.fill_width()),
 		}),
 		ui.row({
+			modifier = ui.modifier(ui.fill_width()),
 			alignment = ui.ALIGNMENT.CENTER,
 			spacing = theme.spacing.medium,
 			children = {
-				ui.text({ text = strings.intensity, style = theme.text_style.body_medium }),
+				ui.text({ text = strings.intensity, style = theme.text_style.title_small,
+					modifier = ui.modifier(ui.weight(1)) }),
 				ui.box({
 					children = {
-						commonui.selector_button({
+						commonui.dropdown_anchor({
 							text = source.mode == "RANGE" and strings.range or strings.binary,
+							expanded = source.mode_menu_visible == true,
 							on_click = function() source.mode_menu_visible = true end,
 						}),
 						ui.dropdown_menu({
@@ -258,13 +263,15 @@ local function ending_at_control(state)
 	end
 	return ui.row({
 		key = "sample_ending_at", alignment = ui.ALIGNMENT.CENTER,
-		modifier = ui.modifier(ui.fill_width()), spacing = theme.spacing.medium,
+		modifier = ui.modifier(ui.fill_width(), ui.padding({ start = theme.spacing.medium })),
+		spacing = theme.spacing.large,
 		children = {
-			ui.text({ text = strings.ending_at, style = theme.text_style.body_medium,
+			ui.text({ text = strings.ending_at, style = theme.text_style.title_small,
 				modifier = ui.modifier(ui.weight(1)) }),
 			ui.box({ children = {
-				commonui.selector_button({
+				commonui.dropdown_anchor({
 					key = "ending_at_button", text = selected,
+					expanded = state.ending_at_menu_visible == true,
 					on_click = function() state.ending_at_menu_visible = true end,
 				}),
 				ui.dropdown_menu({
@@ -304,7 +311,6 @@ return function(params)
 	return {
 		ui = ui.column({
 			key = "calendar_heatmap_configuration",
-			spacing = theme.spacing.large,
 			modifier = ui.modifier(ui.fill_width()),
 			children = {
 				dropdown_setting(state, "sample_size", strings.sample_size, sample_sizes),
@@ -312,13 +318,14 @@ return function(params)
 				dropdown_setting(state, "show_legend", strings.show_legend, {
 					{ id = true, label = strings.yes }, { id = false, label = strings.no },
 				}),
-				ui.column({
-					spacing = theme.spacing.small,
-					children = {
-						ui.text({ text = strings.data_sources, style = theme.text_style.title_small }),
-						ui.column({ spacing = theme.spacing.medium, children = source_controls }),
-					},
+				-- Native line graphs separate settings and source cards with a 1dp
+				-- HorizontalDivider and 10dp of space on each side.
+				ui.spacer({
+					key = "settings_divider",
+					modifier = ui.modifier(ui.fill_width(), ui.padding({ vertical = theme.spacing.medium }),
+						ui.height(ui.dp(1)), ui.background(theme.color.outline_variant)),
 				}),
+				ui.column({ spacing = theme.spacing.medium, children = source_controls }),
 			},
 		}),
 		state = state,

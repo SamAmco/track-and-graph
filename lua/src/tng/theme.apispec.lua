@@ -9,6 +9,7 @@ return {
 	["color.surface_variant"] = 5,
 	["color.on_surface_variant"] = 5,
 	["color.outline"] = 5,
+	["color.outline_variant"] = 5,
 	["color.error"] = 5,
 	["color.on_error"] = 5,
 	["color.selector_button"] = 5,

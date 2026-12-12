@@ -345,6 +345,7 @@ internal fun luaThemeColors(colors: TngColors): Map<String, Color> = colors.let 
         "THEME_SURFACE" to it.surface, "THEME_ON_SURFACE" to it.onSurface,
         "THEME_SURFACE_VARIANT" to it.surfaceVariant, "THEME_ON_SURFACE_VARIANT" to it.onSurfaceVariant,
         "THEME_OUTLINE" to it.outline, "THEME_ERROR" to it.error, "THEME_ON_ERROR" to it.onError,
+        "THEME_OUTLINE_VARIANT" to it.outlineVariant,
         "THEME_SELECTOR_BUTTON" to it.selectorButtonColor, "THEME_SECONDARY_TEXT" to it.textColorSecondary,
         "THEME_TOOLBAR_BACKGROUND" to it.toolbarBackgroundColor, "THEME_HYPERLINK" to it.hyperlinkColor,
         "THEME_GOOD" to it.goodColor,

@@ -42,6 +42,24 @@ test("selector button matches the native shared component", function()
 	assert(content.children[1].overflow == ui.TEXT_OVERFLOW.START_ELLIPSIS)
 end)
 
+test("dropdown anchors match native spinner triggers without selector button styling", function()
+	local clicked = false
+	local params = { text = "All Data", on_click = function() clicked = true end }
+	local anchor = commonui.dropdown_anchor(params)
+	assert(anchor.type == ui.COMPONENT_TYPE.ROW and anchor.color == nil)
+	assert(anchor.alignment == ui.ALIGNMENT.CENTER)
+	assert(modifier_of_type(anchor.modifier, ui.MODIFIER_TYPE.PADDING).all == theme.spacing.medium)
+	assert(anchor.children[1].style == theme.text_style.label_large)
+	assert(anchor.children[1].text_align == ui.TEXT_ALIGN.END)
+	assert(anchor.children[2].icon == "ICON_ARROW_DROP_DOWN")
+	modifier_of_type(anchor.modifier, ui.MODIFIER_TYPE.ON_CLICK).callback()
+	assert(clicked)
+	params.expanded = true
+	assert(commonui.dropdown_anchor(params).children[2].icon == "ICON_ARROW_DROP_UP")
+	params.enabled = false
+	assert(modifier_of_type(commonui.dropdown_anchor(params).modifier, ui.MODIFIER_TYPE.ON_CLICK) == nil)
+end)
+
 test("text chip matches native selected and unselected styling", function()
 	local unselected = commonui.text_chip({ text = "Auto" })
 	assert(unselected.color == theme.color.surface)
@@ -171,6 +189,7 @@ test("common UI wrappers are available through the API level gate", function()
 	local gated = api_gate.gate(commonui, spec)
 
 	assert(gated.selector_button({ text = "Select" }).type == ui.COMPONENT_TYPE.SURFACE)
+	assert(gated.dropdown_anchor({ text = "All Data" }).type == ui.COMPONENT_TYPE.ROW)
 	assert(gated.text_chip({ text = "Chip" }).type == ui.COMPONENT_TYPE.SURFACE)
 	assert(gated.add_bar_button({
 		on_click = function() end,

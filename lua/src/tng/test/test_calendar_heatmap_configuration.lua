@@ -55,7 +55,7 @@ test("sampling endpoint selection supports last point now and a cancellable nati
 		return "3 Jan 2024"
 	end
 	result = render({ state = state })
-	assert(keyed(result.ui, "ending_at_button").child.children[1].text == "3 Jan 2024")
+	assert(keyed(result.ui, "ending_at_button").children[1].text == "3 Jan 2024")
 	keyed(result.ui, "ending_at_LATEST").on_click()
 	assert(state.sample_ending_at == "LATEST")
 end)

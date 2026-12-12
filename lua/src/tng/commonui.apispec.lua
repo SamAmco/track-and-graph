@@ -1,5 +1,7 @@
 return {
 	SelectorButtonParams = 5,
+	DropdownAnchorParams = 5,
+	dropdown_anchor = 5,
 	TextChipParams = 5,
 	ColorSpinnerParams = 5,
 	FeatureSelectorParams = 5,

@@ -17,6 +17,16 @@ local M = {}
 M.SelectorButtonParams = {}
 
 --- @since (API level 5)
+--- @class DropdownAnchorParams
+--- @field key? string
+--- @field text string|table<string,string>: Selected label.
+--- @field expanded? boolean
+--- @field enabled? boolean
+--- @field on_click? fun()
+--- @field modifier? table[]
+M.DropdownAnchorParams = {}
+
+--- @since (API level 5)
 --- @class TextChipParams
 --- @field key? string: Stable identity across renders.
 --- @field text string|table<string,string>: Chip label.
@@ -95,6 +105,28 @@ local function clickable_modifiers(params, minimum_width, minimum_height, border
 	if minimum_height ~= nil then table.insert(modifiers, ui.min_height(ui.dp(minimum_height))) end
 	if border ~= nil then table.insert(modifiers, border) end
 	return modifiers
+end
+
+--- Plain text and trailing arrow matching the shared native Spinner's trigger.
+--- The caller owns the existing `ui.dropdown_menu` and its expanded state.
+--- @param params DropdownAnchorParams
+M.dropdown_anchor = function(params)
+	assert(type(params) == "table", "dropdown anchor params must be a table")
+	assert(type(params.text) == "string" or type(params.text) == "table", "dropdown anchor text is required")
+	local modifiers = append_modifiers(params.modifier, {})
+	if params.enabled ~= false and params.on_click then
+		table.insert(modifiers, ui.on_click(params.on_click))
+	end
+	table.insert(modifiers, ui.padding(theme.spacing.medium))
+	return ui.row({
+		key = params.key,
+		modifier = modifiers,
+		alignment = ui.ALIGNMENT.CENTER,
+		children = {
+			ui.text({ text = params.text, style = theme.text_style.label_large, text_align = ui.TEXT_ALIGN.END }),
+			ui.icon({ icon = params.expanded and icons.ICON.ARROW_DROP_UP or icons.ICON.ARROW_DROP_DOWN }),
+		},
+	})
 end
 
 --- Creates the Lua equivalent of the app's SelectorButton.

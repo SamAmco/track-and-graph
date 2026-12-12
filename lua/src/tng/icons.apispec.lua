@@ -2,6 +2,8 @@ return {
 	ICON = 5,
 	["ICON.ADD"] = 5,
 	["ICON.ADD_RECORD"] = 5,
+	["ICON.ARROW_DROP_DOWN"] = 5,
+	["ICON.ARROW_DROP_UP"] = 5,
 	["ICON.BACK"] = 5,
 	["ICON.BACKUP_RESTORE"] = 5,
 	["ICON.CHECK_CIRCLE"] = 5,

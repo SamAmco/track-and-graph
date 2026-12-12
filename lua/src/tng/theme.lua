@@ -16,6 +16,7 @@ M.color = {
 	surface_variant = theme_color("SURFACE_VARIANT"),
 	on_surface_variant = theme_color("ON_SURFACE_VARIANT"),
 	outline = theme_color("OUTLINE"),
+	outline_variant = theme_color("OUTLINE_VARIANT"),
 	error = theme_color("ERROR"),
 	on_error = theme_color("ON_ERROR"),
 	selector_button = theme_color("SELECTOR_BUTTON"),
