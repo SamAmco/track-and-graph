@@ -42,7 +42,7 @@ internal fun UpdateDialog(
     width = DialogWidth.Expanded,
     onDismissRequest = viewModel::onCancelUpdate,
     onConfirm = viewModel::onUpdateClicked,
-    continueText = R.string.update,
+    continueText = stringResource(R.string.update),
     continueEnabled = viewModel.updateButtonEnabled.observeAsState(false).value
 ) {
 

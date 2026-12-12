@@ -433,7 +433,7 @@ private fun FunctionsFirstTimeUserDialog(
                 }
             }
         },
-        continueText = R.string.ok,
+        continueText = stringResource(R.string.ok),
     )
 }
 

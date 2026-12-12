@@ -189,7 +189,7 @@ private fun CancelButton(onBack: () -> Unit) {
     ContinueCancelButtons(
         cancelVisible = true,
         continueVisible = false,
-        cancelText = R.string.cancel,
+        cancelText = stringResource(R.string.cancel),
         onCancel = onBack,
     )
 }

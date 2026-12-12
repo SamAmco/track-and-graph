@@ -90,7 +90,7 @@ private fun GlobalNoteInputDialog(
     onDismissRequest = onDismissRequest,
     dismissOnClickOutside = false,
     onConfirm = onConfirm,
-    continueText = if (updateMode) R.string.update else R.string.add,
+    continueText = stringResource(if (updateMode) R.string.update else R.string.add),
     continueEnabled = addButtonEnabled
 ) {
     val focusRequester = remember { FocusRequester() }

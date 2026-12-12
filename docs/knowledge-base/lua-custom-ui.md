@@ -116,6 +116,19 @@ Kotlin deliberately parses the returned table in place through `LuaValueAccessor
 
 `LuaValueAccessor` is the common read-only traversal contract and deliberately says nothing about source or mutability. A live UI tree is a `LuaValueHandle`: it remains backed by its originating VM, carries that VM's affinity, and can identify functions through `asFunction()`. Plain values and tables that the script treats as immutable may be traversed after releasing the VM lock, as the Compose renderer already does. Invoking a function or passing a handle back to Lua requires reacquiring a short-lived lock for that same affinity. `LuaValueSnapshot` is the other accessor representation and is immutable and detached, so it has no affinity or function capability. Do not traverse a live handle concurrently with Lua code that may mutate the same table.
 
+### General-purpose dialogs
+
+`ui.dialog` and `ui.continue_cancel_dialog` mirror `CustomDialog` and
+`CustomContinueCancelDialog`. Both accept a single arbitrary UI node as `content`
+(not `child`), controlled `visible` state and `on_dismiss_request`. Confirm invokes
+only `on_confirm`; scripts must explicitly change their visibility state. Standard
+and Expanded widths use the shared native policy. Only `ui.dialog` exposes surface
+modifiers, custom padding, Back dismissal policy and smooth-height support; the
+Continue/Cancel wrapper owns native footer spacing and optional body scrolling.
+Optional button labels accept translated strings; omission uses native localized
+Continue/Cancel defaults. Native dialog helpers accept String labels with localized
+defaults; native callers resolve resource IDs with `stringResource`. See [dialog conventions](dialogs.md).
+
 ## Stateful Configuration UI
 
 The graph configuration screen evaluates either an inline script or package `main.lua` through the same script-accessor boundary. A table containing `render_configuration` replaces all source and feature controls below the graph-type selector with its Lua UI. There is no separate back-to-tools action: normal Back leaves graph configuration. Reselecting Lua Script in the graph-type dropdown resets to the empty source controls. While resolving an existing graph, show the loading state rather than flashing source tools before the rendered configuration. Legacy scripts that return a function, and descriptor tables without this hook, keep the old configuration experience.

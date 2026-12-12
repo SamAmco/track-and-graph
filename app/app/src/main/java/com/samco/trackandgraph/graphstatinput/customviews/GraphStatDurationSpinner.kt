@@ -327,7 +327,7 @@ private fun CustomDurationDialog(
 
     CustomContinueCancelDialog(
         onDismissRequest = onDismissRequest,
-        continueText = R.string.ok,
+        continueText = stringResource(R.string.ok),
         onConfirm = {
             onDurationSelected(
                 GraphStatSampleSize.Custom(

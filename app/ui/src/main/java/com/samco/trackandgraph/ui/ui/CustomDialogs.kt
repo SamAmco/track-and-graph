@@ -121,15 +121,15 @@ fun CustomDialog(
 fun CustomContinueCancelDialog(
     onDismissRequest: () -> Unit,
     onConfirm: () -> Unit,
-    @StringRes continueText: Int = R.string.continue_word,
-    @StringRes cancelText: Int = R.string.cancel,
+    continueText: String = stringResource(R.string.continue_word),
+    cancelText: String = stringResource(R.string.cancel),
     continueEnabled: Boolean = true,
     cancelVisible: Boolean = true,
     scrollContent: Boolean = true,
     dismissOnClickOutside: Boolean = true,
     backgroundColor: Color = MaterialTheme.colorScheme.surface,
     width: DialogWidth = DialogWidth.Standard,
-    content: @Composable ColumnScope.() -> Unit
+    content: @Composable ColumnScope.() -> Unit,
 ) = CustomDialog(
     onDismissRequest = onDismissRequest,
     scrollContent = false,
@@ -160,12 +160,12 @@ fun ContinueCancelDialogContent(
     modifier: Modifier = Modifier,
     onConfirm: () -> Unit,
     onDismissRequest: () -> Unit,
-    @StringRes continueText: Int = R.string.continue_word,
-    @StringRes cancelText: Int = R.string.cancel,
+    continueText: String = stringResource(R.string.continue_word),
+    cancelText: String = stringResource(R.string.cancel),
     continueEnabled: Boolean = true,
     cancelVisible: Boolean = true,
     scrollContent: Boolean = true,
-    content: @Composable ColumnScope.() -> Unit
+    content: @Composable ColumnScope.() -> Unit,
 ) = Column(
     modifier = modifier.wrapContentWidth()
 ) {
@@ -196,8 +196,8 @@ fun ContinueCancelDialogContent(
 fun ContinueCancelButtons(
     cancelVisible: Boolean = true,
     continueVisible: Boolean = true,
-    @StringRes cancelText: Int = R.string.cancel,
-    @StringRes continueText: Int = R.string.continue_word,
+    cancelText: String = stringResource(R.string.cancel),
+    continueText: String = stringResource(R.string.continue_word),
     onContinue: () -> Unit = {},
     onCancel: () -> Unit = {},
     continueEnabled: Boolean = true,
@@ -208,7 +208,7 @@ fun ContinueCancelButtons(
     ) {
         if (cancelVisible) {
             SmallTextButton(
-                stringRes = cancelText,
+                text = cancelText,
                 onClick = onCancel,
                 colors = ButtonDefaults.textButtonColors(
                     contentColor = MaterialTheme.tngColors.onSurface
@@ -217,7 +217,7 @@ fun ContinueCancelButtons(
         }
         if (continueVisible) {
             SmallTextButton(
-                stringRes = continueText,
+                text = continueText,
                 onClick = onContinue,
                 enabled = continueEnabled
             )
@@ -236,7 +236,7 @@ fun ContinueDialog(
     onConfirm = onConfirm,
     dismissOnClickOutside = dismissOnClickOutside,
     onDismissRequest = onDismissRequest,
-    continueText = continueText,
+    continueText = stringResource(continueText),
     cancelVisible = false,
     content = {
         Text(
@@ -257,8 +257,8 @@ fun ContinueCancelDialog(
 ) = CustomContinueCancelDialog(
     onDismissRequest = onDismissRequest,
     onConfirm = onConfirm,
-    continueText = continueText,
-    cancelText = cancelText,
+    continueText = stringResource(continueText),
+    cancelText = stringResource(cancelText),
     content = {
         Text(
             text = stringResource(id = body),

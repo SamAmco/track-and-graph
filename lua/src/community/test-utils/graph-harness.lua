@@ -10,6 +10,10 @@ return function(native)
             local match = find(node.child, key)
             if match then return match end
         end
+        if node.content then
+            local match = find(node.content, key)
+            if match then return match end
+        end
         for _, child in ipairs(node.children or {}) do
             local match = find(child, key)
             if match then return match end

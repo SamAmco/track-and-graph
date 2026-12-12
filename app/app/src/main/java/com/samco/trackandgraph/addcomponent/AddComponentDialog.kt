@@ -358,7 +358,7 @@ internal fun ComponentTypeSelectionScreen(
         ContinueCancelButtons(
             cancelVisible = true,
             continueVisible = false,
-            cancelText = R.string.cancel,
+            cancelText = stringResource(R.string.cancel),
             onCancel = onDismiss,
         )
     }

@@ -161,6 +161,70 @@ test("dropdown menu preserves controlled visibility and arbitrary item content",
 	assert(menu.children[1].enabled == false)
 end)
 
+test("generic dialogs preserve native defaults content and surface modifiers", function()
+	local dismissed = false
+	local body = ui.text({ text = "Body" })
+	local modifiers = ui.modifier(ui.min_height(ui.dp(80)))
+	local basic = ui.dialog({ visible = false, content = body,
+		on_dismiss_request = function() dismissed = true end, modifier = modifiers })
+	assert(basic.type == "DIALOG" and basic.visible == false)
+	assert(basic.content == body and basic.child == nil and basic.modifier == modifiers)
+	assert(basic.scroll_content and basic.dismiss_on_click_outside and basic.dismiss_on_back_press)
+	assert(basic.width == ui.DIALOG_WIDTH.STANDARD and not basic.support_smooth_height_animation)
+	assert(basic.padding_values == nil and basic.background_color == nil)
+	basic.on_dismiss_request()
+	assert(dismissed)
+	local padding = { horizontal = ui.dp(10), top = ui.dp(20), bottom = ui.dp(5) }
+	local custom = ui.dialog({ visible = true, content = body, on_dismiss_request = function() end,
+		padding_values = padding, scroll_content = false, dismiss_on_click_outside = false,
+		dismiss_on_back_press = false, width = ui.DIALOG_WIDTH.EXPANDED,
+		background_color = theme.color.surface_variant, support_smooth_height_animation = true })
+	assert(custom.visible and custom.padding_values == padding)
+	assert(not custom.scroll_content and not custom.dismiss_on_click_outside and not custom.dismiss_on_back_press)
+	assert(custom.width == "EXPANDED" and custom.background_color == theme.color.surface_variant)
+	assert(custom.support_smooth_height_animation)
+end)
+
+test("continue cancel dialogs preserve translated labels and caller owned visibility", function()
+	local confirmed, dismissed = 0, 0
+	local params = { visible = true, content = ui.text({ text = "Body" }),
+		on_confirm = function() confirmed = confirmed + 1 end,
+		on_dismiss_request = function() dismissed = dismissed + 1 end }
+	local basic = ui.continue_cancel_dialog(params)
+	assert(basic.type == "CONTINUE_CANCEL_DIALOG" and basic.content == params.content)
+	assert(basic.continue_text == nil and basic.cancel_text == nil, "Native localized defaults")
+	assert(basic.continue_enabled and basic.cancel_visible and basic.scroll_content)
+	assert(basic.modifier == nil and basic.padding_values == nil)
+	basic.on_confirm()
+	assert(confirmed == 1 and dismissed == 0 and params.visible, "Confirmation never implicitly dismisses")
+	basic.on_dismiss_request()
+	assert(dismissed == 1 and params.visible, "Dismissal is a request to Lua")
+	params.continue_text, params.cancel_text = { en = "Apply" }, { en = "Discard" }
+	params.continue_enabled, params.cancel_visible, params.scroll_content = false, false, false
+	local custom = ui.continue_cancel_dialog(params)
+	assert(custom.continue_text == params.continue_text and custom.cancel_text == params.cancel_text)
+	assert(not custom.continue_enabled and not custom.cancel_visible and not custom.scroll_content)
+end)
+
+test("dialogs reject missing content visibility and callbacks", function()
+	assert(not pcall(ui.dialog, { visible = true, child = ui.text({ text = "Wrong field" }),
+		on_dismiss_request = function() end }))
+	assert(not pcall(ui.dialog, { content = {}, on_dismiss_request = function() end }))
+	assert(not pcall(ui.dialog, { visible = true, content = {} }))
+	assert(not pcall(ui.continue_cancel_dialog, { visible = true, content = {},
+		on_dismiss_request = function() end }))
+end)
+
+test("graph harness can find controls inside dialog content", function()
+	local body = ui.text({ key = "dialog_body", text = "Body" })
+	local tree = ui.dialog({ visible = true, content = body, on_dismiss_request = function() end })
+	local harness = require("community.test-utils.graph-harness")({
+		descriptor = { render_configuration = function() end },
+		render = function() return { ui = tree } end,
+	})
+	assert(harness:configure():find("dialog_body") == body)
+end)
+
 test("nested UI constants are available through the API level gate", function()
 	local api_gate = require("community.test-utils.api-gate")
 	local spec = dofile("src/tng/ui.apispec.lua")
@@ -180,6 +244,12 @@ test("nested UI constants are available through the API level gate", function()
 		expanded = false,
 		on_dismiss_request = function() end,
 	}).type == "DROPDOWN_MENU")
+	assert(gated.DIALOG_WIDTH.EXPANDED == "EXPANDED")
+	assert(gated.COMPONENT_TYPE.DIALOG == "DIALOG")
+	assert(gated.COMPONENT_TYPE.CONTINUE_CANCEL_DIALOG == "CONTINUE_CANCEL_DIALOG")
+	assert(gated.dialog({ visible = false, content = {}, on_dismiss_request = function() end }).type == "DIALOG")
+	assert(gated.continue_cancel_dialog({ visible = false, content = {},
+		on_dismiss_request = function() end, on_confirm = function() end }).type == "CONTINUE_CANCEL_DIALOG")
 	api_gate.validate(5)
 end)
 

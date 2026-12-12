@@ -52,8 +52,8 @@ fun AddGroupDialog(viewModel: AddGroupDialogViewModel, onDismissRequest: () -> U
     CustomContinueCancelDialog(
         onDismissRequest = { onDismissRequest() },
         onConfirm = { viewModel.addOrUpdateGroup(onComplete = onDismissRequest) },
-        continueText = if (updateMode) R.string.update else R.string.add,
-        cancelText = R.string.cancel,
+        continueText = stringResource(if (updateMode) R.string.update else R.string.add),
+        cancelText = stringResource(R.string.cancel),
         continueEnabled = addEnabled,
     ) {
         AddGroupView(
@@ -78,8 +78,8 @@ fun AddGroupDialogContent(
     ContinueCancelDialogContent(
         onDismissRequest = onDismissRequest,
         onConfirm = onConfirm,
-        continueText = if (updateMode) R.string.update else R.string.add,
-        cancelText = R.string.cancel,
+        continueText = stringResource(if (updateMode) R.string.update else R.string.add),
+        cancelText = stringResource(R.string.cancel),
         continueEnabled = addEnabled,
     ) {
         AddGroupView(

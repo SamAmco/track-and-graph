@@ -74,7 +74,7 @@ internal object LuaUiModifierParser {
                 "MAX_HEIGHT" -> result.heightIn(max = dimension(item["value"]) ?: Dp.Unspecified)
                 "ASPECT_RATIO" -> item.positiveFloat("value")
                     ?.let(result::aspectRatio) ?: result
-                "PADDING" -> padding(result, item)
+                "PADDING" -> result.padding(luaPaddingValues(item))
                 "BACKGROUND" -> luaColor(item["color"])?.let {
                     result.background(it, shape(item["shape"]?.asString()))
                 } ?: result
@@ -162,19 +162,6 @@ internal object LuaUiModifierParser {
         "SHAPE_LARGE" -> RoundedCornerShape(16.dp)
         "SHAPE_CIRCLE" -> CircleShape
         else -> RoundedCornerShape(8.dp)
-    }
-
-    @Composable
-    private fun padding(modifier: Modifier, item: LuaValueAccessor): Modifier {
-        dimension(item["all"])?.let { return modifier.padding(it) }
-        val horizontal = dimension(item["horizontal"]) ?: 0.dp
-        val vertical = dimension(item["vertical"]) ?: 0.dp
-        return modifier.padding(
-            start = dimension(item["start"]) ?: horizontal,
-            top = dimension(item["top"]) ?: vertical,
-            end = dimension(item["end"]) ?: horizontal,
-            bottom = dimension(item["bottom"]) ?: vertical,
-        )
     }
 
     private fun entry(node: LuaValueAccessor, type: String): LuaValueAccessor? =

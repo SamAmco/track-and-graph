@@ -165,8 +165,8 @@ fun WeekDayReminderConfigurationContent(
         // Action buttons
         ContinueCancelButtons(
             cancelVisible = true,
-            cancelText = R.string.cancel,
-            continueText = if (isEditMode) R.string.update else R.string.add,
+            cancelText = stringResource(R.string.cancel),
+            continueText = stringResource(if (isEditMode) R.string.update else R.string.add),
             onContinue = onConfirm,
             onCancel = onDismiss
         )

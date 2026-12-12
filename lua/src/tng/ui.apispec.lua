@@ -19,6 +19,12 @@ return {
 	["COMPONENT_TYPE.DROPDOWN_MENU_ITEM"] = 5,
 	["COMPONENT_TYPE.SELECT_ITEM_DIALOG"] = 5,
 	["COMPONENT_TYPE.DATE_PICKER_DIALOG"] = 5,
+	["COMPONENT_TYPE.DIALOG"] = 5,
+	["COMPONENT_TYPE.CONTINUE_CANCEL_DIALOG"] = 5,
+
+	DIALOG_WIDTH = 5,
+	["DIALOG_WIDTH.STANDARD"] = 5,
+	["DIALOG_WIDTH.EXPANDED"] = 5,
 
 	SELECTABLE_ITEM_TYPE = 5,
 	["SELECTABLE_ITEM_TYPE.GROUP"] = 5,
@@ -107,6 +113,8 @@ return {
 	DropdownMenuItemParams = 5,
 	SelectItemDialogParams = 5,
 	DatePickerDialogParams = 5,
+	DialogParams = 5,
+	ContinueCancelDialogParams = 5,
 
 	px = 5,
 	dp = 5,
@@ -146,6 +154,8 @@ return {
 	surface = 5,
 	canvas = 5,
 	dropdown_menu = 5,
+	dialog = 5,
+	continue_cancel_dialog = 5,
 	dropdown_menu_item = 5,
 	select_item_dialog = 5,
 	date_picker_dialog = 5,

@@ -21,7 +21,14 @@ M.COMPONENT_TYPE = {
 	DROPDOWN_MENU_ITEM = "DROPDOWN_MENU_ITEM",
 	SELECT_ITEM_DIALOG = "SELECT_ITEM_DIALOG",
 	DATE_PICKER_DIALOG = "DATE_PICKER_DIALOG",
+	DIALOG = "DIALOG",
+	CONTINUE_CANCEL_DIALOG = "CONTINUE_CANCEL_DIALOG",
 }
+
+--- Shared native dialog sizing policies; Expanded is 90% of usable width, capped at 560dp.
+--- @since (API level 5)
+--- @enum DIALOG_WIDTH
+M.DIALOG_WIDTH = { STANDARD = "STANDARD", EXPANDED = "EXPANDED" }
 
 --- @since (API level 5)
 --- @enum SELECTABLE_ITEM_TYPE
@@ -292,6 +299,41 @@ M.DropdownMenuParams = {}
 --- @field on_click fun(): Called when the enabled item is selected.
 --- @field enabled? boolean: Defaults to true.
 M.DropdownMenuItemParams = {}
+
+--- Mirrors CustomDialog. The modifier applies to its surface, not to content.
+--- @since (API level 5)
+--- @class DialogParams
+--- @field key? string: Stable identity across renders.
+--- @field visible boolean
+--- @field content table: Arbitrary UI component rendered inside the dialog.
+--- @field on_dismiss_request fun(): Lua must update visible state to close the dialog.
+--- @field scroll_content? boolean: Defaults to true; disable for content with its own scrolling.
+--- @field padding_values? Dimension|string|table: Same dimension/token/edge syntax as ui.padding; defaults to 20dp.
+--- @field dismiss_on_click_outside? boolean: Defaults to true.
+--- @field dismiss_on_back_press? boolean: Defaults to true.
+--- @field background_color? Color|string
+--- @field width? DIALOG_WIDTH: Defaults to STANDARD.
+--- @field support_smooth_height_animation? boolean: Defaults to false.
+--- @field modifier? table[]: Ordered surface modifiers.
+M.DialogParams = {}
+
+--- Mirrors CustomContinueCancelDialog, including native footer and scrolling behaviour.
+--- @since (API level 5)
+--- @class ContinueCancelDialogParams
+--- @field key? string: Stable identity across renders.
+--- @field visible boolean
+--- @field content table: Arbitrary UI component above the fixed action footer.
+--- @field on_dismiss_request fun(): Invoked by Cancel, Back or an enabled outside tap.
+--- @field on_confirm fun(): Does not dismiss automatically; Lua controls visible state.
+--- @field continue_text? string|table<string,string>: Defaults to the app's localized Continue label.
+--- @field cancel_text? string|table<string,string>: Defaults to the app's localized Cancel label.
+--- @field continue_enabled? boolean: Defaults to true.
+--- @field cancel_visible? boolean: Defaults to true.
+--- @field scroll_content? boolean: Defaults to true; only the body scrolls.
+--- @field dismiss_on_click_outside? boolean: Defaults to true.
+--- @field background_color? Color|string
+--- @field width? DIALOG_WIDTH: Defaults to STANDARD.
+M.ContinueCancelDialogParams = {}
 
 --- @since (API level 5)
 --- @class SelectItemDialogParams
@@ -591,6 +633,46 @@ M.canvas = function(params)
 	local canvas = require("tng.canvas")
 	local result = component(canvas.TYPE, params)
 	result.draw = canvas.create(params.draw)
+	return result
+end
+
+local dialog = function(component_type, params)
+	assert(type(params) == "table", "dialog params must be a table")
+	assert(type(params.visible) == "boolean", "dialog visible must be a boolean")
+	assert(type(params.content) == "table", "dialog content is required")
+	assert(type(params.on_dismiss_request) == "function", "on_dismiss_request must be a function")
+	local result = component(component_type, params)
+	result.visible = params.visible
+	result.content = params.content
+	result.on_dismiss_request = params.on_dismiss_request
+	result.scroll_content = params.scroll_content ~= false
+	result.dismiss_on_click_outside = params.dismiss_on_click_outside ~= false
+	result.background_color = params.background_color
+	result.width = params.width or M.DIALOG_WIDTH.STANDARD
+	return result
+end
+
+--- Displays the shared native general-purpose dialog; Lua owns its visibility.
+--- @param params DialogParams
+M.dialog = function(params)
+	local result = dialog(M.COMPONENT_TYPE.DIALOG, params)
+	result.padding_values = params.padding_values
+	result.dismiss_on_back_press = params.dismiss_on_back_press ~= false
+	result.support_smooth_height_animation = params.support_smooth_height_animation == true
+	return result
+end
+
+--- Displays the shared native Continue/Cancel dialog. Confirmation does not implicitly dismiss.
+--- @param params ContinueCancelDialogParams
+M.continue_cancel_dialog = function(params)
+	local result = dialog(M.COMPONENT_TYPE.CONTINUE_CANCEL_DIALOG, params)
+	assert(type(params.on_confirm) == "function", "on_confirm must be a function")
+	result.modifier = nil
+	result.on_confirm = params.on_confirm
+	result.continue_text = params.continue_text
+	result.cancel_text = params.cancel_text
+	result.continue_enabled = params.continue_enabled ~= false
+	result.cancel_visible = params.cancel_visible ~= false
 	return result
 end
 

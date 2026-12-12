@@ -546,7 +546,7 @@ private fun ConfigureAutoBackupDialog(
     CustomContinueCancelDialog(
         onDismissRequest = onDismiss,
         onConfirm = onConfirm,
-        continueText = R.string.apply,
+        continueText = stringResource(R.string.apply),
         continueEnabled = configValid,
     ) {
         AutoBackupInnerLayout(

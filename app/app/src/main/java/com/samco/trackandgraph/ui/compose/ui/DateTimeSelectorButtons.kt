@@ -166,8 +166,8 @@ fun TimePickerDialogContent(
     CustomContinueCancelDialog(
         onDismissRequest = onCancel,
         onConfirm = { onConfirm(LocalTime.of(timePickerState.hour, timePickerState.minute)) },
-        continueText = R.string.ok,
-        cancelText = R.string.cancel,
+        continueText = stringResource(R.string.ok),
+        cancelText = stringResource(R.string.cancel),
         backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
         content = {
             InputSpacingLarge()

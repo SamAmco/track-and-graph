@@ -380,7 +380,7 @@ private fun ImportTabContent(
         DialogInputSpacing()
 
         ContinueCancelButtons(
-            continueText = R.string.importButton,
+            continueText = stringResource(R.string.importButton),
             continueEnabled = selectedFileUri != null && importState != ImportState.IMPORTING,
             onContinue = onConfirm,
             onCancel = onCancel
@@ -429,7 +429,7 @@ private fun ExportTabContent(
         }
 
         ContinueCancelButtons(
-            continueText = R.string.exportButton,
+            continueText = stringResource(R.string.exportButton),
             continueEnabled = selectedFeatures.isNotEmpty() &&
                 exportState != ExportState.LOADING &&
                 exportState != ExportState.EXPORTING,

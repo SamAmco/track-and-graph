@@ -412,7 +412,7 @@ private fun LuaFirstTimeUserDialog(
         content = {
             LuaFirstTimeUserDialogContent(onDismiss, onOpenLuaDeveloperGuide)
         },
-        continueText = R.string.ok,
+        continueText = stringResource(R.string.ok),
     )
 }
 
@@ -455,7 +455,7 @@ private fun LuaFirstTimeUserDialogPreview() {
                 ),
                 onConfirm = {},
                 onDismissRequest = {},
-                continueText = R.string.ok,
+                continueText = stringResource(R.string.ok),
                 cancelVisible = false,
             ) {
                 LuaFirstTimeUserDialogContent(onDismiss = {}, onOpenLuaDeveloperGuide = {})

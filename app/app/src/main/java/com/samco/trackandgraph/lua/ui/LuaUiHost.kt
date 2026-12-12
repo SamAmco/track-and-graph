@@ -193,6 +193,12 @@ private fun LuaNode(node: LuaValueHandle, content: LuaUiContent, parentModifier:
             ) { LuaNode(it, content) }
             "SELECT_ITEM_DIALOG" -> LuaSelectItemDialog(node, LocalLuaUiActionHandler.current)
             "DATE_PICKER_DIALOG" -> LuaDatePickerDialog(node, LocalLuaUiActionHandler.current)
+            "DIALOG" -> LuaDialog(node, modifier, LocalLuaUiActionHandler.current) {
+                LuaNode(it, content, LuaUiModifierParser.columnChild(this, it))
+            }
+            "CONTINUE_CANCEL_DIALOG" -> LuaContinueCancelDialog(node, LocalLuaUiActionHandler.current) {
+                LuaNode(it, content, LuaUiModifierParser.columnChild(this, it))
+            }
         }
     }
 }
