@@ -8,7 +8,7 @@
 
 Der Ablauf zum Hinzufügen von Komponenten wurde ebenfalls neu gestaltet. Das alte Dropdown-Menü wurde durch einen richtigen Dialog mit Symbolen für jeden Komponententyp ersetzt. Beim Erstellen von Gruppen und Erinnerungen gelangst du außerdem direkt zum Einrichtungsablauf.
 
-![Dialog „Komponente hinzufügen“](https://raw.githubusercontent.com/SamAmco/track-and-graph/refs/heads/master/changelogs/10.4.0/add_component_de.png)
+![Dialog „Komponente hinzufügen“](https://raw.githubusercontent.com/SamAmco/track-and-graph/refs/heads/master/announcements/10.4.0/add_component_de.png)
 
 ---
 

@@ -8,7 +8,7 @@
 
 Vous pouvez désormais ajouter des points de données à un traqueur directement depuis l'écran d'historique (celui qui s'ouvre lorsque vous appuyez sur la carte du traqueur). Vous trouverez le nouveau bouton d'action flottant en bas à droite de l'écran.
 
-![Actions sur les points de données](https://raw.githubusercontent.com/SamAmco/track-and-graph/refs/heads/master/changelogs/10.0.0/data_point_actions.jpg)
+![Actions sur les points de données](https://raw.githubusercontent.com/SamAmco/track-and-graph/refs/heads/master/announcements/10.0.0/data_point_actions.jpg)
 
 Il existe également un nouveau mode de sélection multiple dans l'écran d'historique qui vous permet de déplacer, copier ou supprimer plusieurs points de données à la fois. Vous pouvez même copier des points de données d'une fonction vers un traqueur ! Activez le mode de sélection multiple en appuyant longuement sur un point de données, sélectionnez ceux que vous souhaitez et cherchez les nouveaux boutons d'action en bas à droite de l'écran.
 
@@ -18,7 +18,7 @@ Il existe également un nouveau mode de sélection multiple dans l'écran d'hist
 
 Une nouvelle fonctionnalité dans la boîte de dialogue d'ajout de point de données vous permet d'ajouter plusieurs points de données pour un traqueur à la suite. Cherchez la nouvelle icône de cadenas à la fin des champs de saisie :
 
-![Suivi verrouillé](https://raw.githubusercontent.com/SamAmco/track-and-graph/refs/heads/master/changelogs/10.0.0/locked_tracking.jpg)
+![Suivi verrouillé](https://raw.githubusercontent.com/SamAmco/track-and-graph/refs/heads/master/announcements/10.0.0/locked_tracking.jpg)
 
 Lorsqu'un cadenas est activé, la boîte de dialogue restera ouverte après l'ajout d'un point de données, et les champs verrouillés seront pré-remplis avec la même valeur que le point de données précédent.
 

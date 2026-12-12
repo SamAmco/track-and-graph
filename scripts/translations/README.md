@@ -139,7 +139,7 @@ the commits since the latest release tag appended below a protected reference
 marker. Only the text between the release-note markers is published. It writes
 English and every returned translation directly to the current versionCode's
 Fastlane changelog path. Google Play and the GitHub release both consume the
-English file from this suite; the workflow never writes under `changelogs/`.
+English file from this suite; the workflow never writes under `announcements/`.
 
 The prompt asks for at most 500 characters and results are checked for both that
 limit and preserved Markdown structure. Invalid translations are still written
@@ -148,9 +148,9 @@ offline `prepare_release_notes.py validate` command until all manifest locales
 pass. The Make proxies are `make release-notes` and
 `make release-notes-validate`.
 
-## In-app changelogs
+## In-app announcements
 
-`translate_in_app_changelogs.py` sends a complete long-form Markdown changelog
+`translate_announcements.py` sends a complete long-form Markdown announcement
 in one request per locale. It runs locales concurrently, validates that
 protected content and Markdown structure survived, and reports exact failures.
 Every returned translation is written so small structural defects can be
@@ -162,10 +162,11 @@ Its core section must not be removed. The 8,000-character ceiling is a generous
 safety limit, not a target: retain useful context when adding new concepts.
 
 ```bash
-python3 scripts/translations/translate_in_app_changelogs.py \
-  changelogs/10.0.0/en.md
+python3 scripts/translations/translate_announcements.py \
+  announcements/10.0.0/en.md
 ```
 
+The same translation command handles release announcements and general news.
 The command translates every supported target by default. Use repeated
 `--target es=Spanish` arguments for a test or selective rerun. It reads
 `OPENAI_API_KEY` from the environment and never writes it. By default, each
@@ -177,17 +178,21 @@ repairs, validate the outputs without making API calls:
 
 ```bash
 python3 scripts/translations/markdown_validation.py \
-  changelogs/10.0.0/en.md \
-  changelogs/10.0.0/*.md
+  announcements/10.0.0/en.md \
+  announcements/10.0.0/*.md
 ```
 
 After reviewing and repairing the locale files in place, rebuild and validate
 the index instead of editing its locale object manually:
 
 ```bash
-make in-app-changelog-index-update VERSION=10.0.0
-make in-app-changelog-validate
+make announcement-index-update REVISION=<revision> DIRECTORY=<directory> MIN_APP_VERSION=<version>
+make announcement-validate
 ```
+
+For a new app-release announcement, add `APP_RELEASE_VERSION=<version>` to the
+index command. Existing release metadata is preserved when refreshing locale
+files. The legacy `changelogs` index map is frozen and never updated.
 
 ## Lua community copy
 

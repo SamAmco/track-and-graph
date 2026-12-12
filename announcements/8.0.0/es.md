@@ -2,11 +2,11 @@
 
 **La versión 8.0.0** introduce las Funciones, una nueva y poderosa forma de crear fuentes de datos personalizadas transformando y combinando rastreadores existentes usando un editor visual de nodos.
 
-![Functions Screenshot](https://raw.githubusercontent.com/SamAmco/track-and-graph/refs/heads/master/changelogs/8.0.0/functions_screenshot.png)
+![Functions Screenshot](https://raw.githubusercontent.com/SamAmco/track-and-graph/refs/heads/master/announcements/8.0.0/functions_screenshot.png)
 
 Para comenzar, crea una nueva Función en cualquier grupo tocando el icono **+** y seleccionando "Función".
 
-![Create Function](https://raw.githubusercontent.com/SamAmco/track-and-graph/refs/heads/master/changelogs/8.0.0/create_function_es.png)
+![Create Function](https://raw.githubusercontent.com/SamAmco/track-and-graph/refs/heads/master/announcements/8.0.0/create_function_es.png)
 
 Para más información [consulta el tutorial aquí](https://samamco.github.io/track-and-graph/tutorial/functions/)
 

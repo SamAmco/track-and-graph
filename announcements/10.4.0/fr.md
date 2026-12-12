@@ -8,7 +8,7 @@ La **version 10.4.0** permet désormais de placer des rappels dans des groupes. 
 
 Le parcours d’ajout de composants a également été repensé. L’ancien menu déroulant est maintenant une véritable boîte de dialogue avec des icônes pour chaque type de composant. Ce nouveau parcours vous conduit aussi directement à la configuration lors de la création de groupes et de rappels.
 
-![Boîte de dialogue d’ajout de composants](https://raw.githubusercontent.com/SamAmco/track-and-graph/refs/heads/master/changelogs/10.4.0/add_component_fr.png)
+![Boîte de dialogue d’ajout de composants](https://raw.githubusercontent.com/SamAmco/track-and-graph/refs/heads/master/announcements/10.4.0/add_component_fr.png)
 
 ---
 

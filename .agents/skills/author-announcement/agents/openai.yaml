@@ -1,0 +1,4 @@
+interface:
+  display_name: "Author Announcement"
+  short_description: "Draft user-facing English in-app announcements"
+  default_prompt: "Use $author-announcement to draft an English in-app announcement."

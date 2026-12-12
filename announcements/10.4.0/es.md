@@ -8,7 +8,7 @@ La **versión 10.4.0** añade la posibilidad de incluir recordatorios en grupos.
 
 El flujo para añadir componentes también se ha rediseñado. El antiguo menú desplegable ahora es un diálogo completo con iconos para cada tipo de componente. También te lleva directamente al proceso de configuración al crear grupos y recordatorios.
 
-![Diálogo para añadir componentes](https://raw.githubusercontent.com/SamAmco/track-and-graph/refs/heads/master/changelogs/10.4.0/add_component_es.png)
+![Diálogo para añadir componentes](https://raw.githubusercontent.com/SamAmco/track-and-graph/refs/heads/master/announcements/10.4.0/add_component_es.png)
 
 ---
 

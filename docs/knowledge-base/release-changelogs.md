@@ -1,12 +1,13 @@
 ---
-title: Release notes and in-app changelogs
+title: Release notes and in-app announcements
 description: Separate workflows for concise Play Store/GitHub release notes and long localized in-app Markdown changelogs.
 topics:
   - Snapshot releases: guarded make target increments snapshots or interactively starts a major, minor, or patch snapshot in a dedicated jj revision
   - Concise release notes: translated Fastlane changelogs shared by Google Play and GitHub releases
   - make release-notes: Markdown editor buffer with excluded jj commit reference, then paid parallel translation
   - make release-notes-validate: offline completeness, structure, and 500-character validation
-  - In-app changelogs: changelogs/{versionName}/{locale}.md with index.json
+  - Unified announcement feed: permanent numeric revisions, minimum app versions, localized Markdown, legacy version index compatibility
+  - Startup snapshot and seen-revision migration: preserve unseen releases; baseline fresh installs only after a valid index fetch
   - Changelog viewer app: paste markdown and preview the shared dialog plus FOSS and mock Play support flows
   - Runtime locale selection: BCP 47 language-and-script match, one Markdown download per release, English fallback
   - In-app changelog translation: full Markdown per locale, domain brief, deterministic validation, explicit invocation only
@@ -14,7 +15,7 @@ topics:
 keywords: [changelog, release, release-notes, snapshot, snapshot-release, jj, changelog-viewer, markdown, preview, dialog, fastlane, play-store, localization, translation, domain-brief, 500-char, index.json, versionCode, versionName]
 ---
 
-# Release Notes and In-App Changelogs
+# Release Notes and In-App Announcements
 
 ## Snapshot Releases
 
@@ -42,13 +43,14 @@ There are two deliberately independent kinds of release copy:
   `fastlane/metadata/android/{Play locale}/changelogs/{versionCode}.txt`.
   Google Play displays each localized file in What's New; GitHub releases use
   the same English file. Every locale has a strict 500-character limit.
-- **In-app changelogs** are optional long-form Markdown in
-  `changelogs/{versionName}/{locale}.md`, referenced through
-  `changelogs/index.json`. These can contain images, headings, and detailed
-  explanations and are downloaded by the app after release.
+- **In-app announcements** are long-form Markdown in
+  `announcements/{directory}/{locale}.md`, referenced by revision through
+  `announcements/index.json`. One feed covers app releases, independently
+  distributed graphs/functions, and future news. Entries can contain images,
+  headings, and detailed explanations.
 
-Never have the concise release-note workflow write to `changelogs/` or update
-its index. Publishing an in-app changelog is a later, separate decision.
+Never have the concise release-note workflow write to `announcements/` or update
+its index. Publishing an in-app announcement is a separate decision.
 
 ## Concise release-note workflow
 
@@ -97,29 +99,34 @@ When translating, check string resources for official UI terms before choosing f
 
 ### English authoring workflow
 
-The `.agents/skills/author-in-app-changelog` skill drafts the next English
-changelog from every commit since the previous indexed release. It follows the
-previous changelog's broad structure, converts technical work into supported
-user-facing outcomes, and excludes remotely distributed Lua function/graph
-changes. Fixes and redesigns to features first introduced within the same
-release are folded into the final feature description rather than announced as
-separate defects.
+The `.agents/skills/author-announcement` skill drafts English announcements for
+app releases, graphs/functions, and other news. Repository-change announcements
+always review every commit in the applicable publication range before filtering
+public copy. App releases start after the release covered by the previous
+app-release announcement and end at the target release commit, or explicitly at
+the working-copy parent when drafting before release. Catalog announcements
+review the previously published production catalog through the announced catalog,
+including source definitions and shared dependencies. Combined announcements
+review each applicable range; unrelated intervening announcements never reset
+the baseline. Notices unrelated to repository changes can use supporting sources
+without a commit range.
 
-The draft ends with a complete, unfiltered commit inventory marked
-`REVIEW-ONLY-COMMITS` so it can be audited against history. That section is not
-public copy and must be removed after review. Index validation deliberately
-fails while the marker exists.
+Every repository-change draft ends with an unfiltered inventory marked
+`REVIEW-ONLY-COMMITS`, including endpoint IDs/publications and every reviewed
+commit ID and full first-line description. The inventory includes commits omitted
+from public copy. That section is private and must be removed before translation
+or publication; index validation rejects it.
 
 ### API translation workflow
 
-The explicitly invoked `.agents/skills/translate-in-app-changelogs` workflow
-uses `scripts/translations/translate_in_app_changelogs.py`. It sends the
+The explicitly invoked `.agents/skills/translate-announcements` workflow
+uses `scripts/translations/translate_announcements.py`. It sends the
 complete English Markdown and `domain_brief.md` in one request per locale
 through a swappable provider adapter. Locales run concurrently. Deterministic
 validation protects URLs, link targets, code, identifiers, and Markdown
 structure. Returned results are always written and the final JSON summary lists
 invalid locales and checks. By default, each result is written directly beside
-the English source in `changelogs/<version>/`, including invalid output. The
+the English source in `announcements/<directory>/`, including invalid output. The
 default is one paid request per locale; repair small structural failures in
 place and rerun `markdown_validation.py` before considering an API retry.
 
@@ -150,28 +157,86 @@ meaning and script consistency before publishing.
 
 When translating in-app changelogs, check string resources for official translations of feature names (e.g. "Symlink" is "Enlace simbólico" in Spanish, "Lien symbolique" in French, but stays "Symlink" in German).
 
-## index.json
+## Unified announcement index
 
-Located at `changelogs/index.json`, maps version names to locale-specific
-Markdown paths for in-app changelogs. It is maintained only by the independent
-in-app changelog workflow and validated against `changelogs/index.schema.json`.
+`announcements/index.json` retains frozen compatibility data alongside the unified feed:
 
-Never maintain its locale objects manually. Run
-`make in-app-changelog-index-update VERSION=<version>` to discover the Markdown
-files for one version and deterministically rebuild its entry. Run
-`make in-app-changelog-validate` to check the JSON schema, newest-first version
-ordering, manifest locale order, exact paths, referenced and unindexed files,
-and review-only markers. This validation is part of `make validate-all`.
+- `changelogs` is the frozen legacy version-name-to-locale-path map. No authoring
+  tool adds or updates its entries. Retain it and its
+  referenced files for released clients. Old production apps ignore unknown
+  top-level JSON fields; old strict debug builds reject the additional field.
+- `announcements` is the only feed read by new clients. Its keys are permanent,
+  increasing positive signed 64-bit integer revisions, represented as JSON
+  object keys. Each entry has `minAppVersion`, `locales` (locale-to-Markdown
+  paths), and optional `appReleaseVersion`. App-release entries require their
+  release version to equal their minimum app version. New release announcements
+  have no entry in the frozen legacy map.
+  General entries have no release version and display their Markdown heading
+  without a synthetic version/revision heading.
 
-The schema requires English for every release and accepts BCP 47 locale keys;
-the updater and filesystem validator additionally restrict new entries to the
-shared translation language manifest.
+The initial historical migration assigns revisions oldest-release-first and
+references existing version directories without moving or duplicating Markdown.
+Future general announcements can use descriptive or nested directories; paths
+are relative to the configured announcement root (`changelogs-root` on the wire). Revisions order the feed, not
+app versions or directory names. Correcting text or adding translations keeps
+an entry's revision; a meaningful new announcement receives a new revision.
+Never renumber or reuse published revisions.
 
-The app downloads the index, selects the best available locale for each
-release using the current app locale preference order and BCP 47
-language-and-script matching, and downloads only that Markdown file. English
-is the explicit fallback when no preferred locale is available. Each selected
-locale is cached separately with its ETag; the app does not download every
-locale listed in the index. Locale selection happens in the repository, so the
-repository and view-model release-note contracts carry the already-localized
-Markdown as a plain string rather than a multi-locale `TranslatedString`.
+### Deterministic authoring and validation
+
+`make announcement-index-update REVISION=<number> DIRECTORY=<relative-directory>
+MIN_APP_VERSION=<version>` is the only index authoring command. For app-release
+notes, add `APP_RELEASE_VERSION=<version>` with the same minimum version.
+The command discovers locale Markdown files and updates only `announcements`.
+It never updates the frozen legacy map. There is no version-keyed updater or
+migration command.
+
+New revisions must exceed the existing maximum. Refreshing copy/translations
+preserves the existing revision and release metadata. The updater rejects
+changes to version constraints or attempts to convert a general announcement
+into a release announcement. Coordinate revision allocation during concurrent
+publishing.
+
+`make announcement-validate` checks the schema, numeric revision ordering,
+manifest locale ordering, minimum/release metadata, duplicate release entries,
+safe relative Markdown paths, missing or unindexed files, English availability,
+and review-only markers. Both top-level objects are retained for client
+compatibility, but all active content validation and authoring use the unified
+feed. Validation is part of `make validate-all`.
+
+### Runtime and migration
+
+The singleton `ReleaseNotesRepositoryImpl` loads one snapshot per app process,
+with ETag validation for the index and selected locale files. Recreated view
+models reuse that snapshot; there is no foreground timer or background polling.
+Cache identities include the source URL so reorganized paths cannot reuse
+another file's ETag. Only a successfully parsed and validated index replaces
+its cache. Network failure can reuse cached content. A failed individual
+Markdown download leaves that revision unseen and does not suppress other
+announcements. Failed checks retry on the next process startup.
+
+The repository selects the best locale using the app's preference order and
+BCP 47 language-and-script matching, with English fallback. It downloads one
+Markdown file per eligible unseen entry and sorts by revision descending.
+
+Metadata stays in `release-notes/metadata`, retaining the old `last_seen` key
+for migration and adding `announcements_initialized` and `seen_revisions`.
+On first successful feed loading:
+
+- An existing `last_seen` app version acknowledges only release entries at or
+  below that version. Unseen releases and general announcements remain eligible.
+- Without an old version, the app baselines currently compatible entries to
+  avoid showing historical news on a fresh installation. Future incompatible
+  announcements remain unseen.
+- No migration or baseline is written until a valid feed is available.
+
+The dialog passes its displayed revision IDs when acknowledging notes. The
+repository persists only IDs that were successfully loaded in its snapshot.
+Seen state is a set, not a high-water mark: seeing a later compatible revision
+must not consume an earlier incompatible one. The optional release version is
+used for migration and headings; eligibility always uses `minAppVersion`.
+No special graph/function categories, catalog coupling, timestamps, expiry,
+or push notifications are needed for this feed.
+
+Publish referenced catalogs/content first, then the feed, and publish the
+extended index before shipping the new app.

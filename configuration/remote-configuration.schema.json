@@ -3,7 +3,11 @@
   "title": "Remote Configuration Schema",
   "description": "Schema for remote configuration endpoints",
   "type": "object",
-  "required": ["endpoints", "trusted-lua-script-sources", "changelogs-root"],
+  "required": [
+    "endpoints",
+    "trusted-lua-script-sources",
+    "changelogs-root"
+  ],
   "properties": {
     "endpoints": {
       "type": "object",
@@ -60,11 +64,6 @@
           "format": "uri",
           "$comment": "Deprecated 2026-11-27: retained for the GitHub/download button in app releases using the single-file Lua graph workflow. Package-aware clients no longer use a website catalog. Do not remove: older clients require this key.",
           "description": "Archived single-file Lua graph catalog for older app versions"
-        },
-        "lua-graphs-docs": {
-          "type": "string",
-          "format": "uri",
-          "description": "Developer guide for writing Lua graph scripts and packages"
         },
         "lua-graphs-docs": {
           "type": "string",
@@ -129,7 +128,8 @@
     "changelogs-root": {
       "type": "string",
       "format": "uri",
-      "description": "Root URL for changelog files"
+      "description": "Root URL for the unified announcement index and content",
+      "$comment": "Keep this wire key for existing clients. Since 2026-12-13 its value points to announcements/; clients append index.json and relative content paths."
     }
   }
 }

@@ -8,7 +8,7 @@
 
 The add component flow also got a re-design. The old drop-down menu is now a proper dialog with icons for every component type. It also takes you straight into the setup flow when creating groups and reminders.
 
-![Add Component Dialog](https://raw.githubusercontent.com/SamAmco/track-and-graph/refs/heads/master/changelogs/10.4.0/add_component_en.png)
+![Add Component Dialog](https://raw.githubusercontent.com/SamAmco/track-and-graph/refs/heads/master/announcements/10.4.0/add_component_en.png)
 
 ---
 

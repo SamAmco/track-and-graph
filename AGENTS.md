@@ -4,6 +4,14 @@ Android app for personal data tracking and custom graph visualization.
 
 ## Rules
 
+NEVER create, modify, rename, or delete files under `runbooks/`.
+Runbooks belong to the user and must remain in their own words. The user learns
+the tooling first, then writes their own runbooks as personal reference; authoring
+them is part of that learning process. Implementing tooling, changing commands,
+or updating documentation does not authorize runbook changes, even to fix stale
+instructions or links. Explain workflows in chat and maintain technical details
+in `docs/knowledge-base/` instead.
+
 NEVER create personal memory files (e.g. MEMORY.md). If something is worth remembering, update the knowledge base instead.
 
 Always consider consulting the knowledge-base for any given question or request. 

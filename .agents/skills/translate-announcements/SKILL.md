@@ -1,30 +1,31 @@
 ---
-name: translate-in-app-changelogs
-description: Translate Track & Graph's long in-app Markdown changelogs with structural validation, domain-context maintenance, and translation spot checks. Do not use for concise Play Store and GitHub release notes.
+name: translate-announcements
+description: Translate Track & Graph's long in-app Markdown announcements with structural validation, domain-context maintenance, and translation spot checks. Do not use for concise Play Store and GitHub release notes.
 ---
 
-# Translate In-App Changelogs
+# Translate Announcements
 
 Use this skill only when the user explicitly requests
-`$translate-in-app-changelogs` or explicitly asks to translate the long in-app
-changelog. Do not invoke it for the concise Play Store/GitHub release notes, or
-merely because changelog copy is being drafted or reviewed. Those activities do
+`$translate-announcements` or explicitly asks to translate the long in-app
+announcement. Do not invoke it for the concise Play Store/GitHub release notes, or
+merely because announcement copy is being drafted or reviewed. Those activities do
 not authorize paid API calls.
 
-Translate from the finalized English in-app changelog. Write every returned
-locale directly beside it in `changelogs/<version>/`, including invalid output,
+Translate from the finalized English in-app announcement. Write every returned
+locale directly beside it in `announcements/<directory>/`, including invalid output,
 so failures can be inspected and repaired in place.
 
 ## Before translating
 
 1. Read `docs/knowledge-base/release-changelogs.md` and inspect the relevant
-   `changelogs/<version>/en.md`.
+   `announcements/<directory>/en.md`.
    Refuse to translate while it contains the
    `REVIEW-ONLY-COMMITS` marker; that private commit inventory must be removed
    after English review and before any paid calls.
-2. Identify the previous published app release from `changelogs/index.json`.
-   Review the new English changelog and, where needed, the changes since that
-   release to find new app concepts or changed meanings. Use `jj`, never Git.
+2. Identify the announcement revision and metadata in the `announcements` feed.
+   Review its English content and relevant changes for new app concepts or
+   changed meanings. For release context, use `appReleaseVersion` entries in
+   that feed. Use `jj`, never Git.
 3. Read `scripts/translations/domain_brief.md`. Add English context for new or
    ambiguous app concepts. This is an app-domain explanation, not a release
    summary or per-language glossary. Prefer clarity over aggressive brevity.
@@ -43,19 +44,19 @@ python3 -B -m unittest discover \
   -p 'test_*.py' -v
 ```
 
-Use `scripts/translations/translate_in_app_changelogs.py` without `--target`
+Use `scripts/translations/translate_announcements.py` without `--target`
 for the full list in `languages.py`. Use repeated `--target` arguments only
-for tests or selective reruns. Run it against `changelogs/<version>/en.md` and
+for tests or selective reruns. Run it against `announcements/<directory>/en.md` and
 use its default output directory, which is the source file's directory. The
 script sends one complete Markdown file per locale, runs locales concurrently,
 writes every returned translation immediately to
-`changelogs/<version>/<locale>.md`, and reports invalid locales with exact
+`announcements/<directory>/<locale>.md`, and reports invalid locales with exact
 structural failures in its final JSON summary. A selective rerun overwrites
 only its selected locale files.
 
 Only make live API calls after the user specifically requests the translation
 run or API test and the required provider credentials are available. Confirm
-that the English in-app changelog is considered ready unless the user's request
+that the English in-app announcement is considered ready unless the user's request
 already makes that clear. A retry is expected for a transient or rejected
 response only when explicitly requested with `--retries`; the default makes one
 paid request per locale. Do not weaken validation to make output pass.
@@ -83,19 +84,20 @@ scope warrants it. Check:
 Compare against existing human translations where possible. Report concrete
 quality problems, rejected/retried locales, token usage, approximate cost, and
 the exact in-place output paths. Repair flagged locale files directly in
-`changelogs/<version>/`.
+`announcements/<directory>/`.
 
-After finalizing locale files, never edit `changelogs/index.json` by hand. Run:
+After finalizing locale files, never edit `announcements/index.json` by hand. Run:
 
 ```bash
-make in-app-changelog-index-update VERSION=<version>
-make in-app-changelog-validate
+make announcement-index-update REVISION=<revision> DIRECTORY=<directory> MIN_APP_VERSION=<version>
+make announcement-validate
 ```
 
-The updater discovers the Markdown files, orders locales from the shared
-language manifest, and replaces that version's index entry. Validation checks
-the schema, ordering, exact paths, referenced files, unindexed locale files,
-and publication-blocking review markers. Do not describe the changelog as
+For an app-release entry, preserve its release metadata (optionally pass
+`APP_RELEASE_VERSION=<release-version>`). The updater discovers Markdown files
+and refreshes the same revision's locale map; it never changes the frozen legacy
+map. Validation checks the schema, ordering, relative paths, referenced files,
+and publication-blocking review markers. Do not describe the announcement as
 publishable until validation succeeds.
 
 If review finds a domain misunderstanding, improve the domain brief and rerun

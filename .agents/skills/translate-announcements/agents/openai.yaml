@@ -1,0 +1,5 @@
+interface:
+  display_name: "Translate Announcements"
+  short_description: "Translate and review in-app announcements"
+policy:
+  allow_implicit_invocation: false

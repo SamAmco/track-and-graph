@@ -69,3 +69,17 @@ Older app releases and current package-aware builds use separate documentation
 endpoint keys. Keep the legacy keys in the shared configuration rather than
 renaming them. The paths, required fields, and merge/site-publication constraint
 are documented in [Lua graph deprecation](lua-graph-scripts.md#legacy-catalog-deprecation-and-release).
+
+## Announcement content root
+
+The JSON key `changelogs-root` is retained for existing app releases but now
+points to the repository's `announcements/` directory. Both old and new clients
+append `/index.json` and resolve localized content paths relative to this URL.
+The frozen legacy `changelogs` map remains inside the relocated index; its
+version/locale paths do not change. Historical Markdown's absolute image URLs
+also point to the renamed directory.
+
+Publish the directory move and configuration URL change together. Configuration
+is cached in memory after fetching, so an already-running process can retain
+the former root until a fresh process startup. Do not rename the JSON wire key
+or the legacy index property: those are required by released clients.

@@ -26,7 +26,7 @@ app/                            # Gradle multi-module project root
 └── ui/                         # Shared Compose UI components, theming, and UI resources
     └── src/
         └── main/
-changelogs/                     # Release changelogs (per version)
+announcements/                  # Unified in-app announcement feed and localized content
 configuration/                  # Python venv / tooling config
 database-extract/               # Extracted DB snapshots (dev tooling)
 docs/

@@ -8,7 +8,7 @@
 
 Ahora puedes añadir puntos de datos a un rastreador directamente desde la pantalla de historial (la que se abre al tocar la tarjeta del rastreador). Encontrarás el nuevo botón de acción flotante en la esquina inferior derecha de la pantalla.
 
-![Acciones de puntos de datos](https://raw.githubusercontent.com/SamAmco/track-and-graph/refs/heads/master/changelogs/10.0.0/data_point_actions.jpg)
+![Acciones de puntos de datos](https://raw.githubusercontent.com/SamAmco/track-and-graph/refs/heads/master/announcements/10.0.0/data_point_actions.jpg)
 
 También hay un nuevo modo de selección múltiple en la pantalla de historial que te permite mover, copiar o eliminar varios puntos de datos a la vez. ¡Incluso puedes copiar puntos de datos de una función a un rastreador! Activa el modo de selección múltiple manteniendo pulsado un punto de datos, selecciona los que quieras y busca los nuevos botones de acción en la esquina inferior derecha de la pantalla.
 
@@ -18,7 +18,7 @@ También hay un nuevo modo de selección múltiple en la pantalla de historial q
 
 Hay una nueva función en el diálogo de añadir punto de datos que te permite añadir varios puntos de datos para un rastreador de forma consecutiva. Busca el nuevo icono de candado al final de los campos de entrada:
 
-![Registro bloqueado](https://raw.githubusercontent.com/SamAmco/track-and-graph/refs/heads/master/changelogs/10.0.0/locked_tracking.jpg)
+![Registro bloqueado](https://raw.githubusercontent.com/SamAmco/track-and-graph/refs/heads/master/announcements/10.0.0/locked_tracking.jpg)
 
 Cuando se activa un candado, el diálogo permanecerá abierto después de añadir un punto de datos, y los campos bloqueados se rellenarán automáticamente con el mismo valor del punto de datos anterior.
 

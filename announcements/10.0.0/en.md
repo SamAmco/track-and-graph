@@ -8,7 +8,7 @@
 
 You can now add data points to a tracker directly from the feature history screen (the one that opens when you tap the tracker card). You'll find the new floating action button at the bottom right of the screen.
 
-![Data Point Actions](https://raw.githubusercontent.com/SamAmco/track-and-graph/refs/heads/master/changelogs/10.0.0/data_point_actions.jpg)
+![Data Point Actions](https://raw.githubusercontent.com/SamAmco/track-and-graph/refs/heads/master/announcements/10.0.0/data_point_actions.jpg)
 
 There is also a new multi-select mode in the feature history screen that allows you to move, copy, or delete multiple data points at once. You can even copy data points from a function to a tracker! Enter multi-select mode by long pressing on a data point, select the data points you want and look for the new actions fabs at the bottom right of the screen.
 
@@ -18,7 +18,7 @@ There is also a new multi-select mode in the feature history screen that allows 
 
 There's a new feature in the add data point dialog that allows you to add multiple data points for one tracker in succession. Look for the new lock icon at the end of the input fields:
 
-![Locked Tracking](https://raw.githubusercontent.com/SamAmco/track-and-graph/refs/heads/master/changelogs/10.0.0/locked_tracking.jpg)
+![Locked Tracking](https://raw.githubusercontent.com/SamAmco/track-and-graph/refs/heads/master/announcements/10.0.0/locked_tracking.jpg)
 
 When any lock is enabled, the dialog will stay open after adding a data point, and any locked fields will be pre-filled with the same value as the previous data point.
 
