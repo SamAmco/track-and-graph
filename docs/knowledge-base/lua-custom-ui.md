@@ -82,6 +82,8 @@ Full-screen custom Lua graphs use a bounded column rather than the native graphs
 
 `ui.date_picker_dialog` is a controlled wrapper around the app's native calendar date picker, with `visible`, optional civil `initial_date` (`year`/`month`/`day`), `allow_past_dates`, `on_date_selected`, and `on_dismiss_request`. Selection and dismissal run together before a single rerender. The heatmap builds its own Lua "Sample ending at" dropdown (Last Data Point / Now / Custom date) using this primitive; ending-at filters input and anchors the calendar, not its lookback duration.
 
+`ui.time_picker_dialog` (API level 5) similarly wraps the native 24-hour clock picker. It takes `visible`, optional `initial_time = { hour = 9, minute = 41 }`, `on_time_selected(time)`, and `on_dismiss_request`. Hours are 0–23 and minutes 0–59; absent, incomplete, or invalid initial times fall back to local now. The selected table contains only `hour` and `minute`, not a date or timezone. Confirm batches selection then dismissal under one VM lock before rerendering; cancellation only dismisses. Lua owns visibility and should clear it in `on_dismiss_request`.
+
 ### Calendar heatmap layout lessons
 
 The calendar-heatmap package shows all input history through its configured endpoint; sampling limits the end, not the lookback. Full-screen years run newest-first with bold headings (hidden for a single year), while months within each year advance left-to-right then top-to-bottom. List mode remains a compact recent-week strip.

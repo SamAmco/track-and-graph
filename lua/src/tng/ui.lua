@@ -21,6 +21,7 @@ M.COMPONENT_TYPE = {
 	DROPDOWN_MENU_ITEM = "DROPDOWN_MENU_ITEM",
 	SELECT_ITEM_DIALOG = "SELECT_ITEM_DIALOG",
 	DATE_PICKER_DIALOG = "DATE_PICKER_DIALOG",
+	TIME_PICKER_DIALOG = "TIME_PICKER_DIALOG",
 	DIALOG = "DIALOG",
 	CONTINUE_CANCEL_DIALOG = "CONTINUE_CANCEL_DIALOG",
 }
@@ -755,6 +756,30 @@ M.date_picker_dialog = function(params)
 	result.initial_date = params.initial_date
 	result.allow_past_dates = params.allow_past_dates ~= false
 	result.on_date_selected = params.on_date_selected
+	result.on_dismiss_request = params.on_dismiss_request
+	return result
+end
+
+--- A controlled local-time picker using the app's native 24-hour dialog.
+--- @since (API level 5)
+--- @class TimePickerDialogParams
+--- @field key? string
+--- @field visible boolean
+--- @field initial_time? table: `{ hour = integer (0-23), minute = integer (0-59) }`; defaults to now. Invalid times also fall back to now.
+--- @field on_time_selected fun(time: table): Receives hour and minute, without a date, seconds or timezone.
+--- @field on_dismiss_request fun(): Runs after selection on confirm, or alone on cancel/Back/outside dismissal. Caller owns visibility.
+M.TimePickerDialogParams = {}
+
+--- @since (API level 5)
+--- @param params TimePickerDialogParams
+M.time_picker_dialog = function(params)
+	assert(type(params) == "table" and type(params.visible) == "boolean", "time picker requires visible")
+	assert(type(params.on_time_selected) == "function", "time picker requires on_time_selected")
+	assert(type(params.on_dismiss_request) == "function", "time picker requires on_dismiss_request")
+	local result = component(M.COMPONENT_TYPE.TIME_PICKER_DIALOG, params)
+	result.visible = params.visible
+	result.initial_time = params.initial_time
+	result.on_time_selected = params.on_time_selected
 	result.on_dismiss_request = params.on_dismiss_request
 	return result
 end

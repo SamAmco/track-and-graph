@@ -19,6 +19,7 @@ return {
 	["COMPONENT_TYPE.DROPDOWN_MENU_ITEM"] = 5,
 	["COMPONENT_TYPE.SELECT_ITEM_DIALOG"] = 5,
 	["COMPONENT_TYPE.DATE_PICKER_DIALOG"] = 5,
+	["COMPONENT_TYPE.TIME_PICKER_DIALOG"] = 5,
 	["COMPONENT_TYPE.DIALOG"] = 5,
 	["COMPONENT_TYPE.CONTINUE_CANCEL_DIALOG"] = 5,
 
@@ -113,6 +114,7 @@ return {
 	DropdownMenuItemParams = 5,
 	SelectItemDialogParams = 5,
 	DatePickerDialogParams = 5,
+	TimePickerDialogParams = 5,
 	DialogParams = 5,
 	ContinueCancelDialogParams = 5,
 
@@ -159,4 +161,5 @@ return {
 	dropdown_menu_item = 5,
 	select_item_dialog = 5,
 	date_picker_dialog = 5,
+	time_picker_dialog = 5,
 }

@@ -202,6 +202,7 @@ private fun LuaNode(node: LuaValueHandle, content: LuaUiContent, parentModifier:
             ) { LuaNode(it, content) }
             "SELECT_ITEM_DIALOG" -> LuaSelectItemDialog(node, LocalLuaUiActionHandler.current)
             "DATE_PICKER_DIALOG" -> LuaDatePickerDialog(node, LocalLuaUiActionHandler.current)
+            "TIME_PICKER_DIALOG" -> LuaTimePickerDialog(node, LocalLuaUiActionHandler.current)
             "DIALOG" -> LuaDialog(node, modifier, LocalLuaUiActionHandler.current) {
                 LuaNode(it, content, LuaUiModifierParser.columnChild(this, it))
             }

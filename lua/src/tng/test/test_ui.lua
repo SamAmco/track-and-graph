@@ -37,6 +37,25 @@ test("text accepts translated strings", function()
 	assert(text.text == translations)
 end)
 
+test("time picker preserves controlled visibility local time and callbacks", function()
+	local time = { hour = 0, minute = 59 }
+	local selected, dismissed
+	local dialog = ui.time_picker_dialog({ key = "time", visible = true, initial_time = time,
+		on_time_selected = function(value) selected = value end,
+		on_dismiss_request = function() dismissed = true end })
+	assert(dialog.type == "TIME_PICKER_DIALOG" and dialog.key == "time")
+	assert(dialog.visible and dialog.initial_time == time)
+	dialog.on_time_selected(time)
+	dialog.on_dismiss_request()
+	assert(selected == time and dismissed and dialog.visible, "Lua owns visibility")
+	local defaults = ui.time_picker_dialog({ visible = false,
+		on_time_selected = function() end, on_dismiss_request = function() end })
+	assert(defaults.initial_time == nil and not defaults.visible)
+	assert(not pcall(ui.time_picker_dialog, { on_time_selected = function() end, on_dismiss_request = function() end }))
+	assert(not pcall(ui.time_picker_dialog, { visible = true, on_dismiss_request = function() end }))
+	assert(not pcall(ui.time_picker_dialog, { visible = true, on_time_selected = function() end }))
+end)
+
 test("text fields preserve incomplete numeric edits for Lua validation", function()
 	local state = { minimum = ui.text_field_value("0") }
 	local field = ui.text_field({
@@ -238,6 +257,9 @@ test("nested UI constants are available through the API level gate", function()
 
 	assert(gated.BOX_ALIGNMENT.BOTTOM_END == "BOTTOM_END")
 	assert(gated.COMPONENT_TYPE.FLOW_ROW == "FLOW_ROW")
+	assert(gated.COMPONENT_TYPE.TIME_PICKER_DIALOG == "TIME_PICKER_DIALOG")
+	assert(gated.time_picker_dialog({ visible = false, on_time_selected = function() end,
+		on_dismiss_request = function() end }).type == "TIME_PICKER_DIALOG")
 	assert(gated.COMPONENT_TYPE.DROPDOWN_MENU_ITEM == "DROPDOWN_MENU_ITEM")
 	assert(gated.SELECTABLE_ITEM_TYPE.FEATURE == "FEATURE")
 	assert(gated.TEXT_OVERFLOW.START_ELLIPSIS == "START_ELLIPSIS")
