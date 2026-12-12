@@ -17,7 +17,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.samco.trackandgraph.ui.theming.TnGComposeTheme
 
 data class ChangelogReleaseNote(
-    val version: String,
+    val version: String?,
     val markdown: String,
 )
 
@@ -108,18 +108,20 @@ fun ChangelogDialogBody(
 
 @Composable
 private fun ReleaseNoteItem(
-    version: String,
+    version: String?,
     markdown: String,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Text(
-            text = version,
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(bottom = dialogInputSpacing),
-        )
+        if (version != null) {
+            Text(
+                text = version,
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(bottom = dialogInputSpacing),
+            )
+        }
 
         TnGMarkdown(
             content = markdown,
@@ -135,7 +137,7 @@ private fun ChangelogDialogContentPreview() {
         ChangelogDialogContent(
             releaseNotes = listOf(
                 ChangelogReleaseNote(
-                    version = "v10.1.0",
+                    version = null,
                     markdown = """
                         # Better release notes
 

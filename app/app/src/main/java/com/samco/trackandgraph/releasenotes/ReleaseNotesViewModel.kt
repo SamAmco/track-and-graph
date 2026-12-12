@@ -49,8 +49,9 @@ interface ReleaseNotesViewModel {
 }
 
 data class ReleaseNoteViewData(
-    val version: String,
+    val version: String?,
     val text: String,
+    val revision: Long = 0,
 )
 
 @HiltViewModel
@@ -84,17 +85,23 @@ class ReleaseNotesViewModelImpl @Inject constructor(
     }
 
     override fun onDismissReleaseNotesDialog() {
-        viewModelScope.launch { repository.registerSeenReleaseNotes() }
+        registerDisplayedNotesAsSeen()
         showReleaseNotesDialog.update { false }
     }
 
     override fun onDonateClicked() {
-        viewModelScope.launch { repository.registerSeenReleaseNotes() }
+        registerDisplayedNotesAsSeen()
         urlNavigator.triggerNavigation(context, UrlNavigator.Location.DONATE)
     }
 
+    private fun registerDisplayedNotesAsSeen() {
+        val revisions = releaseNotes.value.map { it.revision }.toSet()
+        viewModelScope.launch { repository.registerSeenReleaseNotes(revisions) }
+    }
+
     private fun ReleaseNote.toViewData() = ReleaseNoteViewData(
-        version = version.toString(),
-        text = text
+        version = version?.toString(),
+        text = text,
+        revision = revision,
     )
 }

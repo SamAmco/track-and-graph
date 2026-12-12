@@ -16,7 +16,8 @@
  */
 package com.samco.trackandgraph.releasenotes
 
-import com.samco.trackandgraph.data.interactor.DataInteractor
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.samco.trackandgraph.downloader.DownloadResult
 import com.samco.trackandgraph.downloader.FileDownloader
 import com.samco.trackandgraph.localisation.AppLocaleProvider
@@ -26,501 +27,291 @@ import com.samco.trackandgraph.storage.FakeFileCache
 import com.samco.trackandgraph.storage.FakePrefsPersistenceProvider
 import com.samco.trackandgraph.versionprovider.FakeVersionProvider
 import io.github.z4kn4fein.semver.toVersion
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
+import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
-import org.mockito.kotlin.mock
-import org.mockito.kotlin.never
-import org.mockito.kotlin.verify
-import org.mockito.kotlin.whenever
 import java.net.URI
 import java.util.Locale
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReleaseNotesRepositoryTest {
-
-    private val persistenceProvider = FakePrefsPersistenceProvider()
-    private val versionProvider = FakeVersionProvider()
-    private val fileCache = FakeFileCache()
-
-    private val dataInteractor: DataInteractor = mock()
-    private val downloader: FileDownloader = mock()
-    private val remoteConfigProvider: FakeRemoteConfigProvider = FakeRemoteConfigProvider()
-    private val appLocaleProvider: AppLocaleProvider = mock()
-
-    private val testDispatcher: TestDispatcher = UnconfinedTestDispatcher()
+    private val persistence = FakePrefsPersistenceProvider()
+    private val versions = FakeVersionProvider("10.5.0".toVersion())
+    private val cache = FakeFileCache()
+    private val downloader = AnnouncementDownloader()
+    private val config = FakeRemoteConfigProvider()
+    private var preferredLocales = listOf(Locale.ENGLISH)
+    private val locales = object : AppLocaleProvider {
+        override fun getPreferredLocales() = preferredLocales
+    }
+    private val dispatcher = UnconfinedTestDispatcher()
     private val json = Json { ignoreUnknownKeys = false }
+    private val metadata = persistence.getDataStoreForPath("release-notes/metadata")
+    private var repository = newRepository()
 
-    private lateinit var repository: ReleaseNotesRepositoryImpl
+    private fun newRepository() = ReleaseNotesRepositoryImpl(
+        dispatcher, persistence, versions, downloader, json, cache, config, locales,
+    )
 
-    val testIndexJson = """
-    {
-      "changelogs": {
-        "8.2.0": {
-          "en": "changelogs/8.2.0/en.md",
-          "de": "changelogs/8.2.0/de.md"
-        },
-        "8.1.0": {
-          "en": "changelogs/8.1.0/en.md",
-          "de": "changelogs/8.1.0/de.md"
-        },
-        "8.0.0": {
-          "en": "changelogs/8.0.0/en.md",
-          "de": "changelogs/8.0.0/de.md"
+    @Before fun setUp() {
+        metadata.setPreference("last_seen", "10.4.0")
+        downloader.index = index()
+    }
+
+    private fun entry(minimum: String, release: String? = null, path: String = "news/en.md") = """
+        {"minAppVersion":"$minimum",
+         ${release?.let { "\"appReleaseVersion\":\"$it\"," } ?: ""}
+         "locales":{"en":"$path","de":"${path.removeSuffix("en.md")}de.md"}}
+    """.trimIndent()
+
+    private fun index(extra: String = "") = """
+        {"changelogs":{"10.4.0":{"en":"10.4.0/en.md"}},"announcements":{
+          "1":${entry("10.4.0", "10.4.0", "10.4.0/en.md")},
+          "2":${entry("10.5.0", "10.5.0", "10.5.0/en.md")},
+          "3":${entry("10.5.0", path = "graphs/en.md")},
+          "4":${entry("10.6.0", "10.6.0", "10.6.0/en.md")},
+          "5":${entry("10.4.0", path = "functions/en.md")}$extra}}
+    """.trimIndent()
+
+    private suspend fun seen() = metadata.data.first()[stringSetPreferencesKey("seen_revisions")].orEmpty()
+    private suspend fun initialized() = metadata.data.first()[booleanPreferencesKey("announcements_initialized")] == true
+
+    @Test fun `migration preserves unseen releases and includes independent content`() = runTest {
+        val notes = repository.getNewReleaseNotes()
+        assertEquals(listOf(5L, 3L, 2L), notes.map { it.revision })
+        assertNull(notes[0].version)
+        assertEquals("10.5.0".toVersion(), notes.last().version)
+        assertEquals(setOf("1"), seen())
+        assertTrue(initialized())
+    }
+
+    @Test fun `configured root relocates both index and relative content URLs`() = runTest {
+        config.remoteConfig = testRemoteConfig.copy(
+            changelogsRoot = "https://example.com/announcements",
+        )
+        assertEquals(listOf(5L, 3L, 2L), repository.getNewReleaseNotes().map { it.revision })
+        assertEquals(listOf(
+            "https://example.com/announcements/index.json",
+            "https://example.com/announcements/functions/en.md",
+            "https://example.com/announcements/graphs/en.md",
+            "https://example.com/announcements/10.5.0/en.md",
+        ), downloader.requests.map { it.first.toString() })
+    }
+
+    @Test fun `same installed and acknowledged version still checks for general announcements`() = runTest {
+        metadata.setPreference("last_seen", "10.5.0")
+        assertEquals(listOf(5L, 3L), repository.getNewReleaseNotes().map { it.revision })
+        assertEquals(1, downloader.requests.count { it.first.path == "/index.json" })
+    }
+
+    @Test fun `new installation baselines eligible entries but not future releases`() = runTest {
+        val freshPersistence = FakePrefsPersistenceProvider()
+        repository = ReleaseNotesRepositoryImpl(dispatcher, freshPersistence, versions,
+            downloader, json, cache, config, locales)
+        assertTrue(repository.getNewReleaseNotes().isEmpty())
+        val stored = freshPersistence.getDataStoreForPath("release-notes/metadata").data.first()
+        assertEquals(setOf("1", "2", "3", "5"), stored[stringSetPreferencesKey("seen_revisions")])
+        assertEquals(listOf("/index.json"), downloader.requests.map { it.first.path })
+    }
+
+    @Test fun `initial network failure does not initialize migration`() = runTest {
+        downloader.index = null
+        assertTrue(repository.getNewReleaseNotes().isEmpty())
+        assertFalse(initialized())
+        downloader.index = index()
+        repository = newRepository()
+        assertEquals(listOf(5L, 3L, 2L), repository.getNewReleaseNotes().map { it.revision })
+    }
+
+    @Test fun `fresh installation offline retries its baseline on next startup`() = runTest {
+        val fresh = FakePrefsPersistenceProvider()
+        fun repo() = ReleaseNotesRepositoryImpl(dispatcher, fresh, versions, downloader,
+            json, cache, config, locales)
+        downloader.index = null
+        assertTrue(repo().getNewReleaseNotes().isEmpty())
+        assertNull(fresh.getDataStoreForPath("release-notes/metadata").data.first()[booleanPreferencesKey("announcements_initialized")])
+        downloader.index = index()
+        assertTrue(repo().getNewReleaseNotes().isEmpty())
+        downloader.index = index(",\"6\":${entry("10.5.0", path = "later/en.md")}")
+        assertEquals(listOf(6L), repo().getNewReleaseNotes().map { it.revision })
+    }
+
+    @Test fun `acknowledgement stores only displayed revisions and keeps skipped future revision unseen`() = runTest {
+        val notes = repository.getNewReleaseNotes()
+        repository.registerSeenReleaseNotes(notes.map { it.revision }.toSet() + 4L + 999L)
+        assertEquals(setOf("1", "2", "3", "5"), seen())
+        assertTrue(repository.getNewReleaseNotes().isEmpty())
+        versions.setCurrentVersion("10.6.0".toVersion())
+        repository = newRepository()
+        assertEquals(listOf(4L), repository.getNewReleaseNotes().map { it.revision })
+    }
+
+    @Test fun `acknowledgement can cover only part of the snapshot`() = runTest {
+        repository.getNewReleaseNotes()
+        repository.registerSeenReleaseNotes(setOf(3))
+        assertEquals(listOf(5L, 2L), repository.getNewReleaseNotes().map { it.revision })
+        repository = newRepository()
+        assertEquals(listOf(5L, 2L), repository.getNewReleaseNotes().map { it.revision })
+    }
+
+    @Test fun `loads exactly once per process including concurrent callers`() = runTest {
+        val first = async { repository.getNewReleaseNotes() }
+        val second = async { repository.getNewReleaseNotes() }
+        assertEquals(first.await(), second.await())
+        downloader.index = index(",\"6\":${entry("10.5.0")}")
+        assertEquals(first.await(), repository.getNewReleaseNotes())
+        assertEquals(1, downloader.requests.count { it.first.path == "/index.json" })
+    }
+
+    @Test fun `failed process check is not polled again`() = runTest {
+        downloader.index = null
+        repository.getNewReleaseNotes()
+        downloader.index = index()
+        assertTrue(repository.getNewReleaseNotes().isEmpty())
+        assertEquals(1, downloader.requests.size)
+    }
+
+    @Test fun `new revision appears next startup without app update`() = runTest {
+        val initial = repository.getNewReleaseNotes()
+        repository.registerSeenReleaseNotes(initial.map { it.revision }.toSet())
+        downloader.index = index(",\"6\":${entry("10.5.0", path = "new/en.md")}")
+        repository = newRepository()
+        assertEquals(listOf(6L), repository.getNewReleaseNotes().map { it.revision })
+    }
+
+    @Test fun `editing existing announcement does not prompt again`() = runTest {
+        repository.registerSeenReleaseNotes(repository.getNewReleaseNotes().map { it.revision }.toSet())
+        downloader.body = "Corrected Markdown"
+        repository = newRepository()
+        assertTrue(repository.getNewReleaseNotes().isEmpty())
+    }
+
+    @Test fun `failed individual content retries next startup and is never acknowledged`() = runTest {
+        downloader.failedPaths += "/graphs/en.md"
+        val notes = repository.getNewReleaseNotes()
+        assertEquals(listOf(5L, 2L), notes.map { it.revision })
+        repository.registerSeenReleaseNotes(notes.map { it.revision }.toSet())
+        assertFalse("3" in seen())
+        downloader.failedPaths.clear()
+        repository = newRepository()
+        assertEquals(listOf(3L), repository.getNewReleaseNotes().map { it.revision })
+    }
+
+    @Test fun `only selected locale is downloaded and English is fallback`() = runTest {
+        preferredLocales = listOf(Locale.GERMAN)
+        assertTrue(repository.getNewReleaseNotes().all { it.text.endsWith("de.md") })
+        assertFalse(downloader.requests.any { it.first.path.endsWith("en.md") })
+        preferredLocales = listOf(Locale.FRENCH)
+        repository = newRepository()
+        assertTrue(repository.getNewReleaseNotes().all { it.text.endsWith("en.md") })
+    }
+
+    @Test fun `ETag 304 reuses validated index and selected Markdown cache`() = runTest {
+        val first = repository.getNewReleaseNotes()
+        downloader.useCache = true
+        downloader.requests.clear()
+        repository = newRepository()
+        assertEquals(first, repository.getNewReleaseNotes())
+        assertTrue(downloader.requests.all { it.second == "etag" })
+    }
+
+    @Test fun `offline startup can show previously downloaded unseen content`() = runTest {
+        val first = repository.getNewReleaseNotes()
+        downloader.offline = true
+        repository = newRepository()
+        assertEquals(first, repository.getNewReleaseNotes())
+    }
+
+    @Test fun `changed content path does not reuse another URLs ETag`() = runTest {
+        repository.getNewReleaseNotes()
+        downloader.index = index().replace("graphs/en.md", "graphs/new-en.md")
+        repository = newRepository()
+        repository.getNewReleaseNotes()
+        assertEquals(null, downloader.requests.last { it.first.path == "/graphs/new-en.md" }.second)
+    }
+
+    @Test fun `invalid feeds never initialize seen state or replace valid cache`() = runTest {
+        val invalid = listOf(
+            "bad json", "{\"changelogs\":{}}",
+            index().replace("\"3\":", "\"0\":"),
+            index().replace("\"3\":", "\"9223372036854775808\":"),
+            index().replace("graphs/en.md", "../en.md"),
+            index().replace("graphs/en.md", "https://other.com/en.md"),
+            index().replace("\"minAppVersion\":\"10.5.0\"", "\"minAppVersion\":\"invalid\""),
+        )
+        for (bad in invalid) {
+            downloader.index = bad
+            repository = newRepository()
+            assertTrue(repository.getNewReleaseNotes().isEmpty())
+            assertFalse(initialized())
+            assertNull(cache.getFile("release-notes/index/https://changelogs.com/index.json"))
         }
-      }
-    }
-""".trimIndent()
-
-    val testReleaseNote820En = "# Release 8.2.0\n\nNew features in 8.2.0"
-    val testReleaseNote820De = "# Version 8.2.0\n\nNeue Funktionen in 8.2.0"
-    val testReleaseNote810En = "# Release 8.1.0\n\nNew features in 8.1.0"
-    val testReleaseNote810De = "# Version 8.1.0\n\nNeue Funktionen in 8.1.0"
-    val testReleaseNote800En = "# Release 8.0.0\n\nInitial release"
-    val testReleaseNote800De = "# Version 8.0.0\n\nErste Version"
-
-    @Before
-    fun setup() {
-        whenever(appLocaleProvider.getPreferredLocales()).thenReturn(listOf(Locale.ENGLISH))
-        repository = ReleaseNotesRepositoryImpl(
-            io = testDispatcher,
-            persistenceProvider = persistenceProvider,
-            versionProvider = versionProvider,
-            dataInteractor = dataInteractor,
-            downloader = downloader,
-            json = json,
-            fileCache = fileCache,
-            remoteConfigProvider = remoteConfigProvider,
-            appLocaleProvider = appLocaleProvider
-        )
     }
 
-    private suspend fun setupSuccessfulDownloads() {
-        // Setup index download
-        whenever(downloader.downloadFileWithETag(URI("https://changelogs.com/index.json"), null))
-            .thenReturn(DownloadResult.Downloaded(testIndexJson.toByteArray(), "index-etag"))
-
-        // Setup release note downloads
-        whenever(
-            downloader.downloadFileWithETag(
-                URI("https://changelogs.com/changelogs/8.2.0/en.md"),
-                null
-            )
-        )
-            .thenReturn(
-                DownloadResult.Downloaded(
-                    testReleaseNote820En.toByteArray(),
-                    "820-en-etag"
-                )
-            )
-        whenever(
-            downloader.downloadFileWithETag(
-                URI("https://changelogs.com/changelogs/8.2.0/de.md"),
-                null
-            )
-        )
-            .thenReturn(
-                DownloadResult.Downloaded(
-                    testReleaseNote820De.toByteArray(),
-                    "820-de-etag"
-                )
-            )
-        whenever(
-            downloader.downloadFileWithETag(
-                URI("https://changelogs.com/changelogs/8.1.0/en.md"),
-                null
-            )
-        )
-            .thenReturn(
-                DownloadResult.Downloaded(
-                    testReleaseNote810En.toByteArray(),
-                    "810-en-etag"
-                )
-            )
-        whenever(
-            downloader.downloadFileWithETag(
-                URI("https://changelogs.com/changelogs/8.1.0/de.md"),
-                null
-            )
-        )
-            .thenReturn(
-                DownloadResult.Downloaded(
-                    testReleaseNote810De.toByteArray(),
-                    "810-de-etag"
-                )
-            )
-        whenever(
-            downloader.downloadFileWithETag(
-                URI("https://changelogs.com/changelogs/8.0.0/en.md"),
-                null
-            )
-        )
-            .thenReturn(
-                DownloadResult.Downloaded(
-                    testReleaseNote800En.toByteArray(),
-                    "800-en-etag"
-                )
-            )
-        whenever(
-            downloader.downloadFileWithETag(
-                URI("https://changelogs.com/changelogs/8.0.0/de.md"),
-                null
-            )
-        )
-            .thenReturn(
-                DownloadResult.Downloaded(
-                    testReleaseNote800De.toByteArray(),
-                    "800-de-etag"
-                )
-            )
+    @Test fun `corrupt update preserves existing cache`() = runTest {
+        repository.getNewReleaseNotes()
+        val key = "release-notes/index/https://changelogs.com/index.json"
+        val previous = cache.getFile(key)!!.data.toList()
+        downloader.index = "bad json"
+        repository = newRepository()
+        assertTrue(repository.getNewReleaseNotes().isEmpty())
+        assertEquals(previous, cache.getFile(key)!!.data.toList())
     }
 
-    @Test
-    fun `new user with no data - sets last seen to current and returns empty list`() = runTest {
-        // Given: New user (no last seen version) with no data
-        versionProvider.setCurrentVersion("8.1.0".toVersion())
-        whenever(dataInteractor.hasAnyFeatures()).thenReturn(false)
-
-        // When
-        val result = repository.getNewReleaseNotes()
-
-        // Then
-        assertTrue(result.isEmpty())
-
-        // Verify last seen was set to current version
-        val metadataStore = persistenceProvider.getDataStoreForPath("release-notes/metadata")
-        assertEquals("8.1.0", metadataStore.getPreference("last_seen"))
+    @Test fun `missing app version and remote configuration leave migration untouched`() = runTest {
+        versions.setCurrentVersion(null)
+        assertTrue(repository.getNewReleaseNotes().isEmpty())
+        assertFalse(initialized())
+        versions.setCurrentVersion("10.5.0".toVersion())
+        config.remoteConfig = null
+        repository = newRepository()
+        assertTrue(repository.getNewReleaseNotes().isEmpty())
+        assertFalse(initialized())
     }
 
-    @Test
-    fun `existing user on 8_1_x with no last seen - shows all release notes`() = runTest {
-        // Given: Existing user on 8.1.x with no last seen version
-        versionProvider.setCurrentVersion("8.1.0".toVersion())
-        whenever(dataInteractor.hasAnyFeatures()).thenReturn(true)
-        setupSuccessfulDownloads()
-
-        // When
-        val result = repository.getNewReleaseNotes()
-
-        // Then
-        assertEquals(3, result.size)
-        assertEquals("8.2.0".toVersion(), result[0].version)
-        assertEquals("8.1.0".toVersion(), result[1].version)
-        assertEquals("8.0.0".toVersion(), result[2].version)
-
-        assertEquals(testReleaseNote820En, result[0].text)
-        assertEquals(testReleaseNote810En, result[1].text)
-        assertEquals(testReleaseNote800En, result[2].text)
-    }
-
-    @Test
-    fun `existing user not on 8_1_x with no last seen - sets last seen and returns empty`() =
-        runTest {
-            // Given: Existing user not on 8.1.x with no last seen version
-            versionProvider.setCurrentVersion("8.2.0".toVersion())
-            whenever(dataInteractor.hasAnyFeatures()).thenReturn(true)
-
-            // When
-            val result = repository.getNewReleaseNotes()
-
-            // Then
-            assertTrue(result.isEmpty())
-
-            // Verify last seen was set to current version
-            val metadataStore = persistenceProvider.getDataStoreForPath("release-notes/metadata")
-            assertEquals("8.2.0", metadataStore.getPreference("last_seen"))
+    @Test fun `cancellation propagates and does not initialize state`() = runTest {
+        downloader.cancel = true
+        try {
+            repository.getNewReleaseNotes()
+            fail("Expected cancellation")
+        } catch (_: CancellationException) {
+            assertFalse(initialized())
         }
-
-    @Test
-    fun `user on same version as last seen - returns empty list`() = runTest {
-        // Given: User on same version as last seen
-        versionProvider.setCurrentVersion("8.1.0".toVersion())
-        val metadataStore = persistenceProvider.getDataStoreForPath("release-notes/metadata")
-        metadataStore.setPreference("last_seen", "8.1.0")
-
-        // When
-        val result = repository.getNewReleaseNotes()
-
-        // Then
-        assertTrue(result.isEmpty())
     }
 
-    @Test
-    fun `user on newer version than last seen - returns release notes for versions in between`() =
-        runTest {
-            // Given: User upgraded from 8.0.0 to 8.1.5
-            versionProvider.setCurrentVersion("8.1.5".toVersion())
-            val metadataStore = persistenceProvider.getDataStoreForPath("release-notes/metadata")
-            metadataStore.setPreference("last_seen", "8.0.0")
-            setupSuccessfulDownloads()
+    @Serializable private data class LegacyIndex(val changelogs: Map<String, Map<String, String>>)
 
-            // When
-            val result = repository.getNewReleaseNotes()
-
-            // Then
-            assertEquals(1, result.size) // Only 8.1.0 should be included (8.2.0 > current version)
-            assertEquals("8.1.0".toVersion(), result[0].version)
-
-            assertEquals(testReleaseNote810En, result[0].text)
-        }
-
-    @Test
-    fun `registerSeenReleaseNotes prevents seeing same release notes again`() = runTest {
-        // Given: User upgraded from 8.0.0 to 8.1.5 and sees release notes
-        versionProvider.setCurrentVersion("8.1.5".toVersion())
-        val metadataStore = persistenceProvider.getDataStoreForPath("release-notes/metadata")
-        metadataStore.setPreference("last_seen", "8.0.0")
-        setupSuccessfulDownloads()
-
-        // When: Get release notes first time
-        val firstResult = repository.getNewReleaseNotes()
-
-        // Then: Should see 8.1.0 release notes
-        assertEquals(1, firstResult.size)
-        assertEquals("8.1.0".toVersion(), firstResult[0].version)
-
-        // When: Register as seen and check again
-        repository.registerSeenReleaseNotes()
-        val secondResult = repository.getNewReleaseNotes()
-
-        // Then: Should not see any release notes
-        assertTrue(secondResult.isEmpty())
-
-        // Verify last seen was updated to current version
-        assertEquals("8.1.5", metadataStore.getPreference("last_seen"))
+    @Test fun `released production parser still reads extended index`() {
+        val legacy = Json { ignoreUnknownKeys = true }.decodeFromString<LegacyIndex>(index())
+        assertEquals(mapOf("en" to "10.4.0/en.md"), legacy.changelogs["10.4.0"])
     }
+}
 
-    @Test
-    fun `returns empty list when remote config unavailable`() = runTest {
-        // Given: Remote config is unavailable
-        versionProvider.setCurrentVersion("8.1.5".toVersion())
-        val metadataStore = persistenceProvider.getDataStoreForPath("release-notes/metadata")
-        metadataStore.setPreference("last_seen", "8.0.0")
-        remoteConfigProvider.remoteConfig = null
+private class AnnouncementDownloader : FileDownloader {
+    var index: String? = null
+    var body: String? = null
+    var useCache = false
+    var offline = false
+    var cancel = false
+    val failedPaths = mutableSetOf<String>()
+    val requests = mutableListOf<Pair<URI, String?>>()
 
-        // When
-        val result = repository.getNewReleaseNotes()
-
-        // Then
-        assertTrue(result.isEmpty())
+    override suspend fun downloadFileWithETag(url: URI, ifNoneMatch: String?): DownloadResult? {
+        requests += url to ifNoneMatch
+        if (cancel) throw CancellationException("Cancelled")
+        if (offline || url.path in failedPaths) return null
+        if (useCache) return DownloadResult.UseCache
+        val content = if (url.path.endsWith("/index.json")) index else body ?: url.path
+        return content?.let { DownloadResult.Downloaded(it.toByteArray(), "etag") }
     }
-
-    @Test
-    fun `returns empty list when index download fails`() = runTest {
-        // Given: Index download fails
-        versionProvider.setCurrentVersion("8.1.5".toVersion())
-        val metadataStore = persistenceProvider.getDataStoreForPath("release-notes/metadata")
-        metadataStore.setPreference("last_seen", "8.0.0")
-        remoteConfigProvider.remoteConfig = testRemoteConfig
-        whenever(downloader.downloadFileWithETag(URI("https://changelogs.com/index.json"), null))
-            .thenReturn(null)
-
-        // When
-        val result = repository.getNewReleaseNotes()
-
-        // Then
-        assertTrue(result.isEmpty())
-    }
-
-    @Test
-    fun `returns empty list when release note download fails`() = runTest {
-        // Given: Index downloads but release note download fails
-        versionProvider.setCurrentVersion("8.1.5".toVersion())
-        val metadataStore = persistenceProvider.getDataStoreForPath("release-notes/metadata")
-        metadataStore.setPreference("last_seen", "8.0.0")
-        
-        // Setup successful index download
-        whenever(downloader.downloadFileWithETag(URI("https://changelogs.com/index.json"), null))
-            .thenReturn(DownloadResult.Downloaded(testIndexJson.toByteArray(), "index-etag"))
-        
-        // Setup failed release note download
-        whenever(
-            downloader.downloadFileWithETag(
-                URI("https://changelogs.com/changelogs/8.1.0/en.md"),
-                null
-            )
-        ).thenReturn(null) // Download fails
-
-        // When & Then: Should throw exception which results in empty list from outer try-catch
-        val result = repository.getNewReleaseNotes()
-        assertTrue(result.isEmpty())
-
-        // Verify last seen was not updated to current version (we will retry next time)
-        assertEquals("8.0.0", metadataStore.getPreference("last_seen"))
-    }
-
-    @Test
-    fun `downloads and caches only the best available locale`() = runTest {
-        versionProvider.setCurrentVersion("8.1.5".toVersion())
-        val metadataStore = persistenceProvider.getDataStoreForPath("release-notes/metadata")
-        metadataStore.setPreference("last_seen", "8.0.0")
-        whenever(appLocaleProvider.getPreferredLocales()).thenReturn(listOf(Locale.GERMAN))
-
-        whenever(downloader.downloadFileWithETag(URI("https://changelogs.com/index.json"), null))
-            .thenReturn(DownloadResult.Downloaded(testIndexJson.toByteArray(), "index-etag"))
-        whenever(
-            downloader.downloadFileWithETag(
-                URI("https://changelogs.com/changelogs/8.1.0/de.md"),
-                null
-            )
-        ).thenReturn(DownloadResult.Downloaded(testReleaseNote810De.toByteArray(), "810-de-etag"))
-
-        val firstResult = repository.getNewReleaseNotes()
-        assertEquals(testReleaseNote810De, firstResult.single().text)
-        verify(downloader, never()).downloadFileWithETag(
-            URI("https://changelogs.com/changelogs/8.1.0/en.md"),
-            null
-        )
-
-        fileCache.preloadFile(
-            "release-notes/8.1.0/de",
-            testReleaseNote810De.toByteArray(),
-            "810-de-etag"
-        )
-        whenever(downloader.downloadFileWithETag(URI("https://changelogs.com/index.json"), "index-etag"))
-            .thenReturn(DownloadResult.UseCache)
-        whenever(
-            downloader.downloadFileWithETag(
-                URI("https://changelogs.com/changelogs/8.1.0/de.md"),
-                "810-de-etag"
-            )
-        ).thenReturn(DownloadResult.UseCache)
-
-        val secondResult = repository.getNewReleaseNotes()
-        assertEquals(testReleaseNote810De, secondResult.single().text)
-    }
-
-    @Test
-    fun `falls back to English when preferred locales are unavailable`() = runTest {
-        versionProvider.setCurrentVersion("8.1.5".toVersion())
-        val metadataStore = persistenceProvider.getDataStoreForPath("release-notes/metadata")
-        metadataStore.setPreference("last_seen", "8.0.0")
-        whenever(appLocaleProvider.getPreferredLocales()).thenReturn(listOf(Locale.FRENCH))
-        whenever(downloader.downloadFileWithETag(URI("https://changelogs.com/index.json"), null))
-            .thenReturn(DownloadResult.Downloaded(testIndexJson.toByteArray(), "index-etag"))
-        whenever(
-            downloader.downloadFileWithETag(
-                URI("https://changelogs.com/changelogs/8.1.0/en.md"),
-                null
-            )
-        ).thenReturn(DownloadResult.Downloaded(testReleaseNote810En.toByteArray(), "810-en-etag"))
-
-        val result = repository.getNewReleaseNotes()
-
-        assertEquals(testReleaseNote810En, result.single().text)
-    }
-
-    @Test
-    fun `multiple calls to getNewReleaseNotes without registerSeen returns consistent results`() = runTest {
-        // Given: User upgraded from 8.0.0 to 8.1.5
-        versionProvider.setCurrentVersion("8.1.5".toVersion())
-        val metadataStore = persistenceProvider.getDataStoreForPath("release-notes/metadata")
-        metadataStore.setPreference("last_seen", "8.0.0")
-        
-        // Setup successful downloads for first call
-        whenever(downloader.downloadFileWithETag(URI("https://changelogs.com/index.json"), null))
-            .thenReturn(DownloadResult.Downloaded(testIndexJson.toByteArray(), "index-etag"))
-        whenever(
-            downloader.downloadFileWithETag(
-                URI("https://changelogs.com/changelogs/8.1.0/en.md"),
-                null
-            )
-        ).thenReturn(DownloadResult.Downloaded(testReleaseNote810En.toByteArray(), "810-en-etag"))
-        whenever(
-            downloader.downloadFileWithETag(
-                URI("https://changelogs.com/changelogs/8.1.0/de.md"),
-                null
-            )
-        ).thenReturn(DownloadResult.Downloaded(testReleaseNote810De.toByteArray(), "810-de-etag"))
-        
-        // When: First call
-        val firstResult = repository.getNewReleaseNotes()
-        
-        // Then: Should get release notes
-        assertEquals(1, firstResult.size)
-        assertEquals("8.1.0".toVersion(), firstResult[0].version)
-        
-        // Setup cache responses for second call (ETags will be used)
-        whenever(downloader.downloadFileWithETag(URI("https://changelogs.com/index.json"), "index-etag"))
-            .thenReturn(DownloadResult.UseCache)
-        fileCache.preloadFile("release-notes/index", testIndexJson.toByteArray(), "index-etag")
-        
-        whenever(
-            downloader.downloadFileWithETag(
-                URI("https://changelogs.com/changelogs/8.1.0/en.md"),
-                "810-en-etag"
-            )
-        ).thenReturn(DownloadResult.UseCache)
-        
-        whenever(
-            downloader.downloadFileWithETag(
-                URI("https://changelogs.com/changelogs/8.1.0/de.md"),
-                "810-de-etag"
-            )
-        ).thenReturn(DownloadResult.UseCache)
-        
-        // When: Second call without registerSeen
-        val secondResult = repository.getNewReleaseNotes()
-        
-        // Then: Should get identical results
-        assertEquals(1, secondResult.size)
-        assertEquals("8.1.0".toVersion(), secondResult[0].version)
-
-        assertEquals(firstResult, secondResult)
-
-        // Verify last seen was not updated (still waiting for registerSeen)
-        assertEquals("8.0.0", metadataStore.getPreference("last_seen"))
-    }
-
-    @Test
-    fun `corrupted index JSON does not get cached`() = runTest {
-        // Given: User upgraded from 8.0.0 to 8.1.5
-        versionProvider.setCurrentVersion("8.1.5".toVersion())
-        val metadataStore = persistenceProvider.getDataStoreForPath("release-notes/metadata")
-        metadataStore.setPreference("last_seen", "8.0.0")
-        
-        // Setup download of corrupted JSON
-        val corruptedJson = """{"invalid": "json structure"}"""
-        whenever(downloader.downloadFileWithETag(URI("https://changelogs.com/index.json"), null))
-            .thenReturn(DownloadResult.Downloaded(corruptedJson.toByteArray(), "corrupt-etag"))
-        
-        // When: Try to get release notes
-        val result = repository.getNewReleaseNotes()
-        
-        // Then: Should return empty list (JSON decode fails)
-        assertTrue(result.isEmpty())
-        
-        // Verify corrupted data was NOT cached (cache should be empty)
-        val cachedFile = fileCache.getFile("release-notes/index")
-        assertEquals(null, cachedFile)
-    }
-
-    @Test
-    fun `valid index JSON gets cached after successful decode`() = runTest {
-        // Given: User upgraded from 8.0.0 to 8.1.5
-        versionProvider.setCurrentVersion("8.1.5".toVersion())
-        val metadataStore = persistenceProvider.getDataStoreForPath("release-notes/metadata")
-        metadataStore.setPreference("last_seen", "8.0.0")
-        
-        // Setup download of valid JSON
-        whenever(downloader.downloadFileWithETag(URI("https://changelogs.com/index.json"), null))
-            .thenReturn(DownloadResult.Downloaded(testIndexJson.toByteArray(), "valid-etag"))
-
-        // When: Get release notes
-        val result = repository.getNewReleaseNotes()
-        
-        // Then: Should not return release notes (none successful downloads setup)
-        assertEquals(0, result.size)
-
-        // Verify valid data WAS cached
-        val cachedFile = fileCache.getFile("release-notes/index")
-        assertEquals("valid-etag", cachedFile!!.etag)
-        assertEquals(testIndexJson, String(cachedFile.data))
-    }
+    override suspend fun downloadFileToString(url: URI): String? = error("Unexpected download")
+    override suspend fun downloadFileToBytes(url: URI): ByteArray? = error("Unexpected download")
 }
