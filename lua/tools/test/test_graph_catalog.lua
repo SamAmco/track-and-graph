@@ -156,7 +156,8 @@ end)
 test("real heatmap and command-line signing wrapper work without Python", function(directory)
 	local output = directory .. "/community-graphs.zip"
 	catalog.pack("src/community/graphs", output)
-	assert(zip.names(output)["calendar-heatmap-5.0.0.zip"])
+	local descriptor = loader.load("src/community/graphs/calendar-heatmap/package")
+	assert(zip.names(output)[descriptor.id .. "-" .. descriptor.version .. ".zip"])
 	local keys_output = directory .. "/catalog-keys"
 	shell.run("lua tools/publish-graphs-debug.lua " .. quote(output) .. " " .. quote(directory .. "/debug") .. " " .. quote(keys_output))
 	assert(files.file_exists(keys_output .. "/debug-graphs.pub"))

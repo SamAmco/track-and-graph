@@ -4,6 +4,7 @@ local core = require("tng.core")
 local icons = require("tng.icons")
 local theme = require("tng.theme")
 local ui = require("tng.ui")
+local sample_sizes = require("sample_sizes")
 
 local function initial_state(state)
 	state = state or {}
@@ -11,29 +12,41 @@ local function initial_state(state)
 	if state.sources == nil then state.sources = {} end
 	if state.next_source_key == nil then state.next_source_key = 0 end
 	if state.sample_ending_at == nil then state.sample_ending_at = "LATEST" end
+	if state.sample_size == nil then state.sample_size = "ALL_DATA" end
 	return state
 end
 
-local function option(state, field, value, label)
-	local selected = state[field] == value
-	return commonui.text_chip({
-		key = field .. "_" .. tostring(value),
-		text = label,
-		selected = selected,
-		on_click = function() state[field] = value end,
-	})
-end
-
-local function setting(label, options)
-	return ui.column({
-		spacing = theme.spacing.small,
+local function dropdown_setting(state, field, label, choices)
+	local items, selected = {}, choices[1].label
+	local visible_key = field .. "_menu_visible"
+	for _, choice in ipairs(choices) do
+		local value, text = choice.id, choice.label
+		if state[field] == value then selected = text end
+		items[#items + 1] = ui.dropdown_menu_item({
+			key = field .. "_" .. tostring(value),
+			child = ui.text({ text = text }),
+			on_click = function()
+				state[field] = value
+				state[visible_key] = false
+			end,
+		})
+	end
+	return ui.row({
+		key = field, alignment = ui.ALIGNMENT.CENTER,
+		modifier = ui.modifier(ui.fill_width()), spacing = theme.spacing.medium,
 		children = {
-			ui.text({ text = label, style = theme.text_style.title_small }),
-			ui.flow_row({
-				horizontal_spacing = theme.spacing.small,
-				vertical_spacing = theme.spacing.small,
-				children = options,
-			}),
+			ui.text({ text = label, style = theme.text_style.body_medium,
+				modifier = ui.modifier(ui.weight(1)) }),
+			ui.box({ children = {
+				commonui.selector_button({
+					key = field .. "_button", text = selected,
+					on_click = function() state[visible_key] = true end,
+				}),
+				ui.dropdown_menu({
+					expanded = state[visible_key] == true, children = items,
+					on_dismiss_request = function() state[visible_key] = false end,
+				}),
+			} }),
 		},
 	})
 end
@@ -81,6 +94,7 @@ local function source_row(state, index, source)
 		source.key = state.next_source_key
 	end
 	local source_key = source.key
+	source.name = ui.text_field_value(source.name or (source.selection and source.selection.name) or "")
 	source.mode = source.mode or "BINARY"
 	source.minimum = ui.text_field_value(source.minimum or "0")
 	source.maximum = ui.text_field_value(source.maximum or "100")
@@ -94,32 +108,25 @@ local function source_row(state, index, source)
 			child = ui.text({ text = mode == "BINARY" and strings.binary or strings.range }),
 		})
 	end
-	local children = {
-		ui.row({
-			alignment = ui.ALIGNMENT.CENTER,
-			spacing = theme.spacing.small,
-			children = {
-				commonui.color_spinner({
-					key = "source_color_" .. source_key,
-					state = state,
-					selected_color = source.color,
-					on_color_selected = function(color) source.color = color end,
-				}),
-				commonui.feature_selector({
-					key = "source_feature_" .. source_key,
-					state = state,
-					title = strings.select_feature,
-					placeholder = strings.choose_feature,
-					selected = source.selection,
-					picker_scope = "feature_inputs",
-					on_selected = function(selection) source.selection = selection end,
-					modifier = ui.modifier(ui.weight(1)),
-				}),
-				ui.icon_button({
-					on_click = function() table.remove(state.sources, index) end,
-					child = ui.icon({ icon = icons.ICON.DELETE, content_description = strings.remove_feature }),
-				}),
-			},
+	local settings = {
+		commonui.feature_selector({
+			key = "source_feature_" .. source_key,
+			state = state,
+			title = strings.select_feature,
+			placeholder = strings.choose_feature,
+			selected = source.selection,
+			picker_scope = "feature_inputs",
+			on_selected = function(selection)
+				if source.name.text == (source.selection and source.selection.name or "") then
+					local replacement = ui.text_field_value(selection.name or "")
+					source.name = source.name:mutate(function(value)
+						value.text = replacement.text
+						value.selection = replacement.selection
+					end)
+				end
+				source.selection = selection
+			end,
+			modifier = ui.modifier(ui.fill_width()),
 		}),
 		ui.row({
 			alignment = ui.ALIGNMENT.CENTER,
@@ -143,7 +150,7 @@ local function source_row(state, index, source)
 		}),
 	}
 	if source.mode == "RANGE" then
-		children[#children + 1] = ui.row({
+		settings[#settings + 1] = ui.row({
 			spacing = theme.spacing.medium,
 			children = {
 				range_field(source, "minimum", strings.minimum),
@@ -151,6 +158,41 @@ local function source_row(state, index, source)
 			},
 		})
 	end
+	-- Match the native line-graph card: name/delete above colour and feature settings.
+	local children = {
+		ui.row({
+			alignment = ui.ALIGNMENT.CENTER,
+			children = {
+				ui.text_field({
+					key = "source_name_" .. source_key,
+					label = "",
+					value = source.name,
+					on_value_change = function(value) source.name = value end,
+					modifier = ui.modifier(ui.weight(1)),
+				}),
+				ui.icon_button({
+					on_click = function() table.remove(state.sources, index) end,
+					child = ui.icon({ icon = icons.ICON.DELETE, content_description = strings.remove_feature }),
+				}),
+			},
+		}),
+		ui.row({
+			alignment = ui.ALIGNMENT.CENTER,
+			children = {
+				commonui.color_spinner({
+					key = "source_color_" .. source_key,
+					state = state,
+					selected_color = source.color,
+					on_color_selected = function(color) source.color = color end,
+				}),
+				ui.column({
+					modifier = ui.modifier(ui.weight(1)),
+					spacing = theme.spacing.medium,
+					children = settings,
+				}),
+			},
+		}),
+	}
 	return ui.surface({
 		key = "source_" .. source_key,
 		modifier = ui.modifier(ui.fill_width()),
@@ -265,17 +307,17 @@ return function(params)
 			spacing = theme.spacing.large,
 			modifier = ui.modifier(ui.fill_width()),
 			children = {
+				dropdown_setting(state, "sample_size", strings.sample_size, sample_sizes),
 				ending_at_control(state),
+				dropdown_setting(state, "show_legend", strings.show_legend, {
+					{ id = true, label = strings.yes }, { id = false, label = strings.no },
+				}),
 				ui.column({
 					spacing = theme.spacing.small,
 					children = {
 						ui.text({ text = strings.data_sources, style = theme.text_style.title_small }),
 						ui.column({ spacing = theme.spacing.medium, children = source_controls }),
 					},
-				}),
-				setting(strings.show_legend, {
-					option(state, "show_legend", true, strings.yes),
-					option(state, "show_legend", false, strings.no),
 				}),
 			},
 		}),

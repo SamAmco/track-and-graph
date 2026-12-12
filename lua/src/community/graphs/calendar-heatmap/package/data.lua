@@ -1,4 +1,5 @@
 local core = require("tng.core")
+local sample_sizes = require("sample_sizes")
 
 local days_per_week = 7
 
@@ -77,15 +78,15 @@ local function calendar_days(today, weeks, year)
 	return { days = days, weekday_labels = weekday_labels, month_labels = month_labels, year_labels = year_labels }
 end
 
-local function read_source(source, configuration, color, ending_at)
+local function read_source(source, configuration, color, ending_at, starting_at, first_point)
 	local values = {}
 	local nonzero = {}
 	local earliest, latest
 	-- Consume incrementally and retain only daily aggregates, so a wider canvas
 	-- can reveal older dates without imposing a fixed maximum number of weeks.
-	while true do
-		local data_point = source.dp()
-		if data_point == nil then break end
+	local data_point = first_point
+	while data_point ~= nil do
+		if starting_at ~= nil and data_point.timestamp < starting_at then break end
 		if ending_at == nil or data_point.timestamp <= ending_at then
 			local date = core.date(data_point)
 			local key = date_key(date)
@@ -95,6 +96,7 @@ local function read_source(source, configuration, color, ending_at)
 			if earliest == nil or key < date_key(earliest) then earliest = date end
 			if latest == nil or data_point.timestamp > latest.timestamp then latest = data_point end
 		end
+		data_point = source.dp()
 	end
 
 	local mode = configuration and configuration.mode or "BINARY"
@@ -109,7 +111,9 @@ local function read_source(source, configuration, color, ending_at)
 	end
 
 	return {
-		name = source.name,
+		name = configuration and configuration.name and configuration.name.text
+			or configuration and configuration.selection and configuration.selection.name
+			or source.name,
 		color = color,
 		values = values,
 	}, earliest, latest
@@ -136,15 +140,35 @@ return function(params)
 	elseif state and state.sample_ending_at == "NOW" then
 		ending_at = core.time().timestamp
 	end
+	local ordered = ordered_sources(sources)
+	local first_points, latest_timestamp = {}, nil
+	-- Inputs are newest-first. Peek once per source to share the same endpoint and
+	-- cutoff across sources without buffering history or executing an iterator twice.
+	for index, source in ipairs(ordered) do
+		local first = source.dp()
+		first_points[index] = first
+		if first and (latest_timestamp == nil or first.timestamp > latest_timestamp) then
+			latest_timestamp = first.timestamp
+		end
+	end
+	ending_at = ending_at or latest_timestamp
+	local starting_at
+	for _, size in ipairs(sample_sizes) do
+		if state and state.sample_size == size.id then
+			starting_at = core.get_cutoff(size, ending_at)
+			break
+		end
+	end
 	local source_data = {}
 	local earliest, latest
 
-	for index, source in ipairs(ordered_sources(sources)) do
+	for index, source in ipairs(ordered) do
 		local configured_source = state and state.sources and state.sources[index]
 		local color = configured_source and configured_source.color
 			or ((index - 1) * data_vis_color_generator) % data_vis_color_count
 		local first, last
-		source_data[index], first, last = read_source(source, configured_source, color, ending_at)
+		source_data[index], first, last = read_source(source, configured_source, color, ending_at,
+			starting_at, first_points[index])
 		if first and (earliest == nil or date_key(first) < date_key(earliest)) then earliest = first end
 		if last and (latest == nil or last.timestamp > latest.timestamp) then latest = last end
 	end

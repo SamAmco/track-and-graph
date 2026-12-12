@@ -1,4 +1,12 @@
 return {
+	sample_size = { en = "Sample size:" },
+	all_data = { en = "All Data" },
+	a_day = { en = "A Day" },
+	a_week = { en = "A Week" },
+	a_month = { en = "A Month" },
+	three_months = { en = "Three Months" },
+	six_months = { en = "Six Months" },
+	a_year = { en = "A Year" },
 	ending_at = { en = "Sample ending at:" },
 	ending_at_latest = { en = "Last Data Point" },
 	ending_at_now = { en = "Now" },

@@ -67,6 +67,78 @@ M.configuration_callbacks_and_json_round_trip = function(h)
     assert(reopened:find("source_2") ~= nil, "Source keys remain stable")
 end
 
+M.source_cards_match_the_native_line_graph_layout = function(h)
+    local screen = h:configure({ context = portrait,
+        feature_map = { source_1 = { id = 42, name = "Steps", path = "/Health/Steps" } } })
+    local card = screen:find("source_1")
+    local rows = card.child.children
+    assert(#rows == 2 and rows[1].type == "ROW" and rows[2].type == "ROW")
+    assert(rows[1].children[1].key == "source_name_1" and rows[1].children[1].label == "",
+        "Unlabelled name field is first, as in the native card")
+    assert(rows[1].children[2].type == "ICON_BUTTON", "Delete sits beside the name")
+    assert(rows[2].children[1].key == "source_color_1", "Colour control sits beside the settings")
+    local settings = rows[2].children[2]
+    assert(settings.type == "COLUMN" and settings.children[1].key == "source_feature_1",
+        "Feature selector starts the settings column")
+    assert(card.child.spacing == "SPACING_MEDIUM", "Separate the name and feature settings by 10dp")
+    assert(settings.spacing == "SPACING_MEDIUM", "Keep 10dp between the feature and intensity controls")
+end
+
+M.source_names_follow_features_unless_edited = function(h)
+    local screen = h:configure({ context = portrait,
+        feature_map = { source_1 = { id = 42, name = "Steps", path = "/Health/Steps" } } })
+    assert(screen:find("source_name_1").value.text == "Steps")
+    screen:invoke("source_feature_1_dialog", "on_feature_selected",
+        { id = 99, name = "Sleep 😴", path = "/Health/Sleep 😴" })
+    local name = screen:find("source_name_1").value
+    assert(name.text == "Sleep 😴" and name.revision == 1 and name.base_revision == 0,
+        "Default name changes through the native text replacement contract")
+    assert(name.selection.start == 8 and name.selection["end"] == 8, "Cursor uses UTF-16 offsets")
+    assert(screen.result.feature_inputs[1].name == "source_1", "Display names do not change input keys")
+
+    screen:invoke("source_name_1", "on_value_change", ui.text_field_value("Rest"))
+    screen:invoke("source_feature_1_dialog", "on_feature_selected",
+        { id = 123, name = "Mood", path = "/Mood" })
+    assert(screen:find("source_name_1").value.text == "Rest", "Preserve custom labels")
+    local saved = screen:save()
+    local reopened = h:configure({ context = portrait, state = saved })
+    assert(reopened:find("source_name_1").value.text == "Rest", "Persist custom labels")
+    assert(type(reopened.state.sources[1].name.mutate) == "function", "Restore editing methods")
+
+    reopened:invoke("source_name_1", "on_value_change", ui.text_field_value(""))
+    reopened:invoke("source_feature_1_dialog", "on_feature_selected",
+        { id = 42, name = "Steps", path = "/Health/Steps" })
+    assert(reopened:find("source_name_1").value.text == "", "An intentionally blank label is custom")
+    reopened:invoke("source_name_1", "on_value_change", ui.text_field_value("Steps"))
+    reopened:invoke("source_feature_1_dialog", "on_feature_selected",
+        { id = 123, name = "Mood", path = "/Mood" })
+    assert(reopened:find("source_name_1").value.text == "Mood", "Matching the feature name resumes defaults")
+end
+
+M.new_sources_default_to_the_selected_feature_name = function(h)
+    local screen = h:configure({ context = portrait })
+    screen:invoke("add_source_button", "on_click")
+    screen:invoke("add_source_dialog", "on_feature_selected",
+        { id = 42, name = "Steps", path = "/Health/Steps" })
+    assert(screen:find("source_name_1").value.text == "Steps")
+end
+
+M.legend_uses_saved_source_names = function(h)
+    for _, name in ipairs({ "Walking", "" }) do
+        local prepared = h:prepare({ sources = { source_1 = { point(2026, 11, 14, 1) } },
+            state = { sources = { { name = ui.text_field_value(name) } } } })
+        assert(prepared.data.sources[1].name == name, "Preparation keeps the configured display name")
+        for _, mode in ipairs({ "LIST", "FULL_SCREEN" }) do
+            local graph = prepared:render({ context = portrait, view_mode = mode })
+            assert(matching(graph.ui, function(node) return node.type == "TEXT" and node.text == name end),
+                "Both legend layouts use the configured display name")
+        end
+    end
+    local prepared = h:prepare({ sources = { source_1 = { point(2026, 11, 14, 1) } },
+        state = { sources = { { selection = { name = "Steps" } } } } })
+    assert(prepared.data.sources[1].name == "Steps", "Unnamed saved sources use the selected feature name")
+end
+
 M.sampling_controls_support_cancellation_and_selected_dates = function(h)
     local screen = h:configure({ context = portrait })
     screen:invoke("ending_at_NOW", "on_click")
@@ -82,6 +154,57 @@ M.sampling_controls_support_cancellation_and_selected_dates = function(h)
     screen:render()
     assert(screen.state.sample_ending_at == "CUSTOM" and not screen.state.ending_at_date_visible)
     assert(screen:find("ending_at_button").child.children[1].text == "3 Jan 2024")
+end
+
+M.sample_size_and_legend_dropdowns_follow_native_order = function(h)
+    local screen = h:configure({ context = portrait })
+    assert(screen.ui.children[1].key == "sample_size")
+    assert(screen.ui.children[2].key == "sample_ending_at")
+    assert(screen.ui.children[3].key == "show_legend", "Legend follows ending-at, above sources")
+    local choices = screen:find("sample_size").children[2].children[2].children
+    local expected = { "ALL_DATA", "A_DAY", "A_WEEK", "A_MONTH", "THREE_MONTHS", "SIX_MONTHS", "A_YEAR" }
+    assert(#choices == #expected, "No custom option until a suitable dialog is exposed")
+    for index, id in ipairs(expected) do
+        assert(choices[index].key == "sample_size_" .. id)
+        screen:invoke("sample_size_" .. id, "on_click")
+        assert(screen.state.sample_size == id)
+    end
+    screen:invoke("show_legend_false", "on_click")
+    assert(screen:find("show_legend_button").child.children[1].text.en == "No")
+    local reopened = h:configure({ context = portrait, state = screen:save() })
+    assert(reopened.state.sample_size == "A_YEAR" and reopened.state.show_legend == false)
+end
+
+M.sample_sizes_filter_before_aggregation_using_a_shared_calendar_cutoff = function(h)
+    local endpoints = {
+        { "A_DAY", 2024, 5, 30 }, { "A_WEEK", 2024, 5, 24 },
+        { "A_MONTH", 2024, 4, 30 }, { "THREE_MONTHS", 2024, 2, 29 },
+        { "SIX_MONTHS", 2023, 11, 30 }, { "A_YEAR", 2023, 5, 31 },
+    }
+    for _, option in ipairs(endpoints) do
+        local boundary = point(option[2], option[3], option[4], 1)
+        local before = { timestamp = boundary.timestamp - 1, value = 9 }
+        local prepared = h:prepare({ sources = {
+            source_1 = { point(2024, 5, 31, 1), point(2020, 1, 1, 1) },
+            source_2 = { boundary, before },
+        }, state = { sample_size = option[1], sources = {
+            {}, { mode = "RANGE", minimum = ui.text_field_value("0"), maximum = ui.text_field_value("10") },
+        } } })
+        local key = string.format("%04d-%02d-%02d", option[2], option[3], option[4])
+        assert(prepared.data.sources[2].values[key] == 0.1,
+            option[1] .. " shares the latest endpoint and excludes pre-cutoff points before daily summing")
+        assert(prepared.data.sources[1].values["2020-01-01"] == nil)
+        assert(prepared.data.years[#prepared.data.years].year == option[2])
+    end
+    local custom = h:prepare({ sources = { source_1 = {
+        point(2024, 6, 1, 1), point(2024, 5, 31, 1), point(2024, 4, 29, 1), point(2020, 1, 1, 1),
+    } }, state = { sample_size = "A_MONTH", sample_ending_at = "CUSTOM",
+        sample_end_date = { year = 2024, month = 5, day = 31 } } })
+    assert(custom.data.sources[1].values["2024-06-01"] == nil)
+    assert(custom.data.sources[1].values["2024-04-29"] == nil)
+    assert(custom.data.sources[1].values["2024-05-31"] == 1)
+    local empty = h:prepare({ sources = {}, state = { sample_size = "A_YEAR" } })
+    assert(empty.data.total_weeks == 1 and #empty.data.years == 1)
 end
 
 M.preparation_uses_binary_nonzero_and_signed_range_sums = function(h)

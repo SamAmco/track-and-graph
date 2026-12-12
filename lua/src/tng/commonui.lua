@@ -258,7 +258,10 @@ M.color_spinner = function(params)
 		key = params.key,
 		modifier = params.modifier,
 		children = {
-			color_circle(colors[selected + 1], selected_modifiers),
+			ui.box({
+				modifier = append_modifiers(selected_modifiers, ui.modifier(ui.padding(theme.spacing.medium))),
+				children = { color_circle(colors[selected + 1]) },
+			}),
 			ui.dropdown_menu({
 				key = params.key .. "_dropdown",
 				expanded = dropdowns[params.key] == true,

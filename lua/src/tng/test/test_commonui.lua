@@ -103,13 +103,15 @@ test("color spinner matches the native palette control and retains expanded stat
 	})
 
 	assert(spinner.type == ui.COMPONENT_TYPE.BOX)
-	local selected_circle = spinner.children[1]
+	local selected_control = spinner.children[1]
+	assert(modifier_of_type(selected_control.modifier, ui.MODIFIER_TYPE.PADDING).all == theme.spacing.medium)
+	local selected_circle = selected_control.children[1]
 	assert(selected_circle.type == ui.COMPONENT_TYPE.SURFACE)
 	assert(selected_circle.color == 7)
 	assert(selected_circle.shape == theme.shape.circle)
 	assert(modifier_of_type(selected_circle.modifier, ui.MODIFIER_TYPE.WIDTH).value.value == 54)
 	assert(modifier_of_type(selected_circle.modifier, ui.MODIFIER_TYPE.HEIGHT).value.value == 54)
-	modifier_of_type(selected_circle.modifier, ui.MODIFIER_TYPE.ON_CLICK).callback()
+	modifier_of_type(selected_control.modifier, ui.MODIFIER_TYPE.ON_CLICK).callback()
 	assert(state.__commonui.dropdowns.source_color == true)
 
 	local opened = commonui.color_spinner({
