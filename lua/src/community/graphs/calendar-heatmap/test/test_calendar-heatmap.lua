@@ -177,6 +177,11 @@ M.sample_size_and_legend_dropdowns_follow_native_order = function(h)
     assert(divider.modifier[3].value.value == 1, "Native divider thickness")
     assert(divider.modifier[4].color == "THEME_OUTLINE_VARIANT", "Native divider colour")
     assert(screen.ui.children[5].children[1].key == "add_source_control", "No data-sources heading")
+    local bottom_spacing = screen.ui.children[6]
+    assert(bottom_spacing.key == "configuration_bottom_spacing"
+        and bottom_spacing.modifier[1].type == "HEIGHT"
+        and bottom_spacing.modifier[1].value == "SPACING_MEDIUM",
+        "Match the native trailing DialogInputSpacing after the add button")
     local choices = screen:find("sample_size_dropdown").children
     local expected = { "ALL_DATA", "A_DAY", "A_WEEK", "A_MONTH", "THREE_MONTHS", "SIX_MONTHS", "A_YEAR" }
     assert(#choices == #expected + 1 and choices[#choices].key == "sample_size_CUSTOM",

@@ -277,6 +277,9 @@ return function(params)
 						ui.height(ui.dp(1)), ui.background(theme.color.outline_variant)),
 				}),
 				ui.column({ spacing = theme.spacing.medium, children = source_controls }),
+				-- Match LineGraphConfigView's trailing DialogInputSpacing.
+				ui.spacer({ key = "configuration_bottom_spacing",
+					modifier = ui.modifier(ui.height(theme.spacing.medium)) }),
 				sample_size_dialog.render(state),
 			},
 		}),
