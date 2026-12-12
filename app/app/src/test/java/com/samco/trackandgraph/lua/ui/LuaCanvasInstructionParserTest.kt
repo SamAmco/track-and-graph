@@ -21,6 +21,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.material3.Typography
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
@@ -37,13 +38,18 @@ import androidx.compose.ui.graphics.drawscope.DrawTransform
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
 import com.samco.trackandgraph.data.lua.dto.LuaValueAccessor
 import com.samco.trackandgraph.data.lua.dto.LuaValueSnapshot
 import com.samco.trackandgraph.ui.dataVisColorList
+import com.samco.trackandgraph.ui.theming.TngTypography
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.mockito.Answers.CALLS_REAL_METHODS
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
@@ -54,6 +60,30 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 class LuaCanvasInstructionParserTest {
+    @Test
+    fun `canvas text inherits theme typography with explicit overrides`() {
+        val scope: DrawScope = mock(defaultAnswer = CALLS_REAL_METHODS)
+        whenever(scope.density).thenReturn(2f)
+        whenever(scope.fontScale).thenReturn(1f)
+        val typography = TngTypography(Typography(bodySmall = TextStyle(
+            fontSize = 13.sp, fontWeight = FontWeight.Medium, lineHeight = 19.sp,
+        )))
+        with(LuaCanvasInstructionParser) {
+            val inherited = scope.textStyle(accessor(mapOf("text_style" to "TEXT_STYLE_BODY_SMALL")), typography)
+            assertEquals(13.sp, inherited.fontSize)
+            assertEquals(FontWeight.Medium, inherited.fontWeight)
+            assertEquals(19.sp, inherited.lineHeight)
+            val overridden = scope.textStyle(accessor(mapOf(
+                "text_style" to "TEXT_STYLE_BODY_SMALL", "font_size" to 40.0, "font_weight" to "bold",
+            )), typography)
+            assertEquals(20.sp, overridden.fontSize)
+            assertEquals(FontWeight.Bold, overridden.fontWeight)
+            assertEquals(19.sp, overridden.lineHeight)
+            assertEquals(TextStyle.Default.fontSize,
+                scope.textStyle(accessor(emptyMap<String, Any>()), null).fontSize)
+        }
+    }
+
     @Test
     fun `uses requested text width as alignment bounds without forcing height`() {
         val constraints = textConstraints(Size(40f, 20f))

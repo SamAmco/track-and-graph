@@ -362,6 +362,8 @@ M.list_header_only_reserves_a_year_line_when_needed = function(h)
         local year_seen = false
         for _, instruction in ipairs(recording.instructions) do
             if instruction.type == "TEXT" then
+                assert(instruction.text_style == "TEXT_STYLE_BODY_SMALL" and instruction.font_size == nil,
+                    "Calendar labels use theme typography, not a hard-coded font size")
                 if instruction.text == "2026" then
                     year_seen = true
                     assert(instruction.top_left.y == 0)

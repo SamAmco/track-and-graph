@@ -9,7 +9,7 @@ local function label(scope, text, x, y, width, height, align)
 	scope:drawText({
 		text = text, color = theme.color.secondary_text,
 		top_left = { x = x, y = y }, size = { width = width, height = height },
-		font_size = scope:sp(12), text_align = align or canvas.TEXT_ALIGN.START,
+		text_style = theme.text_style.body_small, text_align = align or canvas.TEXT_ALIGN.START,
 		vertical_align = canvas.TEXT_VERTICAL_ALIGN.CENTER, max_lines = 1, soft_wrap = false,
 	})
 end

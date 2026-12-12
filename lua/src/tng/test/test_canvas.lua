@@ -137,6 +137,7 @@ test("text options are recorded without losing layout metadata", function()
 			top_left = { x = 2, y = 3 },
 			size = { width = 80, height = 20 },
 			font_size = scope:sp(12),
+			text_style = "TEXT_STYLE_BODY_SMALL",
 			font_weight = canvas.FONT_WEIGHT.BOLD,
 			text_align = canvas.TEXT_ALIGN.CENTER,
 			overflow = canvas.TEXT_OVERFLOW.ELLIPSIS,
@@ -154,6 +155,7 @@ test("text options are recorded without losing layout metadata", function()
 	assert(instruction.top_left.x == 2 and instruction.top_left.y == 3)
 	assert(instruction.size.width == 80 and instruction.size.height == 20)
 	assert(instruction.font_size == 30)
+	assert(instruction.text_style == "TEXT_STYLE_BODY_SMALL")
 	assert(instruction.font_weight == canvas.FONT_WEIGHT.BOLD)
 	assert(instruction.text_align == canvas.TEXT_ALIGN.CENTER)
 	assert(instruction.overflow == canvas.TEXT_OVERFLOW.ELLIPSIS)

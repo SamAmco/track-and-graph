@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import com.samco.trackandgraph.data.lua.dto.LuaValueAccessor
+import com.samco.trackandgraph.ui.theming.TngTypography
 
 internal object LuaCanvasInstructionParser {
     fun draw(
@@ -63,19 +64,21 @@ internal object LuaCanvasInstructionParser {
         instructions: LuaValueAccessor,
         colors: Map<String, Color>,
         textMeasurer: TextMeasurer? = null,
+        typography: TngTypography? = null,
     ) {
-        drawScope.drawInstructions(instructions, colors, textMeasurer)
+        drawScope.drawInstructions(instructions, colors, textMeasurer, typography)
     }
 
     private fun DrawScope.drawInstructions(
         instructions: LuaValueAccessor,
         colors: Map<String, Color>,
         textMeasurer: TextMeasurer?,
+        typography: TngTypography?,
     ) {
         for (index in 1..(instructions.arraySize ?: 0)) {
             val instruction = instructions[index] ?: continue
             if (instruction["type"]?.asString() == "GROUP") {
-                drawGroup(instruction, colors, textMeasurer)
+                drawGroup(instruction, colors, textMeasurer, typography)
                 continue
             }
             val paint = paint(instruction, colors) ?: continue
@@ -90,7 +93,7 @@ internal object LuaCanvasInstructionParser {
                 "PATH" -> drawPathInstruction(instruction, paint, alpha, colors)
                 "POINTS" -> drawPointsInstruction(instruction, paint, alpha, colors)
                 "TEXT" -> if (textMeasurer != null) {
-                    drawTextInstruction(instruction, paint, alpha, textMeasurer)
+                    drawTextInstruction(instruction, paint, alpha, textMeasurer, typography)
                 }
             }
         }
@@ -268,10 +271,11 @@ internal object LuaCanvasInstructionParser {
         instruction: LuaValueAccessor,
         colors: Map<String, Color>,
         textMeasurer: TextMeasurer?,
+        typography: TngTypography?,
     ) {
         val operation = instruction["operation"] ?: return
         val children = instruction["instructions"] ?: return
-        val drawChildren: DrawScope.() -> Unit = { drawInstructions(children, colors, textMeasurer) }
+        val drawChildren: DrawScope.() -> Unit = { drawInstructions(children, colors, textMeasurer, typography) }
         when (operation["type"]?.asString()) {
             "TRANSLATE" -> translate(
                 left = operation.float("left"),
@@ -368,25 +372,11 @@ internal object LuaCanvasInstructionParser {
         paint: PaintSource,
         alpha: Float,
         textMeasurer: TextMeasurer,
+        typography: TngTypography?,
     ) {
         val requestedSize = instruction["size"]?.let(::size)
         val constraints = textConstraints(requestedSize)
-        val baseStyle = TextStyle(
-            fontSize = instruction["font_size"]?.asDouble()?.toFloat()
-                ?.takeIf { it.isFinite() && it >= 0f }
-                ?.toSp()
-                ?: TextStyle.Default.fontSize,
-            fontWeight = when (instruction["font_weight"]?.asString()) {
-                "medium" -> FontWeight.Medium
-                "bold" -> FontWeight.Bold
-                else -> FontWeight.Normal
-            },
-            textAlign = when (instruction["text_align"]?.asString()) {
-                "center" -> TextAlign.Center
-                "end" -> TextAlign.End
-                else -> TextAlign.Start
-            },
-        )
+        val baseStyle = textStyle(instruction, typography)
         val style = when (paint) {
             is PaintSource.ColorValue -> baseStyle.copy(color = paint.value)
             is PaintSource.BrushValue -> baseStyle.copy(brush = paint.value, alpha = alpha)
@@ -416,6 +406,27 @@ internal object LuaCanvasInstructionParser {
             },
             alpha = if (paint is PaintSource.BrushValue) Float.NaN else alpha,
             blendMode = blendMode(instruction["blend_mode"]?.asString()),
+        )
+    }
+
+    internal fun DrawScope.textStyle(instruction: LuaValueAccessor, typography: TngTypography?): TextStyle {
+        val tokenStyle = typography?.let {
+            luaTextStyle(instruction["text_style"]?.asString(), it, TextStyle.Default)
+        } ?: TextStyle.Default
+        return tokenStyle.copy(
+            fontSize = instruction["font_size"]?.asDouble()?.toFloat()
+                ?.takeIf { it.isFinite() && it >= 0f }?.toSp() ?: tokenStyle.fontSize,
+            fontWeight = when (instruction["font_weight"]?.asString()) {
+                "medium" -> FontWeight.Medium
+                "bold" -> FontWeight.Bold
+                "normal" -> FontWeight.Normal
+                else -> tokenStyle.fontWeight
+            },
+            textAlign = when (instruction["text_align"]?.asString()) {
+                "center" -> TextAlign.Center
+                "end" -> TextAlign.End
+                else -> TextAlign.Start
+            },
         )
     }
 

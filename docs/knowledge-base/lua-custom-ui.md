@@ -168,6 +168,12 @@ Standard linear, horizontal, vertical, radial, and sweep gradients are represent
 
 Canvas text uses Compose's native horizontal `TextAlign`. When an instruction supplies `size`, the bridge fixes the measured paragraph width to `size.width`; merely applying a maximum width leaves short labels at their intrinsic width and makes center/end alignment appear left-aligned. Height is intentionally different: `size.height` remains only the maximum measurement height so the result retains its natural text height.
 
+`scope:drawText` accepts `text_style = theme.text_style.body_small` (or any other
+text-style token). The host resolves the current typography at draw time, including
+inside transform/clip groups. Explicit `font_size` (physical pixels) and
+`font_weight` override the token; omitted properties retain the style's values.
+Prefer this over copying a token's current numeric font size into a graph package.
+
 Track & Graph's additional `vertical_align` then positions that naturally measured text at the top, center, or bottom of the requested height. It has no effect when `size` is absent because there is no vertical region to align within. Do not force the minimum text height to `size.height`: doing so makes the measured height equal the container height, leaves no remainder to offset, and breaks this vertical-alignment abstraction.
 
 The bridge intentionally does not yet expose image drawing, graphics layers, arbitrary shader brushes, or raw `drawIntoCanvas`. Images first need a package-asset contract, while stateful or live Compose objects cannot cross the retained-data boundary.

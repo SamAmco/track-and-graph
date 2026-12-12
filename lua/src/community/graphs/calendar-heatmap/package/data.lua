@@ -1,10 +1,8 @@
 local core = require("tng.core")
 local sample_sizes = require("sample_sizes")
+local default_color = require("default_color")
 
 local days_per_week = 7
-
-local data_vis_color_count = 12
-local data_vis_color_generator = 7
 
 local function date_key(date)
 	return string.format("%04d-%02d-%02d", date.year, date.month, date.day)
@@ -160,7 +158,7 @@ return function(params)
 	for index, source in ipairs(ordered) do
 		local configured_source = state and state.sources and state.sources[index]
 		local color = configured_source and configured_source.color
-			or ((index - 1) * data_vis_color_generator) % data_vis_color_count
+			or default_color(index)
 		local first, last
 		source_data[index], first, last = read_source(source, configured_source, color, ending_at,
 			starting_at, first_points[index])

@@ -670,6 +670,7 @@ CanvasDrawScope.drawPoints = function(self, params)
 end
 
 --- Records Compose's DrawScope.drawText extension.
+--- `text_style` accepts a `tng.theme.text_style` token; explicit font size/weight override it.
 --- `font_size` is a physical-pixel value like other canvas dimensions; use `scope:sp(...)`
 --- to obtain a scaled font size.
 CanvasDrawScope.drawText = function(self, params)
@@ -679,7 +680,8 @@ CanvasDrawScope.drawText = function(self, params)
 		top_left = default_top_left(params),
 		size = params.size and copy_size(params.size) or nil,
 		font_size = params.font_size,
-		font_weight = params.font_weight or M.FONT_WEIGHT.NORMAL,
+		text_style = params.text_style,
+		font_weight = params.font_weight,
 		text_align = params.text_align or M.TEXT_ALIGN.START,
 		vertical_align = params.vertical_align or M.TEXT_VERTICAL_ALIGN.TOP,
 		overflow = params.overflow or M.TEXT_OVERFLOW.CLIP,

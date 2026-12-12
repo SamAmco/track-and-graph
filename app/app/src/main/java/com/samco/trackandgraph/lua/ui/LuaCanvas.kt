@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import com.samco.trackandgraph.data.lua.dto.LuaValueHandle
 import com.samco.trackandgraph.data.lua.dto.LuaValueSnapshot
 import com.samco.trackandgraph.ui.theming.tngColors
+import com.samco.trackandgraph.ui.theming.tngTypography
 
 private val canvasSpBreakpoints = listOf(8f, 10f, 12f, 14f, 18f, 20f, 24f, 30f, 100f)
 
@@ -70,9 +71,10 @@ internal fun LuaCanvas(
         }
     }
     val colors = luaThemeColors(MaterialTheme.tngColors)
+    val typography = MaterialTheme.tngTypography
     Canvas(modifier.onSizeChanged { size = it }) {
         result?.get("instructions")?.let {
-            LuaCanvasInstructionParser.draw(this, it, colors, textMeasurer)
+            LuaCanvasInstructionParser.draw(this, it, colors, textMeasurer, typography)
         }
     }
 }

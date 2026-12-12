@@ -6,6 +6,7 @@ local theme = require("tng.theme")
 local ui = require("tng.ui")
 local sample_sizes = require("sample_sizes")
 local sample_size_dialog = require("sample_size_dialog")
+local default_color = require("default_color")
 
 local function initial_state(state)
 	state = state or {}
@@ -37,14 +38,14 @@ local function initial_sources(feature_map)
 	local sources = {}
 	if feature_map == nil then return sources end
 	if feature_map.source ~= nil then
-		sources[1] = { selection = feature_map.source, color = 0 }
+		sources[1] = { selection = feature_map.source, color = default_color(1) }
 		return sources
 	end
 	local index = 1
 	while feature_map["source_" .. index] ~= nil do
 		sources[index] = {
 			selection = feature_map["source_" .. index],
-			color = ((index - 1) * 7) % 12,
+			color = default_color(index),
 		}
 		index = index + 1
 	end
@@ -191,7 +192,7 @@ local function add_source_control(state)
 				selectable_types = { ui.SELECTABLE_ITEM_TYPE.FEATURE },
 				on_feature_selected = function(selection)
 					local index = #state.sources + 1
-					state.sources[index] = { selection = selection, color = ((index - 1) * 7) % 12 }
+					state.sources[index] = { selection = selection, color = default_color(index) }
 					close()
 				end,
 				on_dismiss_request = close,
