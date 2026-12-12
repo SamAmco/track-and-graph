@@ -173,6 +173,9 @@ M.TextParams = {}
 --- @field on_value_change fun(value: TextFieldValue): Store the supplied value, including acknowledgements of Lua replacements.
 --- @field label? string|table<string,string>
 --- @field keyboard_type? string: TEXT, NUMBER, or DECIMAL. This is a keyboard hint, not validation.
+--- @field style? string: Text style token from tng.theme.text_style.
+--- @field text_align? TEXT_ALIGN
+--- @field auto_focus? boolean: Request focus once when this field enters composition; defaults to false.
 --- @field is_error? boolean
 --- @field enabled? boolean
 M.TextFieldParams = {}
@@ -623,6 +626,9 @@ M.text_field = function(params)
 	end
 	result.label = params.label
 	result.keyboard_type = params.keyboard_type or "TEXT"
+	result.style = params.style
+	result.text_align = params.text_align
+	result.auto_focus = params.auto_focus == true
 	result.is_error = params.is_error == true
 	result.enabled = params.enabled ~= false
 	return result

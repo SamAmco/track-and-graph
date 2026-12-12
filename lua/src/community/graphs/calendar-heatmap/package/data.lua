@@ -152,13 +152,8 @@ return function(params)
 		end
 	end
 	ending_at = ending_at or latest_timestamp
-	local starting_at
-	for _, size in ipairs(sample_sizes) do
-		if state and state.sample_size == size.id then
-			starting_at = core.get_cutoff(size, ending_at)
-			break
-		end
-	end
+	local selected_size = sample_sizes.selected(state or {})
+	local starting_at = selected_size and core.get_cutoff(selected_size, ending_at)
 	local source_data = {}
 	local earliest, latest
 

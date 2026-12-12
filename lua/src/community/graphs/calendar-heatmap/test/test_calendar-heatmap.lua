@@ -85,7 +85,8 @@ M.source_cards_match_the_native_line_graph_layout = function(h)
     local intensity = settings.children[2]
     assert(intensity.modifier[1].type == "FILL_WIDTH", "Intensity uses the whole settings width")
     assert(intensity.children[1].style == "TEXT_STYLE_TITLE_SMALL", "Consistent settings label weight")
-    assert(intensity.children[1].modifier[1].type == "WEIGHT", "Label pushes the dropdown to the end")
+    assert(#intensity.children[1].modifier == 0, "Native label keeps its natural width")
+    assert(intensity.children[2].modifier[1].type == "WEIGHT", "Dropdown fills remaining row width")
 end
 
 M.source_names_follow_features_unless_edited = function(h)
@@ -170,6 +171,8 @@ M.sample_size_and_legend_dropdowns_follow_native_order = function(h)
         local row = screen.ui.children[index]
         assert(row.children[1].style == "TEXT_STYLE_TITLE_SMALL", "Match native LabeledRow typography")
         assert(row.modifier[2].start == "SPACING_MEDIUM", "Match native 10dp label inset")
+        assert(#row.children[1].modifier == 0 and row.children[2].modifier[1].type == "WEIGHT",
+            "Native LabeledRow reserves label width before measuring the dropdown")
     end
     local divider = screen:find("settings_divider")
     assert(divider == screen.ui.children[4], "Separate settings and sources with a divider, not a heading")
@@ -179,7 +182,8 @@ M.sample_size_and_legend_dropdowns_follow_native_order = function(h)
     assert(screen.ui.children[5].children[1].key == "add_source_control", "No data-sources heading")
     local choices = screen:find("sample_size").children[2].children[2].children
     local expected = { "ALL_DATA", "A_DAY", "A_WEEK", "A_MONTH", "THREE_MONTHS", "SIX_MONTHS", "A_YEAR" }
-    assert(#choices == #expected, "No custom option until a suitable dialog is exposed")
+    assert(#choices == #expected + 1 and choices[#choices].key == "sample_size_CUSTOM",
+        "Custom follows the native presets")
     for index, id in ipairs(expected) do
         assert(choices[index].key == "sample_size_" .. id)
         screen:invoke("sample_size_" .. id, "on_click")
@@ -189,6 +193,68 @@ M.sample_size_and_legend_dropdowns_follow_native_order = function(h)
     assert(screen:find("show_legend_button").children[1].text.en == "No")
     local reopened = h:configure({ context = portrait, state = screen:save() })
     assert(reopened.state.sample_size == "A_YEAR" and reopened.state.show_legend == false)
+end
+
+M.custom_sample_size_edits_a_draft_confirms_and_restores = function(h)
+    local screen = h:configure({ context = portrait })
+    screen:invoke("sample_size_THREE_MONTHS", "on_click")
+    screen:invoke("sample_size_CUSTOM", "on_click")
+    assert(screen.state.sample_size == "THREE_MONTHS", "Opening does not apply Custom")
+    assert(screen:find("sample_quantity").value.text == "3")
+    assert(screen:find("sample_quantity").style == "TEXT_STYLE_TITLE_MEDIUM")
+    assert(screen:find("sample_quantity").text_align == "CENTER" and screen:find("sample_quantity").auto_focus)
+    local anchor = screen:find("sample_unit_button")
+    assert(anchor.children[1].text_align == "START" and anchor.children[1].modifier[1].type == "WEIGHT",
+        "Native unit text occupies remaining width and the arrow sits at the trailing edge")
+    local dialog = screen:find("custom_sample_size_dialog")
+    local units = dialog.content.children[2].children[2].children
+    local ids = { "SECONDS", "MINUTES", "HOURS", "DAYS", "WEEKS", "MONTHS", "YEARS" }
+    for index, id in ipairs(ids) do assert(units[index].key == "sample_unit_" .. id) end
+    for _, text in ipairs({ "", "-1", "1.5", "no", "9999999999999999999999" }) do
+        screen:invoke("sample_quantity", "on_value_change", ui.text_field_value(text))
+        assert(not screen:find("custom_sample_size_dialog").continue_enabled)
+    end
+    screen:invoke("sample_quantity", "on_value_change", ui.text_field_value("14"))
+    screen:invoke("sample_unit_DAYS", "on_click")
+    assert(screen:find("custom_sample_size_dialog").continue_enabled)
+    screen:invoke("custom_sample_size_dialog", "on_confirm")
+    assert(screen.state.sample_size == "CUSTOM" and not screen.state.sample_size_dialog_visible)
+    assert(screen.state.custom_sample_size.quantity == 14 and screen.state.custom_sample_size.unit == "DAYS")
+    assert(screen:find("sample_size_button").children[1].text.en == "14 Day(s)")
+    screen = h:configure({ context = portrait, state = screen:save() })
+    screen:invoke("sample_size_CUSTOM", "on_click")
+    assert(screen:find("sample_quantity").value.text == "14")
+    screen:invoke("sample_quantity", "on_value_change", ui.text_field_value("2"))
+    screen:invoke("sample_unit_YEARS", "on_click")
+    screen:invoke("custom_sample_size_dialog", "on_dismiss_request")
+    assert(screen.state.custom_sample_size.quantity == 14 and screen.state.custom_sample_size.unit == "DAYS",
+        "Cancel, Back and outside dismissal discard edits")
+    screen:invoke("sample_size_CUSTOM", "on_click")
+    assert(screen:find("sample_quantity").value.text == "14", "Reopening discards the cancelled draft")
+    screen:invoke("custom_sample_size_dialog", "on_dismiss_request")
+    screen:invoke("sample_size_ALL_DATA", "on_click")
+    screen:invoke("sample_size_CUSTOM", "on_click")
+    assert(screen:find("sample_quantity").value.text == "1" and screen.state.sample_size_draft.unit == "WEEKS",
+        "All Data defaults to one week, as in the native dialog")
+end
+
+M.custom_sample_size_filters_duration_and_calendar_units = function(h)
+    local units = {
+        { "SECONDS", core.DURATION.SECOND }, { "MINUTES", core.DURATION.MINUTE },
+        { "HOURS", core.DURATION.HOUR }, { "DAYS", core.PERIOD.DAY },
+        { "WEEKS", core.PERIOD.WEEK }, { "MONTHS", core.PERIOD.MONTH }, { "YEARS", core.PERIOD.YEAR },
+    }
+    local ending = point(2024, 5, 31, 1).timestamp
+    for _, unit in ipairs(units) do
+        local cutoff = core.shift(ending, unit[2], -2).timestamp
+        local prepared = h:prepare({ sources = { source_1 = {
+            { timestamp = ending, value = 0 }, { timestamp = cutoff, value = 1 },
+            { timestamp = cutoff - 1, value = 9 },
+        } }, state = { sample_size = "CUSTOM", custom_sample_size = { quantity = 2, unit = unit[1] },
+            sources = { { mode = "RANGE", minimum = ui.text_field_value("0"), maximum = ui.text_field_value("10") } } } })
+        local key = core.format(cutoff, "yyyy-MM-dd")
+        assert(prepared.data.sources[1].values[key] == 0.1, unit[1] .. " respects the cutoff before daily aggregation")
+    end
 end
 
 M.sample_sizes_filter_before_aggregation_using_a_shared_calendar_cutoff = function(h)

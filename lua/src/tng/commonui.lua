@@ -20,6 +20,7 @@ M.SelectorButtonParams = {}
 --- @class DropdownAnchorParams
 --- @field key? string
 --- @field text string|table<string,string>: Selected label.
+--- @field text_align? TEXT_ALIGN: Defaults to END. Text fills the space before the arrow, as in the native spinner.
 --- @field expanded? boolean
 --- @field enabled? boolean
 --- @field on_click? fun()
@@ -123,7 +124,9 @@ M.dropdown_anchor = function(params)
 		modifier = modifiers,
 		alignment = ui.ALIGNMENT.CENTER,
 		children = {
-			ui.text({ text = params.text, style = theme.text_style.label_large, text_align = ui.TEXT_ALIGN.END }),
+			ui.text({ text = params.text, style = theme.text_style.label_large,
+				text_align = params.text_align or ui.TEXT_ALIGN.END,
+				modifier = ui.modifier(ui.weight(1)) }),
 			ui.icon({ icon = params.expanded and icons.ICON.ARROW_DROP_UP or icons.ICON.ARROW_DROP_DOWN }),
 		},
 	})

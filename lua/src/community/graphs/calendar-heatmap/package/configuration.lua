@@ -5,6 +5,7 @@ local icons = require("tng.icons")
 local theme = require("tng.theme")
 local ui = require("tng.ui")
 local sample_sizes = require("sample_sizes")
+local sample_size_dialog = require("sample_size_dialog")
 
 local function initial_state(state)
 	state = state or {}
@@ -16,7 +17,7 @@ local function initial_state(state)
 	return state
 end
 
-local function dropdown_setting(state, field, label, choices)
+local function dropdown_setting(state, field, label, choices, on_selected, selected_text)
 	local items, selected = {}, choices[1].label
 	local visible_key = field .. "_menu_visible"
 	for _, choice in ipairs(choices) do
@@ -26,7 +27,7 @@ local function dropdown_setting(state, field, label, choices)
 			key = field .. "_" .. tostring(value),
 			child = ui.text({ text = text }),
 			on_click = function()
-				state[field] = value
+				if on_selected then on_selected(value) else state[field] = value end
 				state[visible_key] = false
 			end,
 		})
@@ -36,11 +37,10 @@ local function dropdown_setting(state, field, label, choices)
 		modifier = ui.modifier(ui.fill_width(), ui.padding({ start = theme.spacing.medium })),
 		spacing = theme.spacing.large,
 		children = {
-			ui.text({ text = label, style = theme.text_style.title_small,
-				modifier = ui.modifier(ui.weight(1)) }),
-			ui.box({ children = {
+			ui.text({ text = label, style = theme.text_style.title_small }),
+			ui.box({ modifier = ui.modifier(ui.weight(1)), children = {
 				commonui.dropdown_anchor({
-					key = field .. "_button", text = selected,
+					key = field .. "_button", text = selected_text or selected,
 					expanded = state[visible_key] == true,
 					on_click = function() state[visible_key] = true end,
 				}),
@@ -135,9 +135,9 @@ local function source_row(state, index, source)
 			alignment = ui.ALIGNMENT.CENTER,
 			spacing = theme.spacing.medium,
 			children = {
-				ui.text({ text = strings.intensity, style = theme.text_style.title_small,
-					modifier = ui.modifier(ui.weight(1)) }),
+				ui.text({ text = strings.intensity, style = theme.text_style.title_small }),
 				ui.box({
+					modifier = ui.modifier(ui.weight(1)),
 					children = {
 						commonui.dropdown_anchor({
 							text = source.mode == "RANGE" and strings.range or strings.binary,
@@ -266,9 +266,8 @@ local function ending_at_control(state)
 		modifier = ui.modifier(ui.fill_width(), ui.padding({ start = theme.spacing.medium })),
 		spacing = theme.spacing.large,
 		children = {
-			ui.text({ text = strings.ending_at, style = theme.text_style.title_small,
-				modifier = ui.modifier(ui.weight(1)) }),
-			ui.box({ children = {
+			ui.text({ text = strings.ending_at, style = theme.text_style.title_small }),
+			ui.box({ modifier = ui.modifier(ui.weight(1)), children = {
 				commonui.dropdown_anchor({
 					key = "ending_at_button", text = selected,
 					expanded = state.ending_at_menu_visible == true,
@@ -308,12 +307,17 @@ return function(params)
 		if source.mode == "RANGE" and not valid_range(source) then configuration_error = strings.invalid_range end
 	end
 	table.insert(source_controls, add_source_control(state))
+	local sample_choices = {}
+	for _, choice in ipairs(sample_sizes.presets) do sample_choices[#sample_choices + 1] = choice end
+	sample_choices[#sample_choices + 1] = { id = "CUSTOM", label = strings.custom }
 	return {
 		ui = ui.column({
 			key = "calendar_heatmap_configuration",
 			modifier = ui.modifier(ui.fill_width()),
 			children = {
-				dropdown_setting(state, "sample_size", strings.sample_size, sample_sizes),
+				dropdown_setting(state, "sample_size", strings.sample_size, sample_choices, function(value)
+					if value == "CUSTOM" then sample_size_dialog.open(state) else state.sample_size = value end
+				end, state.sample_size == "CUSTOM" and sample_sizes.label(state.custom_sample_size) or nil),
 				ending_at_control(state),
 				dropdown_setting(state, "show_legend", strings.show_legend, {
 					{ id = true, label = strings.yes }, { id = false, label = strings.no },
@@ -326,6 +330,7 @@ return function(params)
 						ui.height(ui.dp(1)), ui.background(theme.color.outline_variant)),
 				}),
 				ui.column({ spacing = theme.spacing.medium, children = source_controls }),
+				sample_size_dialog.render(state),
 			},
 		}),
 		state = state,

@@ -51,6 +51,8 @@ test("dropdown anchors match native spinner triggers without selector button sty
 	assert(modifier_of_type(anchor.modifier, ui.MODIFIER_TYPE.PADDING).all == theme.spacing.medium)
 	assert(anchor.children[1].style == theme.text_style.label_large)
 	assert(anchor.children[1].text_align == ui.TEXT_ALIGN.END)
+	assert(modifier_of_type(anchor.children[1].modifier, ui.MODIFIER_TYPE.WEIGHT).value == 1,
+		"Native spinner text is weighted even without an explicit fill-width modifier")
 	assert(anchor.children[2].icon == "ICON_ARROW_DROP_DOWN")
 	modifier_of_type(anchor.modifier, ui.MODIFIER_TYPE.ON_CLICK).callback()
 	assert(clicked)
@@ -58,6 +60,11 @@ test("dropdown anchors match native spinner triggers without selector button sty
 	assert(commonui.dropdown_anchor(params).children[2].icon == "ICON_ARROW_DROP_UP")
 	params.enabled = false
 	assert(modifier_of_type(commonui.dropdown_anchor(params).modifier, ui.MODIFIER_TYPE.ON_CLICK) == nil)
+	params.modifier = ui.modifier(ui.fill_width())
+	params.text_align = ui.TEXT_ALIGN.START
+	local wide = commonui.dropdown_anchor(params)
+	assert(wide.children[1].text_align == ui.TEXT_ALIGN.START)
+	assert(modifier_of_type(wide.children[1].modifier, ui.MODIFIER_TYPE.WEIGHT).value == 1)
 end)
 
 test("text chip matches native selected and unselected styling", function()

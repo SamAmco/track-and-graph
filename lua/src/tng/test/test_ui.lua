@@ -43,8 +43,12 @@ test("text fields preserve incomplete numeric edits for Lua validation", functio
 		key = "minimum",
 		value = state.minimum,
 		label = { en = "Minimum" },
+		style = theme.text_style.title_medium,
+		text_align = ui.TEXT_ALIGN.CENTER,
+		auto_focus = true,
 		on_value_change = function(value) state.minimum = value end,
 	})
+	assert(field.style == theme.text_style.title_medium and field.text_align == ui.TEXT_ALIGN.CENTER and field.auto_focus)
 	field.on_value_change({ text = "-", selection = { start = 1, ["end"] = 1 }, revision = 1 })
 	assert(state.minimum.text == "-")
 	assert(state.minimum.revision == 1)
