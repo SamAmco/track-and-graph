@@ -83,10 +83,30 @@ import com.samco.trackandgraph.ui.ui.inputSpacingLarge
 import com.samco.trackandgraph.ui.ui.largeIconSize
 import com.samco.trackandgraph.ui.ui.resolve
 
-private sealed interface GraphTypeOption {
-    data class Native(val type: GraphStatType) : GraphTypeOption
-    data class Package(val graph: CatalogGraph) : GraphTypeOption
+internal sealed interface GraphTypeOption {
+    val sortPriority: Double
+    val sortId: String
+
+    data class Native(val type: GraphStatType) : GraphTypeOption {
+        override val sortPriority: Double get() = when (type) {
+            GraphStatType.LINE_GRAPH -> 1.0
+            GraphStatType.BAR_CHART -> 2.0
+            GraphStatType.PIE_CHART -> 3.0
+            GraphStatType.AVERAGE_TIME_BETWEEN -> 4.0
+            GraphStatType.TIME_HISTOGRAM -> 5.0
+            GraphStatType.LAST_VALUE -> 6.0
+            GraphStatType.LUA_SCRIPT -> 7.0
+        }
+        override val sortId: String get() = "native:${type.name}"
+    }
+
+    data class Package(val graph: CatalogGraph) : GraphTypeOption {
+        override val sortPriority: Double get() = graph.sortPriority ?: Double.POSITIVE_INFINITY
+        override val sortId: String get() = graph.packageData.packageId
+    }
 }
+
+internal val graphTypeOptionComparator = compareBy<GraphTypeOption> { it.sortPriority }.thenBy { it.sortId }
 
 @Composable
 fun GraphStatTypeSelector(
@@ -196,7 +216,7 @@ private fun graphTypeOptions(graphs: List<CatalogGraph> = emptyList()): Map<Grap
                 it.title.resolve() ?: it.packageData.packageId
             )
         }
-    }
+    }.toSortedMap(graphTypeOptionComparator)
 }
 
 @Composable

@@ -1,5 +1,10 @@
 local M = {}
 
+-- Optional descriptor `sort_priority` is a finite number; lower values appear
+-- earlier in the graph selector. Missing/invalid priorities sort last, with ties
+-- ordered by stable ID. Native priorities are 1 (line), 2 (bar), 3 (pie),
+-- 4 (average time between), 5 (histogram), 6 (last value), 7 (manual Lua).
+
 -- A graph descriptor may specify `icon` as a package-relative image path (PNG/WebP)
 -- or a canvas.create(...) function. Canvas icons follow the ordinary measured
 -- canvas contract: scope.size contains actual pixel bounds, and dp/sp use device

@@ -5,6 +5,10 @@ local M = {}
 local portrait = { density = 2, font_scale = 1, theme = "LIGHT", layout_direction = "LTR",
     constraints = { max_width = 764, max_height = 1200 } }
 
+M.sort_priority_places_heatmap_after_line_graph = function(h)
+    assert(h.descriptor.sort_priority == 1.5)
+end
+
 M.icon_records_theme_aware_calendar_without_graph_inputs = function(h)
     local result = h:call(h.descriptor.icon, { bounds = { width = 48, height = 48 }, density = 1, font_scale = 1 })
     assert(#result.instructions == 12)

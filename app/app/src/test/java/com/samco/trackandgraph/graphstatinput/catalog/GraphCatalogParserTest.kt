@@ -7,6 +7,7 @@ import com.samco.trackandgraph.data.localisation.TranslatedString
 import com.samco.trackandgraph.data.lua.LuaEngine
 import com.samco.trackandgraph.data.lua.TestLuaVMFixtures
 import com.samco.trackandgraph.data.lua.dto.LuaValueHandle
+import com.samco.trackandgraph.data.lua.dto.LuaValueSnapshot
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -45,7 +46,7 @@ class GraphCatalogParserTest {
     fun `canvas icons retain a stable callback without executing during catalog parsing`() = runTest {
         val icon = mock<LuaValueHandle>()
         whenever(icon.asFunction()).thenReturn(icon)
-        val graph = parseWithIcon(icon)
+        val graph = parseGraph(icon)
         assertSame(icon, (graph.icon as CatalogGraphIcon.Canvas).draw)
         verify(engine, never()).callLuaFunction(any(), any(), any())
         verify(engine).releaseVM(lock)
@@ -56,7 +57,7 @@ class GraphCatalogParserTest {
         val icon = mock<LuaValueHandle>()
         whenever(icon.asString()).thenReturn("icons/calendar.webp")
         val bytes = byteArrayOf(0, -1, -2, 42)
-        val graph = parseWithIcon(icon, mapOf("icons/calendar.webp" to bytes))
+        val graph = parseGraph(icon, mapOf("icons/calendar.webp" to bytes))
         assertArrayEquals(bytes, (graph.icon as CatalogGraphIcon.Image).bytes)
         verify(engine, never()).callLuaFunction(any(), any(), any())
     }
@@ -65,18 +66,40 @@ class GraphCatalogParserTest {
     fun `invalid or missing icons keep the graph available with its fallback`() = runTest {
         val missing = mock<LuaValueHandle>()
         whenever(missing.asString()).thenReturn("missing.png")
-        assertNull(parseWithIcon(missing).icon)
+        assertNull(parseGraph(missing).icon)
         val traversal = mock<LuaValueHandle>()
         whenever(traversal.asString()).thenReturn("../outside.png")
-        assertNull(parseWithIcon(traversal).icon)
-        assertNull(parseWithIcon(mock<LuaValueHandle>()).icon)
+        assertNull(parseGraph(traversal).icon)
+        assertNull(parseGraph(mock<LuaValueHandle>()).icon)
     }
 
-    private suspend fun TestScope.parseWithIcon(icon: LuaValueHandle, assets: Map<String, ByteArray> = emptyMap()): CatalogGraph {
+    @Test
+    fun `sort priority accepts finite doubles and gracefully ignores missing or invalid values`() = runTest {
+        assertNull(parseGraph().sortPriority)
+        val invalid = mock<LuaValueHandle>()
+        whenever(invalid.asString()).thenReturn("1.5")
+        whenever(invalid.snapshot()).thenReturn(LuaValueSnapshot.StringValue("1.5"))
+        assertNull(parseGraph(priority = invalid).sortPriority)
+        for (number in listOf(-10.25, 0.0, 1.5, Double.MAX_VALUE, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+            val value = mock<LuaValueHandle>()
+            whenever(value.asDouble()).thenReturn(number)
+            whenever(value.snapshot()).thenReturn(LuaValueSnapshot.NumberValue(number))
+            val graph = parseGraph(priority = value)
+            if (number.isFinite()) assertEquals(number, graph.sortPriority!!, 0.0)
+            else assertNull(graph.sortPriority)
+        }
+    }
+
+    private suspend fun TestScope.parseGraph(
+        icon: LuaValueHandle? = null,
+        assets: Map<String, ByteArray> = emptyMap(),
+        priority: LuaValueHandle? = null,
+    ): CatalogGraph {
         whenever(engine.acquireVM()).thenReturn(lock)
         whenever(engine.getMaxApiLevel(lock)).thenReturn(5)
         val descriptor = descriptor("fixture", "5.0.0")
         whenever(descriptor["icon"]).thenReturn(icon)
+        whenever(descriptor["sort_priority"]).thenReturn(priority)
         whenever(engine.runLuaScript(eq(lock), scriptAccessor = any())).thenReturn(descriptor)
         val index = GraphCatalogIndex(listOf(GraphCatalogEntry("fixture", "5.0.0", archive = "graph.zip")))
         return parser().parse(zip(mapOf(

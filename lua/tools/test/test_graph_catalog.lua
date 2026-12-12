@@ -7,6 +7,7 @@ local zip = require("tools.lib.zip")
 local json = require("tools.lib.json")
 local publishing = require("tools.lib.catalog-publishing")
 local signing = require("tools.lib.signing")
+local order = require("tools.lib.graph-order")
 local quote = shell.quote
 
 local function write(path, value)
@@ -30,6 +31,26 @@ end
 local function test(name, action)
 	helpers.test(name, function() shell.with_temp_dir(action) end)
 end
+
+test("graph listing sorts finite priorities then IDs and leaves unspecified or invalid values last", function(directory)
+	graph(directory, "b", "second", nil, ",sort_priority=1.5")
+	graph(directory, "a", "first", nil, ",sort_priority=-2.25")
+	graph(directory, "d", "tie-z", nil, ",sort_priority=1.5")
+	graph(directory, "c", "tie-a", nil, ",sort_priority=1.5")
+	graph(directory, "e", "missing")
+	graph(directory, "f", "invalid", nil, ',sort_priority="0"')
+	graph(directory, "g", "infinite", nil, ",sort_priority=math.huge")
+	graph(directory, "h", "nan", nil, ",sort_priority=0/0")
+	local result = order.list(directory)
+	local expected = { "first", "second", "tie-a", "tie-z", "infinite", "invalid", "missing", "nan" }
+	for index, id in ipairs(expected) do assert(result[index].id == id) end
+	assert(result[1].priority == -2.25 and result[2].priority == 1.5 and result[5].priority == nil)
+	assert(order.priority(0) == 0 and order.priority(-math.huge) == nil)
+	local output = shell.capture("lua tools/list-graphs.lua " .. quote(directory))
+	assert(output:find("PRIORITY\tID\tVERSION", 1, true))
+	assert(output:find("1.5\tsecond\t5.0.0", 1, true))
+	assert(output:find("last\tmissing\t5.0.0", 1, true))
+end)
 
 test("nested ZIPs preserve binary assets, exclude tests and contain minimal metadata", function(directory)
 	local root, output = directory .. "/graphs 'with spaces'", directory .. "/catalog.zip"

@@ -159,7 +159,11 @@ lua-publish-debug: lua-pack-functions
 lua-publish-prod: lua-pack-functions
 	cd lua && lua tools/publish-functions-prod.lua
 
-.PHONY: lua-print-catalog
+.PHONY: lua-print-catalog lua-list-graphs
+## lua-list-graphs: List source Lua graph IDs, versions and sort priorities in display order.
+lua-list-graphs:
+	cd lua && lua tools/list-graphs.lua
+
 ## lua-print-catalog: Print the generated community function catalog.
 lua-print-catalog:
 	cd lua && lua tools/print-catalog.lua

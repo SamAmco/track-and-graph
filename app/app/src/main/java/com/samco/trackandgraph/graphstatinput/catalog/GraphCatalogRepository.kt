@@ -10,6 +10,8 @@ class CatalogGraph(
     val packageData: LuaGraphPackage,
     val title: TranslatedString,
     val icon: CatalogGraphIcon? = null,
+    /** Finite descriptor priority; null sorts after explicitly prioritised graphs. */
+    val sortPriority: Double? = null,
 )
 
 /** Canvas icons use the same measured drawing contract as ordinary Lua UI canvases. */

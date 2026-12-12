@@ -82,8 +82,13 @@ class GraphCatalogParser @Inject constructor(
                     val translatedTitle = title?.asString()?.let(TranslatedString::Simple)
                         ?: title?.asStringMap()?.takeIf { it.isNotEmpty() }?.let(TranslatedString::Translations)
                         ?: error("Graph package has no title: ${entry.id}")
-                    CatalogGraph(LuaGraphPackage(entry.id, entry.version, bytes), translatedTitle,
-                        readIcon(descriptor["icon"], accessor))
+                    CatalogGraph(
+                        packageData = LuaGraphPackage(entry.id, entry.version, bytes),
+                        title = translatedTitle,
+                        icon = readIcon(descriptor["icon"], accessor),
+                        // Snapshot access is type-strict; live handles also coerce numeric strings.
+                        sortPriority = descriptor["sort_priority"]?.snapshot()?.asDouble()?.takeIf { it.isFinite() },
+                    )
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

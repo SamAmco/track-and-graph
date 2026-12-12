@@ -6,6 +6,7 @@ local strings = require("strings")
 
 return {
 	id = "calendar-heatmap",
+	sort_priority = 1.5,
 	version = "5.0.2",
 	title = strings.title,
 	icon = require("icon"),

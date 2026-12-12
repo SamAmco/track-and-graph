@@ -165,6 +165,19 @@ remain safe to run directly.
 
 ## Catalog Inspection
 
+`make lua-list-graphs` lists source Lua graph package IDs, versions and
+`sort_priority` values in ascending priority/ID order, without building or
+signing a catalog. Run `lua tools/list-graphs.lua <source-root>` from `lua/` to
+inspect another source tree. Missing, nonnumeric and non-finite priorities print
+as `last` and sort after finite priorities. This lists Lua packages, not native
+graph options or a version/API-filtered installed catalog.
+
+The app reads `sort_priority` from the package descriptor, not `catalog.json`.
+Native graph priorities are 1–7 in their established order (line, bar, pie,
+average time between, histogram, last value, manual Lua). Fractional/negative
+priorities interleave Lua graphs anywhere; calendar heatmap uses 1.5, immediately
+after line graph. Equal priorities use stable IDs, never translated titles.
+
 ```bash
 # From repository root (all functions):
 make lua-print-catalog
