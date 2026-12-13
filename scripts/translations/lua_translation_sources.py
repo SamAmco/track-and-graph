@@ -12,16 +12,18 @@ import subprocess
 from pathlib import Path
 from typing import Protocol
 
-from lua_catalog import CopyField, LuaTranslationError, render_table, lua_string
+from lua_catalog import CopyField, LuaTranslationError, render_table, lua_string, lua_format_tokens
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 LUA_ROOT = REPO_ROOT / "lua"
 
 
-def _export(kind: str, selector: str | None = None) -> dict:
+def _export(kind: str, selector: str | None = None, root: Path | None = None) -> dict:
     command = ["lua", "tools/export-translatable-copy.lua", kind]
     if selector:
         command.append(selector)
+    if root is not None:
+        command.append(str(root))
     result = subprocess.run(command, cwd=LUA_ROOT, text=True, capture_output=True, check=False)
     if result.returncode:
         raise LuaTranslationError(result.stderr.strip() or result.stdout.strip())
@@ -31,10 +33,11 @@ def _export(kind: str, selector: str | None = None) -> dict:
 class SourceAdapter(Protocol):
     def extract(self, selector: str | None = None) -> list[CopyField]: ...
 
-    def fields_for_apply(self, identifiers: set[str]) -> list[CopyField]: ...
+    def fields_for_apply(self, identifiers: set[str], selector: str | None) -> list[CopyField]: ...
 
     def prepare_updates(
         self, fields: list[CopyField], translations: dict[str, dict[str, str]], locales: list[str],
+        selector: str | None = None,
     ) -> dict[Path, str]: ...
 
 
@@ -46,11 +49,11 @@ class FunctionSource:
             for field in item["fields"]
         ]
 
-    def fields_for_apply(self, identifiers: set[str]) -> list[CopyField]:
+    def fields_for_apply(self, identifiers: set[str], selector: str | None) -> list[CopyField]:
         selected = {identifier.split("/", 1)[0] for identifier in identifiers}
-        return [field for field in self.extract() if field.id.split("/", 1)[0] in selected]
+        return [field for field in self.extract(selector) if field.id.split("/", 1)[0] in selected]
 
-    def prepare_updates(self, fields, translations, locales) -> dict[Path, str]:
+    def prepare_updates(self, fields, translations, locales, selector=None) -> dict[Path, str]:
         updates = {}
         selected = {field.id.split("/", 1)[0] for field in fields}
         for identifier in sorted(selected):
@@ -68,16 +71,48 @@ class SharedSource:
             for item in _export("shared", selector)["items"]
         ]
 
-    def fields_for_apply(self, identifiers: set[str]) -> list[CopyField]:
+    def fields_for_apply(self, identifiers: set[str], selector: str | None) -> list[CopyField]:
         return [field for field in self.extract() if field.id in identifiers]
 
-    def prepare_updates(self, fields, translations, locales) -> dict[Path, str]:
+    def prepare_updates(self, fields, translations, locales, selector=None) -> dict[Path, str]:
         path = LUA_ROOT / "src/community/shared-translations-data.lua"
         return {path: apply_shared_translations(path.read_text(encoding="utf-8"), fields, translations, locales)}
 
 
+class GraphSource:
+    """The entire strings.lua file is data owned by one selected graph, not implementation code."""
+
+    def __init__(self, root: Path | None = None):
+        self.root = root
+
+    def _item(self, selector: str | None) -> dict:
+        if not selector:
+            raise LuaTranslationError("graph translation requires a graph ID")
+        return _export("graphs", selector, self.root)["items"][0]
+
+    def extract(self, selector: str | None = None) -> list[CopyField]:
+        return [CopyField(field["id"], field["source"], False, lua_format=bool(lua_format_tokens(field["source"])))
+                for field in self._item(selector)["fields"]]
+
+    def fields_for_apply(self, identifiers: set[str], selector: str | None) -> list[CopyField]:
+        return self.extract(selector)
+
+    def prepare_updates(self, fields, translations, locales, selector=None) -> dict[Path, str]:
+        path = (LUA_ROOT / self._item(selector)["path"]).resolve()
+        root = (self.root or LUA_ROOT / "src/community/graphs").resolve()
+        if not path.is_relative_to(root):
+            raise LuaTranslationError("graph strings destination is outside the graph source tree")
+        lines = ["return {"]
+        for field in fields:
+            values = {locale: translations[locale][field.id] for locale in locales if locale != "en"}
+            table = render_table(field.source, values, locales, "\t")
+            lines.append(f"\t[{lua_string(field.id)}] = {table},")
+        lines.append("}\n")
+        return {path: "\n".join(lines)}
+
+
 def source_adapter(kind: str) -> SourceAdapter:
-    adapters = {"functions": FunctionSource, "shared": SharedSource}
+    adapters = {"functions": FunctionSource, "shared": SharedSource, "graphs": GraphSource}
     if kind not in adapters:
         raise LuaTranslationError(f"unknown Lua copy source: {kind}")
     return adapters[kind]()
@@ -203,4 +238,3 @@ def apply_shared_translations(
     for start, end, replacement in sorted(replacements, reverse=True):
         source = source[:start] + replacement + source[end:]
     return source
-

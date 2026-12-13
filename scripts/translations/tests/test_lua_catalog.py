@@ -14,6 +14,7 @@ sys.path.insert(0, str(TRANSLATIONS_DIR))
 from lua_catalog import (  # noqa: E402
     CopyField, LuaTranslationError, batches, parse_response,
     parse_response_with_repair, recover_items, render_failure, render_table,
+    source_manifest,
 )
 from lua_translation_sources import apply_function_translations, apply_shared_translations, export_copy
 from apply_lua_catalog_draft import prepare_draft_updates
@@ -111,7 +112,7 @@ class LuaCatalogTest(unittest.TestCase):
     def test_adapter_prepares_complete_function_without_writing_source(self) -> None:
         fields = export_copy("functions", "duration-in-units")
         updates = prepare_draft_updates({
-            "kind": "functions",
+            "source": source_manifest("functions", "duration-in-units", fields),
             "translations": {"fr": {field.id: field.source for field in fields}},
             "path": "/must/not/be/used.lua",
         }, ["en", "fr"])
@@ -124,15 +125,16 @@ class LuaCatalogTest(unittest.TestCase):
     def test_adapter_prepares_selected_shared_record(self) -> None:
         field = export_copy("shared", "_all_fields")[0]
         updates = prepare_draft_updates({
-            "kind": "shared", "translations": {"fr": {field.id: "Fixture"}},
+            "source": source_manifest("shared", None, [field]), "translations": {"fr": {field.id: "Fixture"}},
         }, ["en", "fr"])
         self.assertEqual(["shared-translations-data.lua"], [path.name for path in updates])
 
     def test_apply_requires_complete_function_and_locale_sets(self) -> None:
         for payload in (
-            {"kind": "functions", "translations": {"fr": {"duration-in-units/title": "Fixture"}}},
-            {"kind": "shared", "translations": {}},
-            {"kind": "shared", "translations": {"fr": {"_not_a_real_key": "Fixture"}}},
+            {"source": source_manifest("functions", "duration-in-units", export_copy("functions", "duration-in-units")),
+             "translations": {"fr": {"duration-in-units/title": "Fixture"}}},
+            {"source": source_manifest("shared", None, []), "translations": {}},
+            {"source": source_manifest("shared", None, []), "translations": {"fr": {"_not_a_real_key": "Fixture"}}},
         ):
             with self.assertRaises(LuaTranslationError):
                 prepare_draft_updates(payload, ["en", "fr"])
