@@ -55,9 +55,16 @@ protocol](database.md#backup-and-restore). Native API edits require rebuilding.
 
 ## Localisation
 
-Keep graph translations in package-root `strings.lua`. Pass tables through
+Catalogue graphs keep translations in a data-only `strings.lua` at the
+package root. Applying a draft rewrites the entire map, so keep logic
+elsewhere. The descriptor title must match one of its tables. Pass tables
 to the app for language and script matching with explicit English fallback.
-Table order doesn't determine fallback.
+These authoring checks don't restrict third-party imports.
+
+Packing and debug publishing allow incomplete translations while checking
+English, locale codes and format specifiers. `make lua-validate-graphs`,
+production publishing and `validate-all` require every manifest locale.
+See the [graph strings contract](../../../scripts/translations/README.md#catalog-graph-strings-contract).
 
 Edit [function sources](../../../lua/src/community/functions), never generated
 catalogue output. Categories and enum options use shared underscore keys.
@@ -70,9 +77,10 @@ keys it used. Pasted scripts can lack that lookup table. Keep unresolved
 enum options visible as raw keys. Declaring `version` also hides the editor
 even on a pasted script. See `LuaFunctionMetadataAdapter`.
 
-[Explicitly requested translations](../localization.md) target one function
-or incomplete shared records. Draft export reads `shared-translations-data.lua`
+[Explicitly requested translations](../localization.md) target one function,
+one graph or shared records. Draft export reads `shared-translations-data.lua`
 so English-only drafts needn't weaken release checks. Review drafts in
 `build/translation-drafts/lua` before the separate offline
 `lua-translations-apply` step. It resolves IDs against current source and
-requires complete suites.
+requires complete suites. Apply and response reuse both check the original
+English snapshot to prevent stale translations overwriting newer work.

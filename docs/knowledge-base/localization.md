@@ -57,5 +57,7 @@ strict `translations-validate` release check and offline `translations-test`.
 - [Release notes and in-app announcements](distribution.md#release-notes-and-announcements)
   have separate outputs. Use the [announcement translation skill](../../.agents/skills/translate-announcements/SKILL.md)
   only on explicit request. Invalid returned Markdown may already be on disk.
-- [Lua catalogue translation](engineering/lua-catalogues.md) produces
-  reviewable Lua separately from applying it.
+- [Lua catalogue translation](engineering/lua-catalogues.md#localisation)
+  produces drafts for functions, graphs and shared copy. Applying a draft
+  is a separate offline step. Missing locales during release validation
+  don't authorise translation.

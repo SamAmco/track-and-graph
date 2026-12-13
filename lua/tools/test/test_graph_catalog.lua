@@ -8,6 +8,8 @@ local json = require("tools.lib.json")
 local publishing = require("tools.lib.catalog-publishing")
 local signing = require("tools.lib.signing")
 local order = require("tools.lib.graph-order")
+local graph_strings = require("tools.lib.graph-strings")
+local languages = require("tools.lib.languages")
 local quote = shell.quote
 
 local function write(path, value)
@@ -17,7 +19,8 @@ end
 
 local function graph(root, directory, id, version, extra)
 	local package = root .. "/" .. directory .. "/package"
-	write(package .. "/main.lua", string.format('return {purpose="GRAPH",id=%q,version=%q%s}',
+	write(package .. "/strings.lua", 'return {title={en="Fixture graph"}}')
+	write(package .. "/main.lua", string.format('return {title=require("strings").title,purpose="GRAPH",id=%q,version=%q%s}',
 		id or "test-graph", version or "5.0.0", extra or ""))
 	return package
 end
@@ -54,7 +57,7 @@ end)
 
 test("nested ZIPs preserve binary assets, exclude tests and contain minimal metadata", function(directory)
 	local root, output = directory .. "/graphs 'with spaces'", directory .. "/catalog.zip"
-	local package = graph(root, "one", nil, nil, ',deprecated=6.0,title={en="Not in the index"}')
+	local package = graph(root, "one", nil, nil, ',deprecated=6.0')
 	local texture = string.rep("\0\1\255abc", 300000) -- More than 1 MiB per entry is supported.
 	write(package .. "/assets/texture.bin", texture)
 	write(root .. "/one/test/test_example.lua", "error('Do not execute or ship tests')")
@@ -82,6 +85,7 @@ local metadata = require("meta")
 assert(require("meta") == metadata)
 assert(require("tng.ui").text({text="Fixture"}).type == "TEXT")
 metadata.purpose = require("tng.graph").TYPE
+metadata.title = require("strings").title
 return metadata
 ]])
 		assert(loader.load(package).id == id)
@@ -256,7 +260,50 @@ test("Make signing targets rebuild before signing", function()
 	for _, mode in ipairs({ "debug", "prod" }) do
 		local commands = shell.capture("cd .. && make -n lua-publish-graphs-" .. mode)
 		assert(commands:find("pack-graphs.lua", 1, true) < commands:find("publish-graphs-" .. mode .. ".lua", 1, true))
+		if mode == "prod" then
+			assert(commands:find("validate-graphs.lua", 1, true) < commands:find("pack-graphs.lua", 1, true))
+		end
 	end
+end)
+
+test("every catalog package requires a structured strings map even in debug builds", function(directory)
+	local package = graph(directory, "one")
+	os.remove(package .. "/strings.lua")
+	rejects("strings", function() catalog.validate_package(package, false) end)
+	for _, invalid in ipairs({
+		"return {}",
+		'return {title="Plain text"}',
+		'return {[1]={en="Numeric key"}}',
+		'return {title={fr="No English"}}',
+		'return {title={en=""}}',
+		'return {title={en="Title",fr=""}}',
+		'return {title={en="Title",unknown="Unknown locale"}}',
+	}) do
+		write(package .. "/strings.lua", invalid)
+		assert(not pcall(graph_strings.read, package), invalid)
+	end
+	write(package .. "/strings.lua", 'return {title={en="%s %d",fr="%d %s"}}')
+	assert(graph_strings.read(package).title.en == "%s %d") -- Regeneration can repair stale formats.
+	rejects("format placeholders", function() catalog.validate_package(package, false) end)
+	write(package .. "/strings.lua", 'return {title={en="Fixture graph"},format={en="%s %s",fr="%s %s"}}')
+	assert(catalog.validate_package(package, false).id == "test-graph")
+	rejects("missing translations", function() catalog.validate_package(package, true) end)
+	write(package .. "/main.lua", 'return {id="test-graph",version="5.0.0",purpose="GRAPH",title={en="Unlisted title"}}')
+	rejects("title must use", function() catalog.validate_package(package, false) end)
+end)
+
+test("strict graph validation requires all manifest locales without affecting debug packing", function(directory)
+	local package = graph(directory, "one")
+	local entries = {}
+	for _, locale in ipairs(languages.codes()) do
+		entries[#entries + 1] = string.format("[%q]=%q", locale, "Fixture graph")
+	end
+	write(package .. "/strings.lua", "return {title={" .. table.concat(entries, ",") .. "}}")
+	assert(catalog.validate_package(package, true).id == "test-graph")
+	assert(shell.capture("lua tools/validate-graphs.lua " .. quote(directory)):find("Validated 1 graph", 1, true))
+	write(package .. "/strings.lua", 'return {title={en="Fixture graph"}}')
+	catalog.pack(directory, directory .. "/debug.zip")
+	assert(not shell.succeeded(os.execute("lua tools/validate-graphs.lua " .. quote(directory) .. " >/dev/null 2>&1")))
 end)
 
 helpers.finish_tests()
