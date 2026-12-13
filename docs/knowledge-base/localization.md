@@ -187,10 +187,17 @@ Use `TRANSLATION_ARGS="--target de=German"` for a targeted rerun.
 
 Lua translation is also an explicitly requested paid operation. Use
 `make lua-translations-function FUNCTION=<id>` for the normal one-function
-workflow or `make lua-translations-shared` for incomplete shared records.
+workflow, `make lua-translations-graph GRAPH=<id>` for a complete graph strings
+map, or `make lua-translations-shared` for incomplete shared records.
 `--all-shared` exists only for deliberate full regeneration; there is no bulk
 all-functions command. Functions regenerate every inline field and requested
 locale because there is no source-hash state. Responses are retained,
 structurally validated, and rendered as paste-ready Lua. Invalid batches get a
 `.failure.lua` with recovered values and marked English fallbacks. Source
-application is a separate reviewed command.
+application is a separate reviewed command. Graphs follow the same full-regeneration
+policy. Read/write source adapters are separate from the common provider/draft
+pipeline. Drafts and retained responses contain original English values and refuse
+reuse/application after English changes; this is not incremental tracking.
+Graph catalog packages must contain data-only `strings.lua` translation maps;
+production validation requires every manifest locale, while debug packing permits
+incomplete work. Third-party imports do not have this catalog constraint.

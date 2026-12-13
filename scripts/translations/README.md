@@ -196,18 +196,25 @@ files. The legacy `changelogs` index map is frozen and never updated.
 
 ## Lua community copy
 
-`translate_lua_catalog.py` executes source function modules and the editable
-shared-copy data module. It translates function titles, Markdown descriptions,
-and inline configuration names; categories and enum options remain shared-key
-references. A selected function is always regenerated in full, so changed
-English cannot leave an old target translation looking current. Shared mode is
+`lua_translation_sources.py` contains read/write adapters for function modules,
+graph packages, and shared-copy records. `lua_catalog.py` and
+`translate_lua_catalog.py` handle source-independent validation, batching,
+provider calls, recovery, and review artifacts.
+
+Function copy includes titles, Markdown descriptions, and inline configuration
+names; categories and enum options remain shared-key references. Graph copy is
+the entire package-root `strings.lua` map, with its original keys (for example
+`title` and `invalid_range`), not graph-prefixed IDs. A selected function or graph
+is regenerated in full; no incremental source-hash state is maintained. Shared mode is
 incremental by default and selects records missing at least one requested
 locale; `--all-shared` deliberately regenerates everything.
 
 Every locale receives bounded JSON batches with the same domain brief used by
 the other workflows. Exact IDs, non-empty values, and Markdown structure are
-validated. Results are written below `build/translation-drafts/lua` as raw
-responses, a machine-readable draft, and paste-ready Lua. A malformed response
+validated. Graph format strings also preserve ordered Lua formatting specifiers,
+including escaped percent signs. Results are written below
+`build/translation-drafts/lua/<kind>/<id>` (shared mode uses `lua/shared`) as retained
+responses, a machine-readable draft, and a complete keyed `draft.lua` preview. A malformed response
 also produces a readable `.failure.lua` containing every recoverable value and
 clearly marked English fallbacks, so simple damage can be repaired without
 another paid request. A unique one-character JSON syntax error is repaired
@@ -215,12 +222,17 @@ locally after full validation.
 
 Interrupted suites retain raw responses and completed draft locales.
 `--reuse-responses` accepts retained full-locale or individual batch responses
-only after they pass current validation, then makes paid calls only for invalid
+only after they pass current validation and match the exact original English
+snapshot. Response JSON files wrap the raw provider text in a `response` field
+alongside its request identity. Drafts also record the original English values.
+These are artifact safety checks, not persistent incremental state. Reusing
+responses then makes paid calls only for invalid
 or missing batches. This is useful when retrying with a smaller batch size after
 a large response was truncated, or after repairing a failure locally.
 
 ```bash
 make lua-translations-function FUNCTION=duration-in-units
+make lua-translations-graph GRAPH=calendar-heatmap
 make lua-translations-shared
 
 # Deliberate full regeneration of shared copy:
@@ -231,12 +243,44 @@ These are explicit paid operations and produce reviewable drafts. After review,
 a complete 66-locale draft can be applied without another API call:
 
 ```bash
-make lua-translations-apply DRAFT=build/translation-drafts/lua/duration-in-units/draft.json
+make lua-translations-apply DRAFT=build/translation-drafts/lua/graphs/calendar-heatmap/draft.json
 ```
 
 Application is deliberately separate from generation. It refuses partial
-locale sets or partial functions, then replaces only the corresponding Lua
-translation tables.
+locale sets, partial functions/graphs, changed English, and invalid translations.
+Source adapters resolve destinations from the current repository; drafts do not
+choose writable paths. Function/shared adapters replace their translation tables;
+the graph adapter rewrites the whole data-only `strings.lua` map, not graph logic.
+Older drafts without an English snapshot must be regenerated.
+
+### Catalog graph strings contract
+
+Every catalog package must contain a data-only `package/strings.lua` returning a
+non-empty flat map:
+
+```lua
+return {
+    title = { en = "My graph" },
+    invalid_range = { en = "Enter a valid range" },
+}
+```
+
+Keys must be non-empty strings; values must be locale-to-non-empty-string tables
+with English present. Locale codes come from the shared language manifest.
+The descriptor title must match an entry in this map. Keep all authored UI copy
+here and reference it from implementation modules; validation cannot prove that
+arbitrary Lua contains no additional hard-coded UI text. The file is evaluated
+without globals by tooling: put no runtime logic or dependencies in it.
+
+`make lua-pack-graphs` and debug publishing validate structure and any existing
+translations, allowing English-only development. `make lua-validate-graphs`
+additionally requires every manifest locale, and is included in `validate-all`
+and the production publishing target. These are catalog authoring rules, not
+restrictions on third-party packages imported into the app.
+
+After a translation review, run `make lua-validate-graphs`. Changes to an already
+published package, including translations, require a version bump before packing
+and signing. Translation commands never publish or sign a catalog.
 
 ## Tests
 

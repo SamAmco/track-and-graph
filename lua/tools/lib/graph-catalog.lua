@@ -6,7 +6,23 @@ local api_specs = require("tools.lib.api-specs")
 local json = require("tools.lib.json")
 local zip = require("tools.lib.zip")
 local shell = require("tools.lib.shell")
+local graph_strings = require("tools.lib.graph-strings")
 local M = {}
+
+-- Structural package rules apply to every catalog build; complete copy is a release gate.
+function M.validate_package(path, complete)
+	local descriptor = loader.load(path)
+	local ok, errors = validation.validate_catalog_metadata(descriptor, path)
+	assert(ok, table.concat(errors, "\n"))
+	assert(descriptor.purpose == "GRAPH", "Package purpose must be GRAPH: " .. path)
+	assert(descriptor.id:match("^[a-z0-9]+[a-z0-9-]*$") and not descriptor.id:find("--", 1, true)
+		and descriptor.id:sub(-1) ~= "-", "Graph id must be descriptive kebab-case: " .. path)
+	local max_level = assert(api_specs.get_max_level())
+	local major = semver.parse(descriptor.version).major
+	assert(major >= 1 and major <= max_level, "Graph version major must be between 1 and API level " .. max_level)
+	graph_strings.validate(path, complete, descriptor.title)
+	return descriptor
+end
 
 function M.package_archive(root)
 	assert(shell.capture("find " .. shell.quote(root) .. " -type l -print -quit") == "",
@@ -26,7 +42,6 @@ function M.package_archive(root)
 end
 
 function M.pack(root, output)
-	local max_level = assert(api_specs.get_max_level())
 	local packages = files.find_packages(root)
 	assert(#packages > 0, "No graph packages found in " .. root)
 	local graphs, entries, identities = {}, {}, {}
@@ -34,14 +49,7 @@ function M.pack(root, output)
 	for _, path in ipairs(packages) do
 		-- Validate/archive before executing the descriptor, including symlink checks.
 		local content = M.package_archive(path)
-		local descriptor = loader.load(path)
-		local ok, errors = validation.validate_catalog_metadata(descriptor, path)
-		assert(ok, table.concat(errors, "\n"))
-		assert(descriptor.purpose == "GRAPH", "Package purpose must be GRAPH: " .. path)
-		assert(descriptor.id:match("^[a-z0-9]+[a-z0-9-]*$") and not descriptor.id:find("--", 1, true)
-			and descriptor.id:sub(-1) ~= "-", "Graph id must be descriptive kebab-case: " .. path)
-		local major = semver.parse(descriptor.version).major
-		assert(major >= 1 and major <= max_level, "Graph version major must be between 1 and API level " .. max_level)
+		local descriptor = M.validate_package(path, false)
 		local name = descriptor.id .. "-" .. descriptor.version .. ".zip"
 		assert(not identities[name], "Duplicate graph identity: " .. name)
 		identities[name] = true

@@ -58,17 +58,29 @@ Translation tooling operates on the individual files under
 `lua/src/community/functions/`, never on this generated catalog.
 `lua/tools/export-translatable-copy.lua` executes source modules and exports
 their inline copy. `scripts/translations/translate_lua_catalog.py` regenerates
-one explicitly selected function at a time, reusing the shared language
+one explicitly selected function or graph at a time, reusing the shared language
 manifest, domain brief, and provider adapter, then emits validated drafts under
 `build/translation-drafts/lua`. Generation is paid but does not edit source.
 It writes both machine-readable `draft.json` and paste-ready `draft.lua`.
 Reviewers can copy the Lua manually or apply the JSON separately with
 `make lua-translations-apply DRAFT=…`; the apply command makes no API call and
-rejects partial language suites or partial functions. Draft JSON contains
-translation IDs and values, not writable paths. The apply step re-executes the
+rejects partial language suites or partial functions/graphs. Draft JSON contains
+the original English and keyed translations, not writable paths. Apply and response
+reuse reject mismatched English snapshots; there is no persistent source-hash
+state or incremental graph translation. Drafts lacking a snapshot must be regenerated.
+The apply step re-executes the
 current source modules, maps IDs back to their source files, and replaces only
 the expected title, description, and inline config-name tables (or selected
-shared records).
+shared records); graphs rewrite only their complete data-only `strings.lua` map.
+
+Source-specific extraction/writing lives in `lua_translation_sources.py` adapters.
+The common `lua_catalog.py` and `translate_lua_catalog.py` pipeline handles keyed
+fields, response validation, batching, providers, retained responses, and drafts.
+Use `make lua-translations-graph GRAPH=calendar-heatmap`; review its
+`build/translation-drafts/lua/graphs/calendar-heatmap/draft.json` and `draft.lua`,
+then apply with the existing command. Function drafts live under `lua/functions/<id>`;
+shared drafts under `lua/shared`. See `scripts/translations/README.md` for the full
+workflow. Do not run paid generation during ordinary feature implementation.
 
 The exporter uses `tools/lib/json.lua`, a small dependency-free, encode-only
 JSON encoder used by tooling (including graph descriptor extraction). It is not
@@ -97,6 +109,7 @@ Run from `lua/` directory:
 | `lua tools/verify-api-specs.lua` | Ensures TNG API exports have API level specs |
 | `lua tools/get-max-api-level.lua` | Returns highest API level across specs |
 | `lua tools/validate-functions.lua` | Validates required fields, every manifest language in inline/shared copy, title uniqueness in every language, and every shared translation reference |
+| `lua tools/validate-graphs.lua` | Validates graph metadata, required strings.lua structure, title membership, and every manifest locale |
 | `lua tools/pack-functions.lua` | Performs publish-time validation, including resolving category, config-name, and enum-option shared translation keys |
 | `lua tools/detect-changes.lua` | Compares functions against published catalog |
 
@@ -250,6 +263,15 @@ Android implementations. This is authoring tooling, not a sandbox for arbitrary
 downloads. Discovery skips `test/` and never treats nested package modules as
 additional graphs. Only `package/` contents, including binary assets, are shipped.
 
+Every catalog build validates a package-root, data-only `strings.lua` with a
+non-empty map of keyed translation tables, English present, supported locale
+codes, and preserved Lua format specifiers. Descriptor titles must match one of
+those tables. Debug packing allows incomplete languages while iterating.
+`make lua-validate-graphs` and `make lua-publish-graphs-prod` require complete
+translations for every manifest locale; `validate-all` includes this strict gate.
+Missing translations are not permission to generate or manually fill them.
+Third-party runtime imports remain unrestricted by this authoring convention.
+
 Prerequisites are Lua 5.3+ (UTF-8 validation), OpenSSL, libarchive's `bsdtar` with
 `--mtime` support, `unzip`, and the existing POSIX shell/file tools. The shared
 `zip.lua` invokes `bsdtar` rather than implementing an archive writer. It first
@@ -280,7 +302,8 @@ by this packer.
   `lua/catalog/community-graphs.sig.json`. It uses the same `.private-key-path`
   and production public-key asset as functions. OpenSSL prompts for an encrypted
   key's password. It verifies the signature before replacing the signature JSON.
-  Run this intentionally; ordinary feature verification uses temporary test keys.
+  It first runs strict graph validation, before rebuilding or signing. Run this
+  intentionally; ordinary feature verification uses temporary test keys.
 
 The signature envelope is the existing `keyId`, `algorithm`, `signature` JSON
 format (`ECDSA-P256-SHA256`, base64 DER), covering the complete outer ZIP. Both

@@ -141,7 +141,11 @@ lua-detect-changes:
 lua-pack-functions:
 	cd lua && lua tools/pack-functions.lua
 
-.PHONY: lua-pack-graphs lua-publish-graphs-debug lua-publish-graphs-prod
+.PHONY: lua-pack-graphs lua-publish-graphs-debug lua-publish-graphs-prod lua-validate-graphs
+## lua-validate-graphs: Validate graph packages and every required strings.lua locale (offline).
+lua-validate-graphs:
+	cd lua && lua tools/validate-graphs.lua
+
 ## lua-pack-graphs: Build the ZIP graph catalog with its JSON metadata index.
 lua-pack-graphs:
 	cd lua && lua tools/pack-graphs.lua
@@ -151,7 +155,8 @@ lua-publish-graphs-debug: lua-pack-graphs
 	cd lua && lua tools/publish-graphs-debug.lua
 
 ## lua-publish-graphs-prod: Pack and sign the graph catalog with the production key (no upload).
-lua-publish-graphs-prod: lua-pack-graphs
+lua-publish-graphs-prod: lua-validate-graphs
+	$(MAKE) lua-pack-graphs
 	cd lua && lua tools/publish-graphs-prod.lua
 
 .PHONY: lua-publish-debug
@@ -189,7 +194,7 @@ graph-screenshots-validate:
 	cd app && ./gradlew :app:validateFossDebugScreenshotTest --tests "com.samco.trackandgraph.regression.graphs.GraphScreenshotTestsKt" --rerun
 
 ## validate-all: Run the complete pre-release validation suite.
-validate-all: translations-test translations-validate lua-test-api lua-test-tools validate-remote-config announcement-validate run-community-tests lua-verify-api-specs lua-validate-functions lua-detect-changes graph-screenshots-validate
+validate-all: translations-test translations-validate lua-test-api lua-test-tools validate-remote-config announcement-validate run-community-tests lua-verify-api-specs lua-validate-functions lua-validate-graphs lua-detect-changes graph-screenshots-validate
 	@echo "All validations passed."
 
 .PHONY: assemble-release
