@@ -310,7 +310,16 @@ unsigned build or a debug key.
 
 `GraphTypeSelectionViewModel` loads the catalog for the graph configuration screen.
 Its state starts at Loading; the dialog then presents native types plus catalog
-packages. Failed first loads expose the native types/manual Lua tools with an error.
+packages and packages retained in the database by saved Lua graphs (including local
+imports). `DataInteractor.getLuaGraphPackages()` reads the normalized package table;
+`GraphCatalogParser.parseStoredPackages` reuses descriptor/title/icon parsing and
+filters unsupported, deprecated, or invalid packages. Local choices can appear before
+the network responds and remain available when catalog loading fails. Each catalog
+emission is merged with those local choices by package ID, keeping the highest
+compatible semantic version; stored bytes win equal-version ties to match database
+insertion semantics. This only changes available choices, not existing saved graph
+versions. Packages still follow the existing unreferenced-package cleanup rules.
+Failed first loads expose the native types/manual Lua tools with an error.
 Choosing a package directly calls the screen-scoped Lua configuration ViewModel
 to replace its in-progress source with the package bytes (no database write until
 Create/Update). Reselecting a package or the manual Lua tools is an explicit reset

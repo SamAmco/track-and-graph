@@ -67,6 +67,17 @@ class GraphHelperImplTest {
 
     private lateinit var uut: GraphHelperImpl
 
+    @Test
+    fun `lists each stored package identity once including versions retained by different graphs`() = runTest {
+        val first = luaGraphPackage("local", "5.0.0")
+        val second = luaGraphPackage("local", "5.1.0")
+        createLuaGraph("First", first)
+        createLuaGraph("Another instance", first)
+        createLuaGraph("Newer", second)
+
+        assertEquals(setOf(first, second), uut.getLuaGraphPackages().toSet())
+    }
+
     @Before
     fun before() {
         fakeGraphDao = FakeGraphDao()

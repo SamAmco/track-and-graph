@@ -265,6 +265,8 @@ internal class FakeGraphDao : GraphDao {
     ): LuaGraphPackage? =
         luaGraphPackages[packageId to version]
 
+    override fun getLuaGraphPackages(): List<LuaGraphPackage> = luaGraphPackages.values.toList()
+
     override fun deleteUnreferencedLuaGraphPackages() {
         val referencedPackages = luaGraphs.values.mapNotNull { luaGraph ->
             val packageId = luaGraph.packageId ?: return@mapNotNull null

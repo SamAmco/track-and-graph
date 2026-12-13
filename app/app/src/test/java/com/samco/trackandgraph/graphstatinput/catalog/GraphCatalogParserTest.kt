@@ -3,6 +3,7 @@ package com.samco.trackandgraph.graphstatinput.catalog
 import android.content.Context
 import com.samco.trackandgraph.catalog.CatalogSignatureVerifier
 import com.samco.trackandgraph.catalog.SignatureData
+import com.samco.trackandgraph.data.database.dto.LuaGraphPackage
 import com.samco.trackandgraph.data.localisation.TranslatedString
 import com.samco.trackandgraph.data.lua.LuaEngine
 import com.samco.trackandgraph.data.lua.TestLuaVMFixtures
@@ -180,20 +181,59 @@ class GraphCatalogParserTest {
         verify(engine).releaseVM(lock)
     }
 
-    private fun descriptor(id: String, version: String): LuaValueHandle {
+    private fun descriptor(id: String, version: String, deprecated: Int? = null): LuaValueHandle {
         val result = mock<LuaValueHandle>()
         fun field(name: String, text: String) {
             val value = mock<LuaValueHandle>()
             whenever(value.asString()).thenReturn(text)
+            whenever(value.asDouble()).thenReturn(text.toDoubleOrNull())
             whenever(result[name]).thenReturn(value)
         }
         field("purpose", "GRAPH")
         field("id", id)
         field("version", version)
+        deprecated?.let { field("deprecated", it.toString()) }
         val title = mock<LuaValueHandle>()
         whenever(title.asStringMap()).thenReturn(mapOf("en" to "Title", "de" to "Titel"))
         whenever(result["title"]).thenReturn(title)
         return result
+    }
+
+    @Test
+    fun `stored packages use descriptor metadata and skip unsupported corrupt or mismatched packages`() = runTest {
+        whenever(engine.acquireVM()).thenReturn(lock)
+        whenever(engine.getMaxApiLevel(lock)).thenReturn(5)
+        val descriptor = descriptor("local", "5.0.0")
+        whenever(engine.runLuaScript(eq(lock), scriptAccessor = any())).thenReturn(descriptor)
+        val bytes = zip(mapOf("main.lua" to "return {}".toByteArray()))
+        val local = LuaGraphPackage("local", "5.0.0", bytes)
+        val result = parser().parseStoredPackages(listOf(
+            LuaGraphPackage("corrupt", "5.0.0", byteArrayOf(1)),
+            LuaGraphPackage("invalid-version", "not-semver", bytes),
+            LuaGraphPackage("future", "6.0.0", bytes),
+            LuaGraphPackage("wrong-identity", "5.0.0", bytes),
+            local,
+        ))
+        assertEquals(listOf(local), result.map { it.packageData })
+        assertEquals(TranslatedString.Translations(mapOf("en" to "Title", "de" to "Titel")), result.single().title)
+        verify(engine, times(2)).runLuaScript(eq(lock), scriptAccessor = any())
+        verify(engine).releaseVM(lock)
+        verifyNoInteractions(verifier)
+    }
+
+    @Test
+    fun `stored package deprecation is checked against the current API level`() = runTest {
+        whenever(engine.acquireVM()).thenReturn(lock)
+        whenever(engine.getMaxApiLevel(lock)).thenReturn(5)
+        val bytes = zip(mapOf("main.lua" to "return {}".toByteArray()))
+        val local = LuaGraphPackage("local", "5.0.0", bytes)
+        val deprecated = descriptor("local", "5.0.0", deprecated = 5)
+        val supported = descriptor("local", "5.0.0", deprecated = 6)
+        whenever(engine.runLuaScript(eq(lock), scriptAccessor = any())).thenReturn(deprecated, supported)
+        val parser = parser()
+        assertTrue(parser.parseStoredPackages(listOf(local)).isEmpty())
+        assertEquals(local, parser.parseStoredPackages(listOf(local)).single().packageData)
+        verify(engine, times(2)).releaseVM(lock)
     }
 
     private fun zip(entries: Map<String, ByteArray>): ByteArray = ByteArrayOutputStream().also { output ->

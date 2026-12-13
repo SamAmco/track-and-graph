@@ -50,6 +50,7 @@ import com.samco.trackandgraph.data.database.dto.toEntity
 import com.samco.trackandgraph.data.database.entity.GroupItem
 import com.samco.trackandgraph.data.database.entity.GroupItemType
 import com.samco.trackandgraph.data.database.entity.LuaGraphPackage
+import com.samco.trackandgraph.data.database.dto.LuaGraphPackage as LuaGraphPackageDto
 import com.samco.trackandgraph.data.di.IODispatcher
 import com.samco.trackandgraph.data.time.TimeProvider
 import kotlinx.coroutines.CoroutineDispatcher
@@ -610,6 +611,12 @@ internal class GraphHelperImpl @Inject constructor(
                 entity.toDto(unique = isGraphUnique(entity.id))
             }
         }
+
+    override suspend fun getLuaGraphPackages() = withContext(io) {
+        graphDao.getLuaGraphPackages().map {
+            LuaGraphPackageDto(it.packageId, it.version, it.archive)
+        }
+    }
 
     override suspend fun hasAnyGraphs(): Boolean = withContext(io) { graphDao.hasAnyGraphs() }
 

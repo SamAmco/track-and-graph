@@ -459,6 +459,9 @@ internal interface TrackAndGraphDatabaseDao : GraphDao, ReminderDao, GroupDao, T
     @Query("SELECT * FROM lua_graph_packages_table WHERE package_id = :packageId AND version = :version LIMIT 1")
     override fun getLuaGraphPackage(packageId: String, version: String): LuaGraphPackage?
 
+    @Query("SELECT * FROM lua_graph_packages_table")
+    override fun getLuaGraphPackages(): List<LuaGraphPackage>
+
     @Query(
         """
         DELETE FROM lua_graph_packages_table

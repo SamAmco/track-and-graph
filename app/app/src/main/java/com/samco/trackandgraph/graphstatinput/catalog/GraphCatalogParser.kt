@@ -7,6 +7,7 @@ import com.samco.trackandgraph.data.database.dto.LuaGraphPackage
 import com.samco.trackandgraph.data.di.IODispatcher
 import com.samco.trackandgraph.data.localisation.TranslatedString
 import com.samco.trackandgraph.data.lua.LuaEngine
+import com.samco.trackandgraph.data.lua.LuaVMLock
 import com.samco.trackandgraph.data.lua.ZipLuaScriptAccessor
 import com.samco.trackandgraph.data.lua.LuaScriptAccessor
 import com.samco.trackandgraph.data.lua.dto.LuaValueHandle
@@ -54,6 +55,18 @@ class GraphCatalogParser @Inject constructor(
         }
     }
 
+    /** Local imports are already stored packages, not signed catalogs. Apply the same descriptor contract. */
+    suspend fun parseStoredPackages(packages: List<LuaGraphPackage>): List<CatalogGraph> = withContext(io) {
+        if (packages.isEmpty()) return@withContext emptyList()
+        val lock = luaEngine.acquireVM()
+        try {
+            val apiLevel = luaEngine.getMaxApiLevel(lock)
+            packages.mapNotNull { readPackage(lock, it, apiLevel) }
+        } finally {
+            luaEngine.releaseVM(lock)
+        }
+    }
+
     private suspend fun parseVerifiedCatalog(zip: ZipFile): List<CatalogGraph> {
         val indexBytes = requireNotNull(readEntries(zip, setOf("catalog.json"))["catalog.json"]) {
             "Graph catalog is missing catalog.json"
@@ -70,34 +83,49 @@ class GraphCatalogParser @Inject constructor(
             }.groupBy { it.id }.values.map { versions -> versions.maxBy { it.version.toVersion() } }
             val packages = readEntries(zip, supported.map { it.archive }.toSet())
             return supported.mapNotNull { entry ->
-                try {
-                    val bytes = requireNotNull(packages[entry.archive]) { "Missing graph package: ${entry.archive}" }
-                    val accessor = ZipLuaScriptAccessor(bytes)
-                    val descriptor = luaEngine.runLuaScript(lock, accessor)
-                    require(descriptor["purpose"]?.asString() == "GRAPH")
-                    require(descriptor["id"]?.asString() == entry.id && descriptor["version"]?.asString() == entry.version) {
-                        "Graph package identity differs from its catalog index"
-                    }
-                    val title = descriptor["title"]
-                    val translatedTitle = title?.asString()?.let(TranslatedString::Simple)
-                        ?: title?.asStringMap()?.takeIf { it.isNotEmpty() }?.let(TranslatedString::Translations)
-                        ?: error("Graph package has no title: ${entry.id}")
-                    CatalogGraph(
-                        packageData = LuaGraphPackage(entry.id, entry.version, bytes),
-                        title = translatedTitle,
-                        icon = readIcon(descriptor["icon"], accessor),
-                        // Snapshot access is type-strict; live handles also coerce numeric strings.
-                        sortPriority = descriptor["sort_priority"]?.snapshot()?.asDouble()?.takeIf { it.isFinite() },
-                    )
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Timber.w(e, "Skipping invalid catalog graph ${entry.id}")
-                    null
+                val bytes = packages[entry.archive]
+                if (bytes == null) {
+                    Timber.w("Missing graph package: ${entry.archive}")
+                    return@mapNotNull null
                 }
+                readPackage(lock, LuaGraphPackage(entry.id, entry.version, bytes), apiLevel)
             }
         } finally {
             luaEngine.releaseVM(lock)
+        }
+    }
+
+    private fun readPackage(lock: LuaVMLock, packageData: LuaGraphPackage, apiLevel: Int): CatalogGraph? {
+        return try {
+            val version = packageData.version.toVersion()
+            require(packageData.packageId.isNotBlank() && version.major >= 1)
+            if (version.major > apiLevel) return null
+            val accessor = ZipLuaScriptAccessor(packageData.archive)
+            val descriptor = luaEngine.runLuaScript(lock, accessor)
+            require(descriptor["purpose"]?.asString() == "GRAPH")
+            require(descriptor["id"]?.asString() == packageData.packageId &&
+                descriptor["version"]?.asString() == packageData.version) {
+                "Graph package identity differs from its stored or catalog identity"
+            }
+            val deprecated = descriptor["deprecated"]?.asDouble()
+            require(deprecated == null || (deprecated.isFinite() && deprecated >= 1 && deprecated % 1 == 0.0))
+            if (deprecated != null && deprecated <= apiLevel) return null
+            val title = descriptor["title"]
+            val translatedTitle = title?.asString()?.let(TranslatedString::Simple)
+                ?: title?.asStringMap()?.takeIf { it.isNotEmpty() }?.let(TranslatedString::Translations)
+                ?: error("Graph package has no title: ${packageData.packageId}")
+            CatalogGraph(
+                packageData = packageData,
+                title = translatedTitle,
+                icon = readIcon(descriptor["icon"], accessor),
+                // Snapshot access is type-strict; live handles also coerce numeric strings.
+                sortPriority = descriptor["sort_priority"]?.snapshot()?.asDouble()?.takeIf { it.isFinite() },
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Skipping invalid graph package ${packageData.packageId} ${packageData.version}")
+            null
         }
     }
 

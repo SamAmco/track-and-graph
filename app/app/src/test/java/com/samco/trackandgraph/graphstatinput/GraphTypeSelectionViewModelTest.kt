@@ -38,7 +38,7 @@ class GraphTypeSelectionViewModelTest {
                 emit(updated)
             }
         }
-        model = GraphTypeSelectionViewModel(repository, engine, dispatcher)
+        model = GraphTypeSelectionViewModel(repository, engine, dispatcher, { emptyList() })
         assertEquals(GraphTypeSelectionState.Loading, model.state.value)
         advanceUntilIdle()
         assertEquals(GraphTypeSelectionState.Ready(updated), model.state.value)
@@ -48,7 +48,7 @@ class GraphTypeSelectionViewModelTest {
     fun `first load failure unblocks native options with an error state`() = runTest(dispatcher) {
         val model = GraphTypeSelectionViewModel(object : GraphCatalogRepository {
             override fun graphs() = flow<List<CatalogGraph>> { error("offline") }
-        }, engine, dispatcher)
+        }, engine, dispatcher, { emptyList() })
         advanceUntilIdle()
         assertEquals(GraphTypeSelectionState.Ready(emptyList(), loadFailed = true), model.state.value)
     }
@@ -57,7 +57,7 @@ class GraphTypeSelectionViewModelTest {
     fun `selection retains only the graph used for the selector label`() = runTest(dispatcher) {
         val model = GraphTypeSelectionViewModel(object : GraphCatalogRepository {
             override fun graphs() = flow { emit(emptyList<CatalogGraph>()) }
-        }, engine, dispatcher)
+        }, engine, dispatcher, { emptyList() })
         val graph = graph("selected")
         model.updateSelectedCatalogGraph(graph)
         assertSame(graph, model.selectedCatalogGraph)
@@ -67,15 +67,15 @@ class GraphTypeSelectionViewModelTest {
         assertNull(model.selectedCatalogGraph)
     }
 
-    private fun graph(id: String) = CatalogGraph(
-        LuaGraphPackage(id, "5.0.0", byteArrayOf()), TranslatedString.Simple(id),
+    private fun graph(id: String, version: String = "5.0.0") = CatalogGraph(
+        LuaGraphPackage(id, version, byteArrayOf()), TranslatedString.Simple(id),
     )
 
     @Test
     fun `icon calls forward measured context using the originating VM and release it on failure`() = runTest(dispatcher) {
         val model = GraphTypeSelectionViewModel(object : GraphCatalogRepository {
             override fun graphs() = flow { emit(emptyList<CatalogGraph>()) }
-        }, engine, dispatcher)
+        }, engine, dispatcher, { emptyList() })
         val lock = TestLuaVMFixtures.createTestLuaVMLock()
         val draw = mock<LuaValueHandle>()
         whenever(draw.affinity).thenReturn(lock.affinity)
@@ -98,5 +98,64 @@ class GraphTypeSelectionViewModelTest {
         } catch (_: IllegalArgumentException) {
             verify(engine, times(2)).releaseVM(lock)
         }
+    }
+
+    @Test
+    fun `stored graphs appear before network responds and survive a catalog failure`() = runTest(dispatcher) {
+        val local = graph("local")
+        lateinit var model: GraphTypeSelectionViewModel
+        val repository = object : GraphCatalogRepository {
+            override fun graphs() = flow<List<CatalogGraph>> {
+                assertEquals(GraphTypeSelectionState.Ready(listOf(local)), model.state.value)
+                error("offline")
+            }
+        }
+        model = GraphTypeSelectionViewModel(repository, engine, dispatcher, { listOf(local) })
+        advanceUntilIdle()
+        assertEquals(GraphTypeSelectionState.Ready(listOf(local), loadFailed = true), model.state.value)
+    }
+
+    @Test
+    fun `catalog refresh replaces older stored versions without removing local-only graphs`() = runTest(dispatcher) {
+        val local = graph("local")
+        val stored = graph("shared", "5.2.0")
+        val updated = graph("shared", "5.10.0")
+        lateinit var model: GraphTypeSelectionViewModel
+        val repository = object : GraphCatalogRepository {
+            override fun graphs() = flow {
+                emit(listOf(graph("shared", "5.1.0")))
+                assertEquals(listOf(local, stored), (model.state.value as GraphTypeSelectionState.Ready).graphs)
+                emit(listOf(updated))
+            }
+        }
+        model = GraphTypeSelectionViewModel(repository, engine, dispatcher, { listOf(local, stored) })
+        advanceUntilIdle()
+        assertEquals(listOf(local, updated), (model.state.value as GraphTypeSelectionState.Ready).graphs)
+    }
+
+    @Test
+    fun `merge deduplicates each source by semantic version and prefers stored bytes on ties`() {
+        val local = graph("shared", "5.10.0")
+        val catalogOnly = graph("catalog-only")
+        val result = mergeGraphOptions(
+            listOf(graph("shared", "5.2.0"), local),
+            listOf(graph("shared", "5.9.0"), graph("shared", "5.10.0"), catalogOnly),
+        )
+        assertEquals(listOf(local, catalogOnly), result)
+        assertSame(local, result.first())
+        assertEquals("5.10.0", mergeGraphOptions(
+            listOf(graph("shared", "5.10.0-beta.1")), listOf(local),
+        ).single().packageData.version)
+    }
+
+    @Test
+    fun `database failure does not prevent loading catalog options`() = runTest(dispatcher) {
+        val catalog = listOf(graph("catalog"))
+        val repository = object : GraphCatalogRepository {
+            override fun graphs() = flow { emit(catalog) }
+        }
+        val model = GraphTypeSelectionViewModel(repository, engine, dispatcher, { error("database unavailable") })
+        advanceUntilIdle()
+        assertEquals(GraphTypeSelectionState.Ready(catalog), model.state.value)
     }
 }

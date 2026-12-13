@@ -33,6 +33,7 @@ import com.samco.trackandgraph.data.database.dto.LineGraphCreateRequest
 import com.samco.trackandgraph.data.database.dto.LineGraphUpdateRequest
 import com.samco.trackandgraph.data.database.dto.LineGraphWithFeatures
 import com.samco.trackandgraph.data.database.dto.LuaGraphCreateRequest
+import com.samco.trackandgraph.data.database.dto.LuaGraphPackage
 import com.samco.trackandgraph.data.database.dto.LuaGraphUpdateRequest
 import com.samco.trackandgraph.data.database.dto.LuaGraphWithFeatures
 import com.samco.trackandgraph.data.database.dto.PieChart
@@ -179,6 +180,9 @@ interface GraphHelper {
     suspend fun getBarChartByGraphStatId(graphStatId: Long): BarChart?
 
     suspend fun getLuaGraphByGraphStatId(graphStatId: Long): LuaGraphWithFeatures?
+
+    /** Packages retained by saved Lua graphs, including locally imported packages. */
+    suspend fun getLuaGraphPackages(): List<LuaGraphPackage>
 
     suspend fun getGraphsAndStatsByGroupIdSync(groupId: Long): List<GraphOrStat>
 

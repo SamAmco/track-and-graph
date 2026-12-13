@@ -134,6 +134,8 @@ internal interface GraphDao {
 
     fun getLuaGraphPackage(packageId: String, version: String): LuaGraphPackage?
 
+    fun getLuaGraphPackages(): List<LuaGraphPackage>
+
     fun updateLuaGraph(luaGraph: LuaGraph)
 
     fun getLuaGraphByGraphStatId(graphStatId: Long): LuaGraphWithFeatures?

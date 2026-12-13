@@ -7,6 +7,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
 import com.samco.trackandgraph.graphstatinput.catalog.CatalogGraph
 import com.samco.trackandgraph.graphstatinput.catalog.GraphCatalogRepository
+import com.samco.trackandgraph.graphstatinput.catalog.GraphCatalogParser
+import com.samco.trackandgraph.data.interactor.DataInteractor
 import com.samco.trackandgraph.data.lua.LuaEngine
 import com.samco.trackandgraph.data.lua.dto.LuaValueAccessor
 import com.samco.trackandgraph.data.lua.dto.LuaValueHandle
@@ -21,6 +23,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
+import io.github.z4kn4fein.semver.toVersion
 
 sealed interface GraphTypeSelectionState {
     data object Loading : GraphTypeSelectionState
@@ -28,11 +31,22 @@ sealed interface GraphTypeSelectionState {
 }
 
 @HiltViewModel
-class GraphTypeSelectionViewModel @Inject constructor(
+class GraphTypeSelectionViewModel internal constructor(
     private val repository: GraphCatalogRepository,
     private val luaEngine: LuaEngine,
-    @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
+    private val defaultDispatcher: CoroutineDispatcher,
+    private val loadStoredGraphs: suspend () -> List<CatalogGraph>,
 ) : ViewModel() {
+    @Inject constructor(
+        repository: GraphCatalogRepository,
+        luaEngine: LuaEngine,
+        @DefaultDispatcher defaultDispatcher: CoroutineDispatcher,
+        dataInteractor: DataInteractor,
+        parser: GraphCatalogParser,
+    ) : this(repository, luaEngine, defaultDispatcher, {
+        parser.parseStoredPackages(dataInteractor.getLuaGraphPackages())
+    })
+
     private val _state = MutableStateFlow<GraphTypeSelectionState>(GraphTypeSelectionState.Loading)
     val state = _state.asStateFlow()
 
@@ -51,17 +65,35 @@ class GraphTypeSelectionViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
+            val storedGraphs = try {
+                loadStoredGraphs()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Could not load stored graph packages")
+                emptyList()
+            }
+            if (storedGraphs.isNotEmpty()) {
+                _state.value = GraphTypeSelectionState.Ready(mergeGraphOptions(storedGraphs, emptyList()))
+            }
             try {
-                repository.graphs().collect { _state.value = GraphTypeSelectionState.Ready(it) }
+                repository.graphs().collect {
+                    _state.value = GraphTypeSelectionState.Ready(mergeGraphOptions(storedGraphs, it))
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Timber.w(e, "Could not load graph catalog")
-                // Native graphs and the manual Lua tools remain usable even on first-launch failure.
-                if (_state.value == GraphTypeSelectionState.Loading) {
-                    _state.value = GraphTypeSelectionState.Ready(emptyList(), loadFailed = true)
-                }
+                // Keep local choices usable offline; a failed refresh must not discard cached choices.
+                val current = _state.value as? GraphTypeSelectionState.Ready
+                _state.value = GraphTypeSelectionState.Ready(current?.graphs.orEmpty(), loadFailed = true)
             }
         }
     }
 }
+
+/** Highest supported semantic version per ID; stored bytes win equal-version ties, as on save. */
+internal fun mergeGraphOptions(stored: List<CatalogGraph>, catalog: List<CatalogGraph>): List<CatalogGraph> =
+    (stored + catalog).groupBy { it.packageData.packageId }.values.map { versions ->
+        versions.maxBy { it.packageData.version.toVersion() }
+    }
