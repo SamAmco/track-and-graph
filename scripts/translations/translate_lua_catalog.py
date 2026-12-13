@@ -12,9 +12,9 @@ from pathlib import Path
 from languages import SUPPORTED_TARGETS, TranslationTarget
 from lua_catalog import (
     CopyField, LuaTranslationError, batches, parse_response_with_repair,
-    recover_items, render_failure, render_table,
+    recover_items, render_failure, render_table, source_manifest, validate_values, lua_string,
 )
-from providers.base import TranslatorError
+from providers.base import Translator, TranslatorError
 from lua_translation_sources import source_adapter
 from translation_runtime import add_provider_arguments, create_translator, load_domain_brief, parse_target
 
@@ -41,6 +41,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--function", help="regenerate every inline field for one function")
+    group.add_argument("--graph", help="regenerate the complete strings map for one graph package")
     group.add_argument("--shared", action="store_true", help="translate shared-copy records")
     parser.add_argument("--shared-key", action="append", help="with --shared, translate only this key; repeatable")
     parser.add_argument("--all-shared", action="store_true", help="with --shared, include already complete records")
@@ -60,8 +61,8 @@ def main() -> int:
     if args.all_shared and not args.shared:
         parser.error("--all-shared requires --shared")
 
-    kind = "shared" if args.shared else "functions"
-    selector = args.function
+    kind = "shared" if args.shared else "graphs" if args.graph else "functions"
+    selector = args.graph or args.function
     fields = source_adapter(kind).extract(selector)
     targets = tuple(args.target) if args.target else SUPPORTED_TARGETS
     if args.shared_key:
@@ -77,20 +78,56 @@ def main() -> int:
         print("No copy requires translation.")
         return 0
 
+    output_root = args.output_dir / kind
+    if selector:
+        if Path(selector).name != selector or selector in (".", ".."):
+            parser.error("source ID must be a single directory name")
+        output_root /= selector
+    return generate_draft(
+        fields, source=source_manifest(kind, selector, fields), targets=targets,
+        output_root=output_root, domain=load_domain_brief(args.domain_brief),
+        translator=create_translator(args.provider, args.model),
+        batch_characters=args.batch_characters, workers=args.workers,
+        reuse_responses=args.reuse_responses,
+    )
+
+
+def retained_response(path: Path, source: dict, fields: list[CopyField], locale: str) -> str | None:
+    """Keep raw provider text bound to the exact English request, including failed responses."""
+    try:
+        envelope = json.loads(path.read_text(encoding="utf-8"))
+        if envelope.get("request") == response_request(source, fields, locale) and isinstance(envelope.get("response"), str):
+            return envelope["response"]
+    except (OSError, ValueError, AttributeError):
+        pass
+    return None
+
+
+def response_request(source: dict, fields: list[CopyField], locale: str) -> dict:
+    return {"source": source, "fields": [field.id for field in fields], "locale": locale}
+
+
+def generate_draft(
+    fields: list[CopyField], *, source: dict, targets: tuple[TranslationTarget, ...],
+    output_root: Path, domain: str, translator: Translator, batch_characters: int = 12000,
+    workers: int = 8, reuse_responses: bool = False,
+) -> int:
+    """Source-independent generation. Writes review artifacts only, never source Lua files."""
+    if not fields or not targets or workers < 1 or batch_characters < 1:
+        raise LuaTranslationError("generation requires fields, targets, and positive worker/batch limits")
+    if len({target.locale for target in targets}) != len(targets) or any(target.locale == "en" for target in targets):
+        raise LuaTranslationError("translation targets must be distinct non-English locales")
     locales = ["en", *(target.locale for target in targets)]
-    domain = load_domain_brief(args.domain_brief)
-    translator = create_translator(args.provider, args.model)
-    field_batches = batches(fields, args.batch_characters)
-    output_root = args.output_dir / (args.function or "shared")
+    field_batches = batches(fields, batch_characters)
     output_root.mkdir(parents=True, exist_ok=True)
-    retained_draft: dict[str, object] = {}
     draft_path = output_root / "draft.json"
-    if args.reuse_responses and draft_path.exists():
+    retained_draft = {}
+    if reuse_responses and draft_path.exists():
         try:
-            loaded_draft = json.loads(draft_path.read_text(encoding="utf-8"))
-            if loaded_draft.get("kind") == kind and isinstance(loaded_draft.get("translations"), dict):
-                retained_draft = loaded_draft["translations"]
-        except (json.JSONDecodeError, OSError):
+            payload = json.loads(draft_path.read_text(encoding="utf-8"))
+            if payload.get("source") == source and isinstance(payload.get("translations"), dict):
+                retained_draft = payload["translations"]
+        except (OSError, ValueError, AttributeError):
             pass
 
     def translate_target(target: TranslationTarget) -> tuple[str, dict[str, str], list[dict[str, object]], list[str]]:
@@ -98,37 +135,44 @@ def main() -> int:
         usage: list[dict[str, object]] = []
         failures: list[str] = []
         retained_values = retained_draft.get(target.locale)
-        if isinstance(retained_values, dict) and set(retained_values) == {field.id for field in fields} and all(isinstance(value, str) for value in retained_values.values()):
-            return target.locale, retained_values, usage, failures
-        retained = output_root / f"{target.locale}.batch-1.response.json"
-        if args.reuse_responses and retained.exists():
+        if isinstance(retained_values, dict):
             try:
-                values, repaired = parse_response_with_repair(fields, retained.read_text(encoding="utf-8"))
-                notes = ["repaired one JSON syntax error locally"] if repaired else []
-                return target.locale, values, usage, notes
+                return target.locale, validate_values(fields, retained_values), usage, failures
+            except LuaTranslationError:
+                pass
+        # A previously complete one-batch response remains reusable after reducing batch size.
+        retained = retained_response(output_root / f"{target.locale}.batch-1.response.json", source, fields, target.locale) if reuse_responses else None
+        if retained is not None:
+            try:
+                values, repaired = parse_response_with_repair(fields, retained)
+                return target.locale, values, usage, ["repaired one JSON syntax error locally"] if repaired else []
             except LuaTranslationError:
                 pass
         for index, batch in enumerate(field_batches, 1):
-            raw_path = output_root / f"{target.locale}.batch-{index}.response.json"
-            if args.reuse_responses and raw_path.exists():
+            response_path = output_root / f"{target.locale}.batch-{index}.response.json"
+            raw = retained_response(response_path, source, batch, target.locale) if reuse_responses else None
+            if raw is not None:
                 try:
-                    values, repaired = parse_response_with_repair(batch, raw_path.read_text(encoding="utf-8"))
+                    values, repaired = parse_response_with_repair(batch, raw)
                     translated.update(values)
                     if repaired:
                         failures.append(f"batch {index}: repaired one JSON syntax error locally")
                     continue
                 except LuaTranslationError:
                     pass
+            raw = ""
             try:
                 result = translator.translate(instructions=instructions(target, domain), source_text=source_json(batch))
-                raw_path.write_text(result.text, encoding="utf-8")
+                raw = result.text
+                response_path.write_text(json.dumps({
+                    "request": response_request(source, batch, target.locale), "response": raw,
+                }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                 usage.append(result.usage)
-                values, repaired = parse_response_with_repair(batch, result.text)
+                values, repaired = parse_response_with_repair(batch, raw)
                 translated.update(values)
                 if repaired:
                     failures.append(f"batch {index}: repaired one JSON syntax error locally")
             except (TranslatorError, LuaTranslationError) as error:
-                raw = raw_path.read_text(encoding="utf-8") if raw_path.exists() else ""
                 recovered = recover_items(raw, {field.id for field in batch})
                 failure_path = output_root / f"{target.locale}.batch-{index}.failure.lua"
                 failure_path.write_text(render_failure(batch, recovered, target.locale, str(error)), encoding="utf-8")
@@ -137,22 +181,25 @@ def main() -> int:
 
     results: dict[str, dict[str, str]] = {}
     had_failure = False
-    with concurrent.futures.ThreadPoolExecutor(max_workers=min(args.workers, len(targets))) as executor:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(workers, len(targets))) as executor:
         futures = {executor.submit(translate_target, target): target for target in targets}
         for future in concurrent.futures.as_completed(futures):
             target = futures[future]
             locale, values, usage, failures = future.result()
             results[locale] = values
-            had_failure = had_failure or bool([f for f in failures if "repaired one" not in f])
+            had_failure = had_failure or any("repaired one" not in failure for failure in failures)
             print(json.dumps({"locale": locale, "language": target.language, "translated": len(values), "failures": failures, "request_usage": usage}, ensure_ascii=False))
 
-    complete_fields = [field for field in fields if all(field.id in results.get(locale, {}) for locale in (target.locale for target in targets))]
-    draft: dict[str, object] = {"kind": kind, "locales": [target.locale for target in targets], "translations": results}
+    complete_fields = [field for field in fields if all(field.id in results.get(target.locale, {}) for target in targets)]
+    draft = {"source": source, "locales": [target.locale for target in targets], "translations": results}
     draft_path.write_text(json.dumps(draft, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    lua_lines = ["-- Generated translation draft. Review before copying into source."]
+    lua_lines = ["-- Generated translation draft. Review before copying into source.", "return {"]
     for field in complete_fields:
         translated = {locale: results[locale][field.id] for locale in results}
-        lua_lines.extend([f"-- {field.id}", render_table(field.source, translated, locales, ""), ""])
+        table = render_table(field.source, translated, locales, "\t")
+        # The complete keyed map is directly usable as a graph strings.lua preview.
+        lua_lines.append(f"\t[{lua_string(field.id)}] = {table},")
+    lua_lines.append("}\n")
     (output_root / "draft.lua").write_text("\n".join(lua_lines), encoding="utf-8")
     print(json.dumps({"summary": {"fields": len(fields), "complete_fields": len(complete_fields), "targets": len(targets), "batches_per_target": len(field_batches), "output": str(output_root), "failed": had_failure}}, ensure_ascii=False))
     return int(had_failure or len(complete_fields) != len(fields))

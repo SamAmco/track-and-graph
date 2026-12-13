@@ -5,8 +5,8 @@ local json = require("tools.lib.json")
 
 local mode = arg[1]
 local requested = arg[2]
-if mode ~= "functions" and mode ~= "shared" then
-	error("Usage: lua tools/export-translatable-copy.lua functions [FUNCTION_ID] | shared [KEY]")
+if mode ~= "functions" and mode ~= "shared" and mode ~= "graphs" then
+	error("Usage: lua tools/export-translatable-copy.lua functions [ID] | shared [KEY] | graphs ID [ROOT]")
 end
 
 local function english(value, context)
@@ -29,6 +29,23 @@ if mode == "shared" then
 		end
 	end
 	if requested and #output.items == 0 then error("Unknown shared translation key: " .. requested) end
+elseif mode == "graphs" then
+	assert(requested, "Graph translation requires one graph ID")
+	local loader = require("tools.lib.package-loader")
+	local graph_strings = require("tools.lib.graph-strings")
+	for _, root in ipairs(traversal.find_packages(arg[3] or "src/community/graphs")) do
+		local descriptor = loader.load(root)
+		if descriptor.id == requested then
+			local strings = graph_strings.read(root)
+			local fields = {}
+			for key, value in pairs(strings) do
+				fields[#fields + 1] = { id = key, source = value.en, markdown = false }
+			end
+			table.sort(fields, function(a, b) return a.id < b.id end)
+			output.items[#output.items + 1] = { id = requested, path = root .. "/strings.lua", fields = fields }
+		end
+	end
+	assert(#output.items == 1, "Expected exactly one graph with ID: " .. requested)
 else
 	local files = traversal.find_scripts(traversal.SCRIPT_TYPE.FUNCTIONS)
 	table.sort(files)

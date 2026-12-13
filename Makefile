@@ -42,7 +42,7 @@ announcement-validate:
 	@jsonschema-cli validate announcements/index.schema.json -i announcements/index.json
 	@python3 -B scripts/announcement_index.py validate
 
-.PHONY: translations-audit translations-apply-failure translations-baseline translations-generate translations-test translations-validate fastlane-translations-generate frameit-translations-generate lua-translations-function lua-translations-shared lua-translations-apply
+.PHONY: translations-audit translations-apply-failure translations-baseline translations-generate translations-test translations-validate fastlane-translations-generate frameit-translations-generate lua-translations-function lua-translations-graph lua-translations-shared lua-translations-apply
 ## translations-audit: Report missing, stale, and target-only Android translations without modifying files.
 translations-audit:
 	@python3 -B scripts/translations/translate_app_resources.py audit $(TRANSLATION_ARGS)
@@ -82,6 +82,11 @@ frameit-translations-generate:
 lua-translations-function:
 	@test -n "$(FUNCTION)" || (echo "Usage: make lua-translations-function FUNCTION=<id> [TRANSLATION_ARGS=...]" && exit 1)
 	@python3 -B scripts/translations/translate_lua_catalog.py --function "$(FUNCTION)" $(TRANSLATION_ARGS)
+
+## lua-translations-graph: Generate a complete strings.lua translation draft for GRAPH (paid API calls).
+lua-translations-graph:
+	@test -n "$(GRAPH)" || (echo "Usage: make lua-translations-graph GRAPH=<id> [TRANSLATION_ARGS=...]" && exit 1)
+	@python3 -B scripts/translations/translate_lua_catalog.py --graph "$(GRAPH)" $(TRANSLATION_ARGS)
 
 ## lua-translations-shared: Generate draft code for incomplete shared Lua translations (paid API calls).
 lua-translations-shared:

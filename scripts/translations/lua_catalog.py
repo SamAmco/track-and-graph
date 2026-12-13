@@ -20,6 +20,25 @@ class CopyField:
     source: str
     markdown: bool
     existing_locales: frozenset[str] = frozenset()
+    lua_format: bool = False
+
+
+def source_manifest(kind: str, selector: str | None, fields: Iterable[CopyField]) -> dict:
+    """An English snapshot carried by drafts, not persistent incremental translation state."""
+    return {"kind": kind, "selector": selector, "fields": {
+        field.id: {"english": field.source, "markdown": field.markdown, "lua_format": field.lua_format}
+        for field in fields
+    }}
+
+
+def lua_format_tokens(text: str) -> list[str]:
+    return re.findall(r"%%|%[-+ #0]*\d*(?:\.\d+)?[cdiouxXaAeEfgGqs]", text)
+
+
+def validate_values(fields: Iterable[CopyField], values: dict[str, str]) -> dict[str, str]:
+    return parse_response(fields, json.dumps({"translations": [
+        {"id": key, "value": value} for key, value in values.items()
+    ]}, ensure_ascii=False))
 
 
 def parse_response(fields: Iterable[CopyField], response_text: str) -> dict[str, str]:
@@ -43,6 +62,8 @@ def parse_response(fields: Iterable[CopyField], response_text: str) -> dict[str,
             raise LuaTranslationError(f"duplicate translation id: {identifier}")
         if not isinstance(value, str) or not value.strip():
             raise LuaTranslationError(f"translation {identifier} must be a non-empty string")
+        if expected[identifier].lua_format and lua_format_tokens(value) != lua_format_tokens(expected[identifier].source):
+            raise LuaTranslationError(f"translation {identifier} changed Lua format placeholders")
         if expected[identifier].markdown:
             failures = validate_markdown(expected[identifier].source, value).failures
             if failures:
@@ -102,12 +123,15 @@ def batches(fields: Iterable[CopyField], max_characters: int) -> list[list[CopyF
 
 
 def lua_string(value: str, indent: str = "") -> str:
-    if "\n" not in value:
-        return json.dumps(value, ensure_ascii=False)
+    if "\n" not in value or "\r" in value:
+        escapes = {'"': '\\"', "\\": "\\\\", "\n": "\\n", "\r": "\\r", "\t": "\\t"}
+        return '"' + "".join(
+            escapes.get(char, f"\\{ord(char):03d}" if ord(char) < 32 else char) for char in value
+        ) + '"'
     equals = ""
     while f"]{equals}]" in value:
         equals += "="
-    return f"[{equals}[\n{value.rstrip()}\n{indent}]{equals}]"
+    return f"[{equals}[\n{value}]{equals}]"
 
 
 def render_table(source: str, translations: dict[str, str], locales: Iterable[str], indent: str) -> str:
