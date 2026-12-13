@@ -1,19 +1,13 @@
-"""Extraction, validation, rendering, and application for Lua catalog copy."""
+"""Source-independent Lua translation fields, response validation, and draft rendering."""
 
 from __future__ import annotations
 
 import json
 import re
-import subprocess
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Iterable
 
 from markdown_validation import validate_markdown
-
-
-REPO_ROOT = Path(__file__).resolve().parents[2]
-LUA_ROOT = REPO_ROOT / "lua"
 
 
 class LuaTranslationError(ValueError):
@@ -25,34 +19,7 @@ class CopyField:
     id: str
     source: str
     markdown: bool
-    function_id: str | None = None
-    path: str | None = None
     existing_locales: frozenset[str] = frozenset()
-
-
-def export_copy(kind: str, selector: str | None = None) -> list[CopyField]:
-    command = ["lua", "tools/export-translatable-copy.lua", kind]
-    if selector:
-        command.append(selector)
-    result = subprocess.run(command, cwd=LUA_ROOT, text=True, capture_output=True, check=False)
-    if result.returncode:
-        raise LuaTranslationError(result.stderr.strip() or result.stdout.strip())
-    payload = json.loads(result.stdout)
-    fields: list[CopyField] = []
-    if kind == "shared":
-        for item in payload["items"]:
-            fields.append(CopyField(
-                item["id"], item["source"], False,
-                existing_locales=frozenset(item.get("existing", {})),
-            ))
-    else:
-        for function in payload["items"]:
-            for field in function["fields"]:
-                fields.append(CopyField(
-                    f'{function["id"]}/{field["id"]}', field["source"],
-                    bool(field["markdown"]), function["id"], function["path"],
-                ))
-    return fields
 
 
 def parse_response(fields: Iterable[CopyField], response_text: str) -> dict[str, str]:
@@ -176,121 +143,3 @@ def recover_items(response_text: str, expected_ids: set[str]) -> dict[str, str]:
         if isinstance(item, dict) and set(item) == {"id", "value"} and item["id"] in expected_ids and isinstance(item["value"], str):
             recovered[item["id"]] = item["value"]
     return recovered
-
-
-def _matching_brace(source: str, opening: int) -> int:
-    depth = 0
-    index = opening
-    while index < len(source):
-        if source.startswith("--", index):
-            long_comment = re.match(r"--\[(=*)\[", source[index:])
-            if long_comment:
-                closing = "]" + long_comment.group(1) + "]"
-                end = source.find(closing, index + long_comment.end())
-                index = len(source) if end < 0 else end + len(closing)
-            else:
-                end = source.find("\n", index)
-                index = len(source) if end < 0 else end + 1
-            continue
-        long_string = re.match(r"\[(=*)\[", source[index:])
-        if long_string:
-            closing = "]" + long_string.group(1) + "]"
-            end = source.find(closing, index + long_string.end())
-            if end < 0:
-                raise LuaTranslationError("unterminated Lua long string")
-            index = end + len(closing)
-            continue
-        if source[index] in "'\"":
-            quote = source[index]
-            index += 1
-            while index < len(source):
-                if source[index] == "\\":
-                    index += 2
-                elif source[index] == quote:
-                    index += 1
-                    break
-                else:
-                    index += 1
-            continue
-        if source[index] == "{":
-            depth += 1
-        elif source[index] == "}":
-            depth -= 1
-            if depth == 0:
-                return index
-        index += 1
-    raise LuaTranslationError("unterminated Lua table")
-
-
-def _assignment_spans(source: str, name: str) -> list[tuple[int, int, str]]:
-    spans: list[tuple[int, int, str]] = []
-    for match in re.finditer(rf"(?m)^(?P<indent>[ \t]*){re.escape(name)}\s*=\s*(?P<open>\{{)", source):
-        opening = match.start("open")
-        spans.append((opening, _matching_brace(source, opening) + 1, match.group("indent")))
-    return spans
-
-
-def apply_function_translations(
-    source: str,
-    fields: list[CopyField],
-    translations: dict[str, dict[str, str]],
-    locales: list[str],
-) -> str:
-    replacements: list[tuple[int, int, str]] = []
-    by_suffix = {field.id.split("/", 1)[1]: field for field in fields}
-    for name in ("title", "description"):
-        spans = _assignment_spans(source, name)
-        if len(spans) != 1:
-            raise LuaTranslationError(f"expected exactly one {name} translation table")
-        field = by_suffix[name]
-        start, end, indent = spans[0]
-        values = {locale: translations[locale][field.id] for locale in locales if locale != "en"}
-        replacements.append((start, end, render_table(field.source, values, locales, indent)))
-
-    config_fields = [field for field in fields if "/config/" in field.id]
-    name_spans = _assignment_spans(source, "name")
-    if len(name_spans) != len(config_fields):
-        raise LuaTranslationError(
-            f"expected {len(config_fields)} inline config name tables, found {len(name_spans)}"
-        )
-    for field, (start, end, indent) in zip(config_fields, name_spans, strict=True):
-        values = {locale: translations[locale][field.id] for locale in locales if locale != "en"}
-        replacements.append((start, end, render_table(field.source, values, locales, indent)))
-
-    for start, end, replacement in sorted(replacements, reverse=True):
-        source = source[:start] + replacement + source[end:]
-    return source
-
-
-def apply_shared_translations(
-    source: str,
-    fields: list[CopyField],
-    translations: dict[str, dict[str, str]],
-    locales: list[str],
-) -> str:
-    replacements: list[tuple[int, int, str]] = []
-    for field in fields:
-        id_match = re.search(rf'_id\s*=\s*{re.escape(json.dumps(field.id))}', source)
-        if not id_match:
-            raise LuaTranslationError(f"could not locate shared record {field.id}")
-        candidates: list[tuple[int, int]] = []
-        for opening in (match.start() for match in re.finditer(r"\{", source[:id_match.start()])):
-            closing = _matching_brace(source, opening) + 1
-            if closing >= id_match.end():
-                candidates.append((opening, closing))
-        if not candidates:
-            raise LuaTranslationError(f"could not locate table for shared record {field.id}")
-        start, end = min(candidates, key=lambda span: span[1] - span[0])
-        line_start = source.rfind("\n", 0, start) + 1
-        indent = source[line_start:start]
-        if indent.strip():
-            indent = "\t"
-        values = {"en": field.source, **{locale: translations[locale][field.id] for locale in locales if locale != "en"}}
-        lines = ["{", f'{indent}\t_id = {json.dumps(field.id, ensure_ascii=False)},']
-        for locale in locales:
-            lines.append(f'{indent}\t["{locale}"] = {lua_string(values[locale], indent + "\t")},')
-        lines.append(indent + "}")
-        replacements.append((start, end, "\n".join(lines)))
-    for start, end, replacement in sorted(replacements, reverse=True):
-        source = source[:start] + replacement + source[end:]
-    return source
