@@ -11,10 +11,11 @@ from pathlib import Path
 
 from languages import SUPPORTED_TARGETS, TranslationTarget
 from lua_catalog import (
-    CopyField, LuaTranslationError, batches, export_copy, parse_response_with_repair,
+    CopyField, LuaTranslationError, batches, parse_response_with_repair,
     recover_items, render_failure, render_table,
 )
 from providers.base import TranslatorError
+from lua_translation_sources import source_adapter
 from translation_runtime import add_provider_arguments, create_translator, load_domain_brief, parse_target
 
 
@@ -61,7 +62,7 @@ def main() -> int:
 
     kind = "shared" if args.shared else "functions"
     selector = args.function
-    fields = export_copy(kind, selector)
+    fields = source_adapter(kind).extract(selector)
     targets = tuple(args.target) if args.target else SUPPORTED_TARGETS
     if args.shared_key:
         wanted = set(args.shared_key)
