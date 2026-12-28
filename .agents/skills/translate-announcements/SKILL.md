@@ -17,7 +17,7 @@ so failures can be inspected and repaired in place.
 
 ## Before translating
 
-1. Read `docs/knowledge-base/release-changelogs.md` and inspect the relevant
+1. Read `docs/knowledge-base/distribution.md` and inspect the relevant
    `announcements/<directory>/en.md`.
    Refuse to translate while it contains the
    `REVIEW-ONLY-COMMITS` marker; that private commit inventory must be removed

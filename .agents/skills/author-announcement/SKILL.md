@@ -10,7 +10,7 @@ requested workflow; do not make paid API calls while authoring.
 
 ## Establish the scope
 
-- Read `docs/knowledge-base/release-changelogs.md`, `announcements/index.json`'s
+- Read `docs/knowledge-base/distribution.md`, `announcements/index.json`'s
   `announcements` object, and a relevant previous English announcement.
 - Establish the content being announced and minimum app version that supports
   it. New announcements take a revision above the current maximum; preserve an

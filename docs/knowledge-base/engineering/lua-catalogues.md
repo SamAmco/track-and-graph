@@ -1,0 +1,78 @@
+# Lua catalogues and package identity
+
+## Selection and saved graphs
+
+For [in-app selection](../product/scripting.md), combine valid stored
+packages, including local imports, with the latest verified catalogue.
+`GraphTypeSelectionViewModel` chooses the highest supported semantic
+version per ID. Stored bytes win ties because database insertion keeps the
+first archive for an identity. Existing graphs stay pinned. Display priority
+belongs to the descriptor. Break ties by stable ID so changing language
+doesn't reorder tiles.
+
+`ProductionGraphCatalogRepository` can show a verified cache before refresh.
+Keep ZIP, signature and ETag together. A cached catalogue can remain useful
+offline or after an endpoint changes, but its ETag only applies to its URL.
+Verify before parsing or executing Lua. Filter by [API level](lua-compatibility.md)
+before evaluating packages. Check descriptor identity against the index.
+A broken package shouldn't hide good entries. A failed refresh shouldn't
+evict a working catalogue. See `GraphCatalogParserTest` and
+`ProductionGraphCatalogRepositoryTest`.
+
+An icon failure should leave the graph selectable. Image icons are exact
+case-sensitive binary asset paths. Canvas icons run without graph inputs
+on the [original VM](lua-execution.md) after measurement. Resolve theme
+tokens at draw time so a theme change doesn't require rerunning Lua.
+
+## Graph catalog packaging and signing
+
+Only `package/` contents ship, with `main.lua` at archive root. The outer
+`community-graphs.zip` contains `catalog.json` and individual archives.
+Keep translated titles inside packages. Incompatible index changes need a
+new endpoint to preserve released clients. Packing evaluates trusted source
+modules and provides no sandbox for arbitrary downloads.
+
+Changed archive bytes require a new version. Retain the previous published
+catalogue locally because `pack-graphs.lua` checks against that artifact.
+Normalise metadata before compression for reproducible bytes. Direct ZIP
+creation can include varying file times. Match path and size checks in
+`LuaScriptAccessor.kt`. Use DEFLATE because stored entries
+with data descriptors can break Android streaming readers. See `zip.lua`
+and `make lua-test-tools` for archive and temporary-key tests.
+
+The [Make targets](../../../Makefile) rebuild before signing. Direct publish
+scripts sign existing files. Debug builds load signed assets locally and
+need reinstalling after changes. Both catalogues resolve public keys under
+`assets/catalog-keys/`. Keep private keys outside the app. Production uses
+the configured `.private-key-path`. Publish the matching catalogue and
+signature from [lua/catalog](../../../lua/catalog) together. Signing alone
+doesn't deploy them.
+
+The optional machine-local `tng-lua-dev` helper uses the Lua graph row ID,
+not the graph-stat ID. It bypasses immutability and changes **every** graph
+sharing that version on the test device. Preserve the [staged restore
+protocol](database.md#backup-and-restore). Native API edits require rebuilding.
+
+## Localisation
+
+Keep graph translations in package-root `strings.lua`. Pass tables through
+to the app for language and script matching with explicit English fallback.
+Table order doesn't determine fallback.
+
+Edit [function sources](../../../lua/src/community/functions), never generated
+catalogue output. Categories and enum options use shared underscore keys.
+The runtime can parse more enum shapes than catalogue validation supports.
+`lua-validate-functions` checks all manifest languages and unique titles.
+`lua-detect-changes` checks version bumps against the previous catalogue.
+
+A saved node retains the script and complete locale maps for the shared
+keys it used. Pasted scripts can lack that lookup table. Keep unresolved
+enum options visible as raw keys. Declaring `version` also hides the editor
+even on a pasted script. See `LuaFunctionMetadataAdapter`.
+
+[Explicitly requested translations](../localization.md) target one function
+or incomplete shared records. Draft export reads `shared-translations-data.lua`
+so English-only drafts needn't weaken release checks. Review drafts in
+`build/translation-drafts/lua` before the separate offline
+`lua-translations-apply` step. It resolves IDs against current source and
+requires complete suites.
