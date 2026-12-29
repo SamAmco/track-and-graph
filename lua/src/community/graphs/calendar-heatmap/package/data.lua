@@ -20,17 +20,22 @@ local function start_of_day(date)
 	}
 end
 
-local function ordered_sources(sources)
+local function ordered_sources(sources, state)
 	local result = {}
-	for _, source in pairs(sources) do
-		table.insert(result, source)
-	end
-	table.sort(result, function(left, right)
-		if left.index == right.index then
-			return left.name < right.name
+	if state and state.sources then
+		for index, config in ipairs(state.sources) do
+			local key = state.feature_inputs_initialized and index or config.key or index
+			local source = sources["source_" .. key]
+			if source then
+				table.insert(result, { source = source, config = config })
+			end
 		end
-		return left.index < right.index
-	end)
+	else
+		for _, source in pairs(sources) do
+			table.insert(result, { source = source })
+		end
+		table.sort(result, function(a, b) return a.source.index < b.source.index end)
+	end
 	return result
 end
 
@@ -138,11 +143,12 @@ return function(params)
 	elseif state and state.sample_ending_at == "NOW" then
 		ending_at = core.time().timestamp
 	end
-	local ordered = ordered_sources(sources)
+	local ordered = ordered_sources(sources, state)
 	local first_points, latest_timestamp = {}, nil
 	-- Inputs are newest-first. Peek once per source to share the same endpoint and
 	-- cutoff across sources without buffering history or executing an iterator twice.
-	for index, source in ipairs(ordered) do
+	for index, input in ipairs(ordered) do
+		local source = input.source
 		local first = source.dp()
 		first_points[index] = first
 		if first and (latest_timestamp == nil or first.timestamp > latest_timestamp) then
@@ -155,8 +161,9 @@ return function(params)
 	local source_data = {}
 	local earliest, latest
 
-	for index, source in ipairs(ordered) do
-		local configured_source = state and state.sources and state.sources[index]
+	for index, input in ipairs(ordered) do
+		local source = input.source
+		local configured_source = input.config
 		local color = configured_source and configured_source.color
 			or default_color(index)
 		local first, last

@@ -34,22 +34,40 @@ local function dropdown_setting(state, field, label, choices, on_selected, selec
 	})
 end
 
-local function initial_sources(feature_map)
-	local sources = {}
-	if feature_map == nil then return sources end
-	if feature_map.source ~= nil then
-		sources[1] = { selection = feature_map.source, color = default_color(1) }
-		return sources
+-- A reopened configuration gets a new state table. The feature map describes
+-- that opening snapshot only, so never reapply it after the user edits a card.
+local current_state
+local function reconcile_sources(state, feature_map)
+	if current_state == state then return end
+	current_state = state
+	if #state.sources == 0 then
+		for input, selection in pairs(feature_map) do
+			local key = tonumber(input:match("^source_(%d+)$")) or (input == "source" and 1)
+			if key then
+				table.insert(state.sources, { key = key, selection = selection, color = default_color(key) })
+			end
+		end
+		table.sort(state.sources, function(a, b) return a.key < b.key end)
+	else
+		for index = #state.sources, 1, -1 do
+			local source = state.sources[index]
+			-- Earlier packages bound inputs by position even when UI keys had gaps.
+			if state.feature_inputs_initialized then source.key = index end
+			local selection = feature_map["source_" .. source.key]
+			if selection then
+				if source.name and source.name.text == source.selection.name and selection.name ~= source.selection.name then
+					source.name = ui.text_field_value(selection.name or "")
+				end
+				source.selection = selection
+			else
+				table.remove(state.sources, index)
+			end
+		end
 	end
-	local index = 1
-	while feature_map["source_" .. index] ~= nil do
-		sources[index] = {
-			selection = feature_map["source_" .. index],
-			color = default_color(index),
-		}
-		index = index + 1
+	state.feature_inputs_initialized = nil
+	for _, source in ipairs(state.sources) do
+		state.next_source_key = math.max(state.next_source_key, source.key)
 	end
-	return sources
 end
 
 local function valid_range(source)
@@ -72,10 +90,6 @@ local function range_field(source, field, label)
 end
 
 local function source_row(state, index, source)
-	if source.key == nil then
-		state.next_source_key = state.next_source_key + 1
-		source.key = state.next_source_key
-	end
 	local source_key = source.key
 	source.name = ui.text_field_value(source.name or (source.selection and source.selection.name) or "")
 	source.mode = source.mode or "BINARY"
@@ -192,7 +206,8 @@ local function add_source_control(state)
 				selectable_types = { ui.SELECTABLE_ITEM_TYPE.FEATURE },
 				on_feature_selected = function(selection)
 					local index = #state.sources + 1
-					state.sources[index] = { selection = selection, color = default_color(index) }
+					state.next_source_key = state.next_source_key + 1
+					state.sources[index] = { key = state.next_source_key, selection = selection, color = default_color(index) }
 					close()
 				end,
 				on_dismiss_request = close,
@@ -242,15 +257,12 @@ end
 return function(params)
 	local state = params.state
 	state = initial_state(state)
-	if state.feature_inputs_initialized ~= true then
-		state.sources = initial_sources(params.feature_map)
-		state.feature_inputs_initialized = true
-	end
+	reconcile_sources(state, params.feature_map or {})
 	local configuration_error = #state.sources == 0 and strings.feature_required or nil
 	local feature_inputs = {}
 	local source_controls = {}
 	for index, source in ipairs(state.sources) do
-		feature_inputs[index] = { key = "source_" .. index, feature_id = source.selection.id }
+		feature_inputs[index] = { key = "source_" .. source.key, feature_id = source.selection.id }
 		source_controls[index] = source_row(state, index, source)
 		if source.mode == "RANGE" and not valid_range(source) then configuration_error = strings.invalid_range end
 	end

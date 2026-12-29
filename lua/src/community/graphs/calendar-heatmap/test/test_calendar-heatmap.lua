@@ -82,7 +82,8 @@ M.configuration_callbacks_and_json_round_trip = function(h)
     assert(screen.result.configuration_error == nil, "Complete range is valid")
     local saved = screen:save()
     assert(type(saved.sources[1].minimum.text) == "string", "Numeric text persists as text")
-    local reopened = h:configure({ context = portrait, state = saved })
+    local reopened = h:configure({ context = portrait, state = saved,
+        feature_map = { source_1 = saved.sources[1].selection } })
     assert(reopened.state.sources[1].color == 7, "Saved source colour")
     assert(reopened.result.feature_inputs[1].feature_id == 99, "Saved feature selection")
     assert(reopened.state.sources[1].minimum.text == "-3.1253", "Saved range minimum")
@@ -94,7 +95,43 @@ M.configuration_callbacks_and_json_round_trip = function(h)
     reopened:invoke(delete, "on_click")
     assert(#reopened.result.feature_inputs == 1 and reopened.result.feature_inputs[1].feature_id == 123,
         "Deleting the first source preserves the second")
+    assert(reopened.result.feature_inputs[1].key == "source_2")
     assert(reopened:find("source_2") ~= nil, "Source keys remain stable")
+end
+
+M.reconcile_missing_moved_and_duplicate_features_by_key = function(h)
+    local old = { id = 42, name = "Steps", path = "/Steps" }
+    local current = { id = 42, name = "Walk", path = "/Health/Walk" }
+    local state = { sources = {
+        { key = 1, selection = { id = 7 }, color = 1 },
+        { key = 4, selection = old, name = { text = "Steps" }, color = 7 },
+        { key = 2, selection = old, name = { text = "Custom" }, color = 3 },
+    } }
+    local data = h:prepare({ state = state, sources = {
+        source_2 = { point(2026, 11, 14, 1) }, source_4 = { point(2026, 11, 14, 1) },
+    } }).data
+    assert(#data.sources == 2 and data.sources[1].color == 7 and data.sources[2].color == 3)
+    local screen = h:configure({ context = portrait, state = state,
+        feature_map = { source_4 = current, source_2 = current } })
+    local inputs = screen.result.feature_inputs
+    assert(#inputs == 2 and inputs[1].key == "source_4" and inputs[2].key == "source_2")
+    assert(inputs[1].feature_id == 42 and inputs[2].feature_id == 42)
+    assert(screen.state.sources[1].selection.path == "/Health/Walk")
+    assert(screen.state.sources[1].name.text == "Walk" and screen.state.sources[2].name.text == "Custom")
+    screen:invoke("add_source_dialog", "on_feature_selected", old)
+    assert(screen.result.feature_inputs[3].key == "source_5")
+    local empty = h:configure({ context = portrait, state = screen:save(), feature_map = {} })
+    assert(#empty.result.feature_inputs == 0 and empty.result.configuration_error)
+end
+
+M.reopen_positional_inputs_with_gaps_in_old_card_keys = function(h)
+    local selection = { id = 42, name = "Steps" }
+    local saved = { feature_inputs_initialized = true, next_source_key = 3,
+        sources = { { key = 3, selection = selection, color = 5 } } }
+    local data = h:prepare({ state = saved, sources = { source_1 = { point(2026, 11, 14, 1) } } }).data
+    assert(data.sources[1].color == 5)
+    local screen = h:configure({ context = portrait, state = saved, feature_map = { source_1 = selection } })
+    assert(screen.result.feature_inputs[1].key == "source_1" and screen.state.sources[1].color == 5)
 end
 
 M.source_cards_match_the_native_line_graph_layout = function(h)
@@ -136,7 +173,8 @@ M.source_names_follow_features_unless_edited = function(h)
         { id = 123, name = "Mood", path = "/Mood" })
     assert(screen:find("source_name_1").value.text == "Rest", "Preserve custom labels")
     local saved = screen:save()
-    local reopened = h:configure({ context = portrait, state = saved })
+    local reopened = h:configure({ context = portrait, state = saved,
+        feature_map = { source_1 = saved.sources[1].selection } })
     assert(reopened:find("source_name_1").value.text == "Rest", "Persist custom labels")
     assert(type(reopened.state.sources[1].name.mutate) == "function", "Restore editing methods")
 
