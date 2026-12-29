@@ -5,9 +5,20 @@ local M = {}
 local locales, supported = languages.codes(), {}
 for _, locale in ipairs(locales) do supported[locale] = true end
 
-local function format_tokens(text)
-    local tokens = {}
-    for token in text:gmatch("%%[-+ #0]*%d*%.?%d*[cdiouxXaAeEfgGqs%%]") do tokens[#tokens + 1] = token end
+local function format_tokens(text, key, locale)
+    local tokens, position = {}, 1
+    while true do
+        local start = text:find("%", position, true)
+        if not start then break end
+        -- Match at every percent so a stray '%' cannot disappear between valid tokens.
+        local token = text:match("^%%%%", start)
+            or text:match("^%%[-+ #.%d]*[cdiouxXaAeEfgGqs]", start)
+        -- A small integer works for every supported conversion, including %c and %s.
+        assert(token and pcall(string.format, token, 1),
+            "Invalid Lua format for " .. key .. "/" .. locale .. " at byte " .. start)
+        tokens[#tokens + 1] = token
+        position = start + #token
+    end
     return table.concat(tokens, "\0")
 end
 
@@ -20,6 +31,7 @@ function M.read(root)
         assert(type(key) == "string" and key ~= "", "String keys must be non-empty strings: " .. root)
         assert(type(translations) == "table", "Expected a translation table for " .. key)
         assert(type(translations.en) == "string" and translations.en:match("%S"), "Missing English for " .. key)
+        if translations.lua_format == true then format_tokens(translations.en, key, "en") end
         for locale, text in pairs(translations) do
             if locale == "markdown" or locale == "lua_format" then
                 assert(type(text) == "boolean", key .. "." .. locale .. " must be a boolean")
@@ -42,9 +54,9 @@ function M.validate(root, complete, title)
         -- Publishing validates targets. Extraction must still work after an English format
         -- change makes the old target placeholders stale, so this check is not in read().
         if translations.lua_format then
-            local expected = format_tokens(translations.en)
+            local expected = format_tokens(translations.en, key, "en")
             for locale, text in pairs(translations) do
-                if supported[locale] and format_tokens(text) ~= expected then
+                if supported[locale] and locale ~= "en" and format_tokens(text, key, locale) ~= expected then
                     errors[#errors + 1] = "Changed Lua format placeholders for " .. key .. "/" .. locale
                 end
             end

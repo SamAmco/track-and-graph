@@ -266,6 +266,19 @@ test("Make signing targets rebuild before signing", function()
 	end
 end)
 
+test("flagged strings reject malformed English on export and malformed translations on pack", function(directory)
+	local package = graph(directory, "one")
+	for _, malformed in ipairs({ "%s %", "%z %s", "%s %2%", "%999s", "%s %." }) do
+		write(package .. "/strings.lua", string.format('return {title={lua_format=true,en=%q}}', malformed))
+		rejects("Invalid Lua format for title/en", function() graph_strings.read(package) end)
+		write(package .. "/strings.lua", string.format('return {title={lua_format=true,en="%%s",fr=%q}}', malformed))
+		assert(graph_strings.read(package).title.en == "%s")
+		rejects("Invalid Lua format for title/fr", function() catalog.validate_package(package, false) end)
+	end
+	write(package .. "/strings.lua", 'return {title={lua_format=true,en="%.2f%%%s",fr="%.2f%%%s"}}')
+	assert(catalog.validate_package(package, false).id == "test-graph")
+end)
+
 test("every catalog package requires a structured strings map even in debug builds", function(directory)
 	local package = graph(directory, "one")
 	os.remove(package .. "/strings.lua")

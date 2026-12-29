@@ -124,6 +124,13 @@ class GraphTranslationsTest(unittest.TestCase):
             with self.assertRaisesRegex(LuaTranslationError, "placeholders"):
                 validate_values(fields, {"format": value})
 
+    def test_formatter_rejects_unmatched_percent_even_when_all_expected_tokens_remain(self):
+        fields = [CopyField("amount", "%s", False, lua_format=True)]
+        for value in ("%s %", "%z %s", "%s %2%", "%s %.", "%s %%%"):
+            with self.subTest(value=value), self.assertRaisesRegex(LuaTranslationError, "invalid Lua format for amount"):
+                validate_values(fields, {"amount": value})
+        validate_values([CopyField("plain", "100%", False)], {"plain": "100 %"})
+
     def test_fake_provider_generation_preserves_keys_and_reuses_valid_draft(self):
         fields = [CopyField("title", "Title", False), CopyField("help", "Help", False)]
         with tempfile.TemporaryDirectory() as directory:

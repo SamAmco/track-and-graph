@@ -31,8 +31,13 @@ def source_manifest(kind: str, selector: str | None, fields: Iterable[CopyField]
     }}
 
 
-def lua_format_tokens(text: str) -> list[str]:
-    return re.findall(r"%%|%[-+ #0]*\d*(?:\.\d+)?[cdiouxXaAeEfgGqs]", text)
+def lua_format_tokens(text: str, identifier: str) -> list[str]:
+    # The Lua exporter checks each English token with string.format. Account for
+    # every '%' here, including malformed additions between otherwise valid tokens.
+    tokens = re.findall(r"%%|%[-+ #0]*[0-9]*(?:\.[0-9]*)?[cdiouxXaAeEfgGqs]|%", text)
+    if "%" in tokens:
+        raise LuaTranslationError(f"invalid Lua format for {identifier}")
+    return tokens
 
 
 def validate_values(fields: Iterable[CopyField], values: dict[str, str]) -> dict[str, str]:
@@ -62,7 +67,9 @@ def parse_response(fields: Iterable[CopyField], response_text: str) -> dict[str,
             raise LuaTranslationError(f"duplicate translation id: {identifier}")
         if not isinstance(value, str) or not value.strip():
             raise LuaTranslationError(f"translation {identifier} must be a non-empty string")
-        if expected[identifier].lua_format and lua_format_tokens(value) != lua_format_tokens(expected[identifier].source):
+        if expected[identifier].lua_format and lua_format_tokens(value, identifier) != lua_format_tokens(
+            expected[identifier].source, identifier
+        ):
             raise LuaTranslationError(f"translation {identifier} changed Lua format placeholders")
         if expected[identifier].markdown:
             failures = validate_markdown(expected[identifier].source, value).failures
