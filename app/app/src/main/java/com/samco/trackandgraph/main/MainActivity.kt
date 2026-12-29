@@ -55,6 +55,7 @@ import com.samco.trackandgraph.applock.AppLockSession
 import com.samco.trackandgraph.data.di.IODispatcher
 import com.samco.trackandgraph.data.interactor.DataInteractor
 import com.samco.trackandgraph.deeplinkhandler.DeepLinkHandler
+import com.samco.trackandgraph.graphstatinput.catalog.GraphPackageUpdater
 import com.samco.trackandgraph.helpers.PrefHelper
 import com.samco.trackandgraph.data.lua.LuaEngineSwitch
 import com.samco.trackandgraph.navigation.DeepLink
@@ -319,6 +320,7 @@ class MainActivity : AppCompatActivity() {
 class MainActivityViewModel @Inject constructor(
     private val reminderInteractor: ReminderInteractor,
     private val timerServiceInteractor: TimerServiceInteractor,
+    private val graphPackageUpdater: GraphPackageUpdater,
     private val dataInteractor: DataInteractor,
     @IODispatcher private val io: CoroutineDispatcher
 ) : ViewModel() {
@@ -334,6 +336,7 @@ class MainActivityViewModel @Inject constructor(
 
         syncAlarms()
         recoverTimerServiceIfNecessary()
+        viewModelScope.launch(io) { graphPackageUpdater.checkOnce(dataInteractor) }
     }
 
     fun openReminderNotification(reminderId: Long) {

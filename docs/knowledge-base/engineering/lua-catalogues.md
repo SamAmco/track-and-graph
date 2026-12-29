@@ -6,9 +6,16 @@ For [in-app selection](../product/scripting.md), combine valid stored
 packages, including local imports, with the latest verified catalogue.
 `GraphTypeSelectionViewModel` chooses the highest supported semantic
 version per ID. Stored bytes win ties because database insertion keeps the
-first archive for an identity. Existing graphs stay pinned. Display priority
+first archive for an identity. Display priority
 belongs to the descriptor. Break ties by stable ID so changing language
 doesn't reorder tiles.
+
+Package IDs are global. Local imports also receive signed catalogue patches.
+A fork needs its own ID. Startup selects the highest stable compatible patch
+for each installed major/minor pair, so preserve saved state and input keys
+within that line. Keep older lines in the index to patch them after releasing
+a newer minor. Only the selector collapses versions to one choice per ID.
+See `GraphPackageUpdaterTest` and `GraphHelperImplTest`.
 
 `ProductionGraphCatalogRepository` can show a verified cache before refresh.
 Keep ZIP, signature and ETag together. A cached catalogue can remain useful

@@ -45,6 +45,7 @@ import com.samco.trackandgraph.data.database.dto.LastValueStatUpdateRequest
 import com.samco.trackandgraph.data.database.dto.LineGraphCreateRequest
 import com.samco.trackandgraph.data.database.dto.LineGraphUpdateRequest
 import com.samco.trackandgraph.data.database.dto.LuaGraphCreateRequest
+import com.samco.trackandgraph.data.database.dto.LuaGraphPackage
 import com.samco.trackandgraph.data.database.dto.LuaGraphUpdateRequest
 import com.samco.trackandgraph.data.database.dto.MoveComponentRequest
 import com.samco.trackandgraph.data.database.dto.PieChartCreateRequest
@@ -446,6 +447,15 @@ internal class DataInteractorImpl @Inject constructor(
     override suspend fun updateBarChart(request: BarChartUpdateRequest) = withContext(io) {
         graphHelper.updateBarChart(request)
         dataUpdateEvents.emit(DataUpdateType.GraphOrStatUpdated(request.graphStatId))
+    }
+
+    override suspend fun upgradeLuaGraphPackage(
+        packageData: LuaGraphPackage,
+        previousVersions: List<String>,
+    ): List<Long> = withContext(io) {
+        val updated = graphHelper.upgradeLuaGraphPackage(packageData, previousVersions)
+        updated.forEach { dataUpdateEvents.emit(DataUpdateType.GraphOrStatUpdated(it)) }
+        updated
     }
 
     override suspend fun updateLuaGraph(request: LuaGraphUpdateRequest) = withContext(io) {

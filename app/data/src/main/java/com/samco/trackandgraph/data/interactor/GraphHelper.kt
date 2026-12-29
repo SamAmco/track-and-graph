@@ -34,6 +34,7 @@ import com.samco.trackandgraph.data.database.dto.LineGraphUpdateRequest
 import com.samco.trackandgraph.data.database.dto.LineGraphWithFeatures
 import com.samco.trackandgraph.data.database.dto.LuaGraphCreateRequest
 import com.samco.trackandgraph.data.database.dto.LuaGraphPackage
+import com.samco.trackandgraph.data.database.dto.LuaGraphPackageVersion
 import com.samco.trackandgraph.data.database.dto.LuaGraphUpdateRequest
 import com.samco.trackandgraph.data.database.dto.LuaGraphWithFeatures
 import com.samco.trackandgraph.data.database.dto.PieChart
@@ -183,6 +184,11 @@ interface GraphHelper {
 
     /** Packages retained by saved Lua graphs, including locally imported packages. */
     suspend fun getLuaGraphPackages(): List<LuaGraphPackage>
+
+    suspend fun getLuaGraphPackageVersions(): List<LuaGraphPackageVersion>
+
+    /** Repoint all instances of the eligible versions atomically, returning affected graph-stat IDs. */
+    suspend fun upgradeLuaGraphPackage(packageData: LuaGraphPackage, previousVersions: List<String>): List<Long>
 
     suspend fun getGraphsAndStatsByGroupIdSync(groupId: Long): List<GraphOrStat>
 

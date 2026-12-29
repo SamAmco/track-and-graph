@@ -23,6 +23,7 @@ import com.samco.trackandgraph.data.database.entity.GraphOrStat
 import com.samco.trackandgraph.data.database.entity.LastValueStat
 import com.samco.trackandgraph.data.database.entity.LineGraph
 import com.samco.trackandgraph.data.database.entity.LineGraphFeature
+import com.samco.trackandgraph.data.database.dto.LuaGraphPackageVersion
 import com.samco.trackandgraph.data.database.entity.LuaGraph
 import com.samco.trackandgraph.data.database.entity.LuaGraphFeature
 import com.samco.trackandgraph.data.database.entity.LuaGraphPackage
@@ -135,6 +136,12 @@ internal interface GraphDao {
     fun getLuaGraphPackage(packageId: String, version: String): LuaGraphPackage?
 
     fun getLuaGraphPackages(): List<LuaGraphPackage>
+
+    fun getLuaGraphPackageVersions(): List<LuaGraphPackageVersion>
+
+    fun getLuaGraphStatIdsForPackage(packageId: String, versions: List<String>): List<Long>
+
+    fun updateLuaGraphPackageReferences(packageId: String, versions: List<String>, target: String)
 
     fun updateLuaGraph(luaGraph: LuaGraph)
 

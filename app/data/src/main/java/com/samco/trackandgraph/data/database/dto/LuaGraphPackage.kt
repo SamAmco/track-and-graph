@@ -26,3 +26,6 @@ data class LuaGraphPackage(
         return 31 * result + archive.contentHashCode()
     }
 }
+
+/** Installed package identity without the archive BLOB. */
+data class LuaGraphPackageVersion(val packageId: String, val version: String)

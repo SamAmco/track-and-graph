@@ -101,7 +101,7 @@ class GraphTypeSelectionViewModel internal constructor(
 /** The selector needs one version per ID, even when several minor versions still receive patches. */
 internal suspend fun GraphCatalog.latestPackages() = readPackages(
     supportedEntries.groupBy { it.id }.values.map { versions -> versions.maxBy { it.version.toVersion() } }
-)
+).values.toList()
 
 /** Highest supported semantic version per ID; stored bytes win equal-version ties, as on save. */
 internal fun mergeGraphOptions(stored: List<CatalogGraph>, catalog: List<CatalogGraph>): List<CatalogGraph> =

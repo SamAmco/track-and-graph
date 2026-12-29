@@ -25,6 +25,7 @@ import com.samco.trackandgraph.data.database.entity.GraphOrStat
 import com.samco.trackandgraph.data.database.entity.LastValueStat
 import com.samco.trackandgraph.data.database.entity.LineGraph
 import com.samco.trackandgraph.data.database.entity.LineGraphFeature
+import com.samco.trackandgraph.data.database.dto.LuaGraphPackageVersion
 import com.samco.trackandgraph.data.database.entity.LuaGraph
 import com.samco.trackandgraph.data.database.entity.LuaGraphFeature
 import com.samco.trackandgraph.data.database.entity.LuaGraphPackage
@@ -266,6 +267,20 @@ internal class FakeGraphDao : GraphDao {
         luaGraphPackages[packageId to version]
 
     override fun getLuaGraphPackages(): List<LuaGraphPackage> = luaGraphPackages.values.toList()
+
+    override fun getLuaGraphPackageVersions() = luaGraphs.values.mapNotNull { graph ->
+        LuaGraphPackageVersion(graph.packageId ?: return@mapNotNull null, graph.packageVersion ?: return@mapNotNull null)
+    }.distinct()
+
+    override fun getLuaGraphStatIdsForPackage(packageId: String, versions: List<String>) =
+        luaGraphs.values.filter { it.packageId == packageId && it.packageVersion in versions }.map { it.graphStatId }
+
+    override fun updateLuaGraphPackageReferences(packageId: String, versions: List<String>, target: String) {
+        luaGraphs.replaceAll { _, graph ->
+            if (graph.packageId == packageId && graph.packageVersion in versions) graph.copy(packageVersion = target)
+            else graph
+        }
+    }
 
     override fun deleteUnreferencedLuaGraphPackages() {
         val referencedPackages = luaGraphs.values.mapNotNull { luaGraph ->

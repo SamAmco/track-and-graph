@@ -28,7 +28,10 @@ import com.samco.trackandgraph.data.database.dto.LineGraphFeatureConfig
 import com.samco.trackandgraph.data.database.dto.LineGraphUpdateRequest
 import com.samco.trackandgraph.data.database.dto.LuaGraphConfig
 import com.samco.trackandgraph.data.database.dto.LuaGraphCreateRequest
+import com.samco.trackandgraph.data.database.dto.LuaGraphFeatureConfig
 import com.samco.trackandgraph.data.database.dto.LuaGraphPackage
+import com.samco.trackandgraph.data.database.dto.LuaGraphPackageVersion
+import com.samco.trackandgraph.data.lua.dto.LuaValueSnapshot
 import com.samco.trackandgraph.data.database.dto.LuaGraphSource
 import com.samco.trackandgraph.data.database.dto.LuaGraphUpdateRequest
 import com.samco.trackandgraph.data.database.dto.ComponentDeleteRequest
@@ -76,6 +79,49 @@ class GraphHelperImplTest {
         createLuaGraph("Newer", second)
 
         assertEquals(setOf(first, second), uut.getLuaGraphPackages().toSet())
+    }
+
+    @Test
+    fun `patch merges multiple versions into an existing package without changing graph data`() = runTest {
+        val original = luaGraphPackage("calendar", "5.0.0")
+        val first = uut.createLuaGraph(
+            LuaGraphCreateRequest(
+                name = "Configured", groupId = 1L,
+                config = LuaGraphConfig(
+                    features = listOf(LuaGraphFeatureConfig(42, "weekly")),
+                    source = LuaGraphSource.Package(original),
+                    configuration = LuaValueSnapshot.TableValue(mapOf("legend" to LuaValueSnapshot.BooleanValue(true))),
+                ),
+            ),
+        ).componentId
+        val second = createLuaGraph("Second", original)
+        val third = createLuaGraph("Third", luaGraphPackage("calendar", "5.0.1"))
+        val target = luaGraphPackage("calendar", "5.0.3")
+        createLuaGraph("Updated", target)
+        val other = luaGraphPackage("other", "5.0.0")
+        createLuaGraph("Other", other)
+        val before = requireNotNull(uut.getLuaGraphByGraphStatId(first))
+
+        val upgraded = uut.upgradeLuaGraphPackage(target.copy(archive = byteArrayOf(1)), listOf("5.0.0", "5.0.1"))
+        assertEquals(setOf(first, second, third), upgraded.toSet())
+        for (id in upgraded) assertEquals(LuaGraphSource.Package(target), uut.getLuaGraphByGraphStatId(id)?.source)
+        val after = requireNotNull(uut.getLuaGraphByGraphStatId(first))
+        assertEquals(before.features, after.features)
+        assertEquals(true, after.configuration?.value?.get("legend")?.asBoolean())
+        assertEquals(setOf(target, other), uut.getLuaGraphPackages().toSet())
+    }
+
+    @Test
+    fun `patch inserts new package only while a reference still exists`() = runTest {
+        val old = luaGraphPackage("local", "5.0.1")
+        val target = luaGraphPackage("local", "5.0.3")
+        val id = createLuaGraph("First", old)
+        assertEquals(listOf(LuaGraphPackageVersion("local", "5.0.1")), uut.getLuaGraphPackageVersions())
+        assertEquals(listOf(id), uut.upgradeLuaGraphPackage(target, listOf(old.version)))
+        assertEquals(listOf(target), uut.getLuaGraphPackages())
+        deleteGraph(id)
+        assertTrue(uut.upgradeLuaGraphPackage(target, listOf(old.version)).isEmpty())
+        assertTrue(uut.getLuaGraphPackages().isEmpty())
     }
 
     @Before

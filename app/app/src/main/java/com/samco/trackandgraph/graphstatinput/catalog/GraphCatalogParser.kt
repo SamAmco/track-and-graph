@@ -47,8 +47,8 @@ class GraphCatalog internal constructor(
         version.major <= apiLevel && (entry.deprecated == null || entry.deprecated > apiLevel)
     }
 
-    suspend fun readPackages(selected: Collection<GraphCatalogEntry>): List<LuaGraphPackage> {
-        if (selected.isEmpty()) return emptyList()
+    suspend fun readPackages(selected: Collection<GraphCatalogEntry>): Map<GraphCatalogEntry, LuaGraphPackage> {
+        if (selected.isEmpty()) return emptyMap()
         require(supportedEntries.containsAll(selected))
         val archives = readArchives(selected.map { it.archive }.toSet())
         return selected.mapNotNull { entry ->
@@ -57,8 +57,8 @@ class GraphCatalog internal constructor(
                 Timber.w("Missing graph package: ${entry.archive}")
                 return@mapNotNull null
             }
-            LuaGraphPackage(entry.id, entry.version, bytes)
-        }
+            entry to LuaGraphPackage(entry.id, entry.version, bytes)
+        }.toMap()
     }
 }
 class GraphCatalogParser @Inject constructor(

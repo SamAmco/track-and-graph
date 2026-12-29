@@ -618,6 +618,27 @@ internal class GraphHelperImpl @Inject constructor(
         }
     }
 
+    override suspend fun getLuaGraphPackageVersions() = withContext(io) {
+        graphDao.getLuaGraphPackageVersions()
+    }
+
+    override suspend fun upgradeLuaGraphPackage(
+        packageData: LuaGraphPackageDto,
+        previousVersions: List<String>,
+    ): List<Long> = withContext(io) {
+        transactionHelper.withTransaction {
+            val id = packageData.packageId
+            // The user may have deleted or changed a graph while the catalog was downloading.
+            val affected = graphDao.getLuaGraphStatIdsForPackage(id, previousVersions)
+            if (affected.isNotEmpty()) {
+                ensureLuaGraphPackage(LuaGraphPackage(id, packageData.version, packageData.archive))
+                graphDao.updateLuaGraphPackageReferences(id, previousVersions, packageData.version)
+                graphDao.deleteUnreferencedLuaGraphPackages()
+            }
+            affected
+        }
+    }
+
     override suspend fun hasAnyGraphs(): Boolean = withContext(io) { graphDao.hasAnyGraphs() }
 
     override suspend fun hasAnyLuaGraphs(): Boolean = withContext(io) { graphDao.hasAnyLuaGraphs() }

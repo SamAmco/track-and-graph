@@ -14,7 +14,9 @@ A packaged graph should feel like another built-in graph. People should be
 able to discover and configure it in the app without finding a download page
 or editing source. Keep manual scripts usable, including existing installed
 graphs. Replacing the source is an explicit reset. Rotating the device or
-receiving a newer catalogue shouldn't reset work or upgrade a saved graph.
+refreshing the catalogue shouldn't reset work. Saved packages can receive
+compatible patch fixes automatically. Changing major or minor versions
+requires an explicit choice.
 
 The long-term aim is for Lua authors to have the same freedom as native
 graph developers. Lua keeps the app footprint small and lets Track & Graph

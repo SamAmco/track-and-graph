@@ -37,6 +37,7 @@ import com.samco.trackandgraph.data.database.entity.Group
 import com.samco.trackandgraph.data.database.entity.LastValueStat
 import com.samco.trackandgraph.data.database.entity.LineGraph
 import com.samco.trackandgraph.data.database.entity.LineGraphFeature
+import com.samco.trackandgraph.data.database.dto.LuaGraphPackageVersion
 import com.samco.trackandgraph.data.database.entity.LuaGraph
 import com.samco.trackandgraph.data.database.entity.LuaGraphFeature
 import com.samco.trackandgraph.data.database.entity.LuaGraphPackage
@@ -461,6 +462,24 @@ internal interface TrackAndGraphDatabaseDao : GraphDao, ReminderDao, GroupDao, T
 
     @Query("SELECT * FROM lua_graph_packages_table")
     override fun getLuaGraphPackages(): List<LuaGraphPackage>
+
+    @Query("""
+        SELECT DISTINCT package_id AS packageId, package_version AS version FROM lua_graphs_table
+        WHERE package_id IS NOT NULL AND package_version IS NOT NULL
+    """)
+    override fun getLuaGraphPackageVersions(): List<LuaGraphPackageVersion>
+
+    @Query("""
+        SELECT graph_stat_id FROM lua_graphs_table
+        WHERE package_id = :packageId AND package_version IN (:versions)
+    """)
+    override fun getLuaGraphStatIdsForPackage(packageId: String, versions: List<String>): List<Long>
+
+    @Query("""
+        UPDATE lua_graphs_table SET package_version = :target
+        WHERE package_id = :packageId AND package_version IN (:versions)
+    """)
+    override fun updateLuaGraphPackageReferences(packageId: String, versions: List<String>, target: String)
 
     @Query(
         """
