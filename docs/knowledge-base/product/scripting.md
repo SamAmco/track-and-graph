@@ -16,6 +16,13 @@ or editing source. Keep manual scripts usable, including existing installed
 graphs. Replacing the source is an explicit reset. Rotating the device or
 receiving a newer catalogue shouldn't reset work or upgrade a saved graph.
 
+The long-term aim is for Lua authors to have the same freedom as native
+graph developers. Lua keeps the app footprint small and lets Track & Graph
+provide focused libraries. For expensive operations such as a moving
+average over a large history, favour a fast Kotlin implementation that Lua
+can orchestrate. A user may choose a demanding custom graph without making
+everyone else's dashboard slower.
+
 If a problematic script prevents normal startup, the launcher shortcut
 **Launch Lua disabled** lets the user remove it.
 
