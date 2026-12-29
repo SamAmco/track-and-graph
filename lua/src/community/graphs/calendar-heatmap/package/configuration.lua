@@ -250,7 +250,7 @@ return function(params)
 	local feature_inputs = {}
 	local source_controls = {}
 	for index, source in ipairs(state.sources) do
-		feature_inputs[index] = { name = "source_" .. index, feature_id = source.selection.id }
+		feature_inputs[index] = { key = "source_" .. index, feature_id = source.selection.id }
 		source_controls[index] = source_row(state, index, source)
 		if source.mode == "RANGE" and not valid_range(source) then configuration_error = strings.invalid_range end
 	end

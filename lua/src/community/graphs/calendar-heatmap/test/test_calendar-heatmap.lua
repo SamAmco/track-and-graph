@@ -129,7 +129,7 @@ M.source_names_follow_features_unless_edited = function(h)
     assert(name.text == "Sleep 😴" and name.revision == 1 and name.base_revision == 0,
         "Default name changes through the native text replacement contract")
     assert(name.selection.start == 8 and name.selection["end"] == 8, "Cursor uses UTF-16 offsets")
-    assert(screen.result.feature_inputs[1].name == "source_1", "Display names do not change input keys")
+    assert(screen.result.feature_inputs[1].key == "source_1", "Display names do not change input keys")
 
     screen:invoke("source_name_1", "on_value_change", ui.text_field_value("Rest"))
     screen:invoke("source_feature_1_dialog", "on_feature_selected",

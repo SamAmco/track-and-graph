@@ -11,7 +11,7 @@ import org.mockito.kotlin.whenever
 
 class LuaGraphFeatureInteropTest {
     @Test
-    fun `feature map contains current names and resolved paths keyed by input name`() {
+    fun `feature map contains current names and resolved paths keyed by input key`() {
         val pathProvider: FeaturePathProvider = mock()
         whenever(pathProvider.featureName(42)).thenReturn("Steps")
         whenever(pathProvider.getPathForFeature(42)).thenReturn("/Health/Activity/Steps")
@@ -31,17 +31,21 @@ class LuaGraphFeatureInteropTest {
     fun `feature inputs decode valid bindings and ignore malformed entries`() {
         val inputs = LuaValueSnapshot.ArrayValue(listOf(
             LuaValueSnapshot.TableValue(mapOf(
-                "name" to LuaValueSnapshot.StringValue("source"),
+                "key" to LuaValueSnapshot.StringValue("weekly"),
                 "feature_id" to LuaValueSnapshot.NumberValue(42.0),
             )),
             LuaValueSnapshot.TableValue(mapOf(
-                "name" to LuaValueSnapshot.StringValue(""),
+                "key" to LuaValueSnapshot.StringValue("monthly"),
+                "feature_id" to LuaValueSnapshot.NumberValue(42.0),
+            )),
+            LuaValueSnapshot.TableValue(mapOf(
+                "key" to LuaValueSnapshot.StringValue(""),
                 "feature_id" to LuaValueSnapshot.NumberValue(7.0),
             )),
         ))
 
         assertEquals(
-            listOf(LuaGraphFeature(1, 9, 42, "source")),
+            listOf(LuaGraphFeature(1, 9, 42, "weekly"), LuaGraphFeature(2, 9, 42, "monthly")),
             luaGraphFeatureInputs(inputs, 9),
         )
     }

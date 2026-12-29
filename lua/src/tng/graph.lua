@@ -1,5 +1,11 @@
 local M = {}
 
+-- render_configuration returns feature_inputs = { { key = "weekly", feature_id = 42 } }.
+-- Keep each key unique and stable across edits. It identifies a use of a feature,
+-- not its display name. Two keys may read the same feature independently.
+-- On edit params.feature_map[key] gives the current selection. In prepare_data,
+-- params.sources[key] gives the iterator. Deleted features have no entry.
+
 -- Optional descriptor `sort_priority` is a finite number; lower values appear
 -- earlier in the graph selector. Missing/invalid priorities sort last, with ties
 -- ordered by stable ID. Native priorities are 1 (line), 2 (bar), 3 (pie),

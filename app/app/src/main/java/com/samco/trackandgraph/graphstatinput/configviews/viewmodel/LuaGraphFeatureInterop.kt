@@ -30,12 +30,13 @@ internal fun luaGraphFeatureMap(
     ))
 })
 
+/** The stored name is a script-defined input key. Multiple keys may read the same feature. */
 internal fun luaGraphFeatureInputs(
     inputs: LuaValueAccessor,
     luaGraphId: Long,
 ): List<LuaGraphFeature> = (1..(inputs.arraySize ?: 0)).mapNotNull { index ->
     val input = inputs[index] ?: return@mapNotNull null
-    val name = input["name"]?.asString()?.takeIf(String::isNotBlank)
+    val key = input["key"]?.asString()?.takeIf(String::isNotBlank)
         ?: return@mapNotNull null
     val featureId = input["feature_id"]?.asDouble()
         ?.takeIf { it.isFinite() && it % 1.0 == 0.0 }
@@ -45,7 +46,7 @@ internal fun luaGraphFeatureInputs(
         id = index.toLong(),
         luaGraphId = luaGraphId,
         featureId = featureId,
-        name = name,
+        name = key,
     )
 }
 

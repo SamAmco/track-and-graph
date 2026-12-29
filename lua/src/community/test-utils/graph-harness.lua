@@ -29,6 +29,14 @@ return function(native)
         self.context = params.context or self.context or { constraints = {} }
         if params.view_mode then self.additional.view_mode = params.view_mode end
         self.result = native.render(self.renderer, self.state, self.context, self.additional)
+        if self.result.feature_inputs then
+            local keys = {}
+            for _, input in ipairs(self.result.feature_inputs) do
+                assert(type(input.key) == "string" and input.key:match("%S"), "Expected a nonblank feature input key")
+                assert(not keys[input.key], "Duplicate feature input key: " .. input.key)
+                keys[input.key] = true
+            end
+        end
         self.ui = self.result.ui
         if self.result.state ~= nil then self.state = self.result.state end
         return self

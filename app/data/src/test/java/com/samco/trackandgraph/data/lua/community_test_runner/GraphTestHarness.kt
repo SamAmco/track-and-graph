@@ -108,7 +108,8 @@ internal class GraphTestHarness(
     /**
      * Implements `native.prepare(params)`, called by `h:prepare`.
      *
-     * `params.sources` maps input names to arrays of data-point fixtures. Convert those to the real
+     * `params.sources` maps each feature_inputs entry's unique key to an array of data-point
+     * fixtures. Two keys can reference the same feature with independent iterators. Convert to real
      * engine's samples and snapshot the optional saved state. Custom results expose their live
      * data/renderer/state for later rendering; native graph DTOs remain opaque userdata, with their
      * field parsing covered by Kotlin adapter tests. Preparation errors fail the test.
