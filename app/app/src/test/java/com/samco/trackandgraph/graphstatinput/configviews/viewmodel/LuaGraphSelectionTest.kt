@@ -99,6 +99,7 @@ class LuaGraphSelectionTest {
 
         // A recreated composition calls init again but does not replay a selection action.
         val state = LuaValueSnapshot.TableValue(mapOf("edited" to LuaValueSnapshot.BooleanValue(true)))
+        whenever(content.state).thenReturn(state)
         model.onConfigurationRendered(LuaValueSnapshot.TableValue(mapOf("state" to state)))
         advanceUntilIdle()
         model.init()
@@ -108,13 +109,34 @@ class LuaGraphSelectionTest {
     }
 
     @Test
+    fun `omitted state saves current live edits even after a previous snapshot`() = runTest(dispatcher) {
+        val model = createModel()
+        model.init()
+        model.selectPackage(graphPackage())
+        advanceUntilIdle()
+
+        val live = mock<LuaValueHandle>()
+        val before = LuaValueSnapshot.StringValue("before")
+        val after = LuaValueSnapshot.StringValue("after")
+        whenever(content.state).thenReturn(live)
+        whenever(live.snapshot()).thenReturn(before, after)
+        val response = LuaValueSnapshot.TableValue(emptyMap())
+        model.onConfigurationRendered(response)
+        assertSame(before, model.getConfig().config.configuration?.value)
+        model.onConfigurationRendered(response)
+        assertSame(after, model.getConfig().config.configuration?.value)
+    }
+
+    @Test
     fun `reselecting the identical package resets configuration and renders a fresh session`() = runTest(dispatcher) {
         val model = createModel()
         val graph = graphPackage()
         model.init()
         model.selectPackage(graph)
         advanceUntilIdle()
-        model.onConfigurationRendered(LuaValueSnapshot.TableValue(mapOf("state" to LuaValueSnapshot.StringValue("edited"))))
+        val edited = LuaValueSnapshot.StringValue("edited")
+        whenever(content.state).thenReturn(edited)
+        model.onConfigurationRendered(LuaValueSnapshot.TableValue(mapOf("state" to edited)))
         advanceUntilIdle()
 
         model.selectPackage(graph)

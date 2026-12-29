@@ -543,7 +543,9 @@ class LuaGraphConfigViewModel @Inject constructor(
     fun onConfigurationRendered(response: LuaValueAccessor) {
         configurationError = luaTranslatedString(response[CONFIGURATION_ERROR])
         response[FEATURE_INPUTS]?.let(::updateFeatureInputs)
-        val configuration = response[STATE]
+        // A renderer can mutate its live state and omit it from the response.
+        // Snapshot the session's effective state lazily, even after an earlier preview.
+        val configuration = (configurationUiState as? LuaGraphConfigurationUiState.Rendered)?.content?.state
         luaGraph = luaGraph.copy(
             configuration = when (configuration) {
                 null -> null
@@ -592,7 +594,6 @@ class LuaGraphConfigViewModel @Inject constructor(
     }
 
     private companion object {
-        const val STATE = "state"
         const val FEATURE_INPUTS = "feature_inputs"
         const val CONFIGURATION_ERROR = "configuration_error"
     }

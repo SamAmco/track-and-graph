@@ -5,15 +5,16 @@
 `render_configuration` replaces manual source and feature controls. Avoid
 flashing them while resolving a saved graph. Each graph owns its JSON state
 independently of the [shared package](lua-catalogues.md). Replacing the
-source clears it. Preparation and graph rendering receive separate values
-from that saved state. Only graph rendering receives `view_mode`. Forward
+source clears it. For custom graphs, `prepare_data` and the first
+`render_graph` share the same Lua state table. Mutations during preparation
+are visible to the renderer. Only graph rendering receives `view_mode`. Forward
 it on interaction rerenders as well as the first frame.
 
 `RetainedLuaUiContent` keeps the original renderer, prepared data and live
 state on their [originating VM](lua-execution.md). Run an interaction and
 its rerender under one lease. A nil or missing returned state preserves the
-previous state. Detach lazily for saving. Check exact `LuaValue.type()` for
-keys and values. Coercive number tests turn numeric text into numbers and
+previous state for both rerendering and saving. Detach the effective state
+lazily for saving. Check exact `LuaValue.type()` for keys and values. Coercive number tests turn numeric text into numbers and
 string keys into array indices. Dense integer tables become arrays, empty
 tables become objects. Avoid cycles, functions and non-finite numbers in
 persisted state. See `LuaStateJsonCodecTest`.
