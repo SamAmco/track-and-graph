@@ -27,14 +27,40 @@ import javax.inject.Inject
 internal data class GraphCatalogIndex(val graphs: List<GraphCatalogEntry>)
 
 @Serializable
-internal data class GraphCatalogEntry(
+data class GraphCatalogEntry(
     val id: String,
     val version: String,
     val deprecated: Int? = null,
     val archive: String,
 )
 
-/** Verify first, filter the JSON index, then evaluate only supported package entry points. */
+/** All signed versions are retained. Consumers choose which compatible entries to inflate. */
+class GraphCatalog internal constructor(
+    val entries: List<GraphCatalogEntry>,
+    private val apiLevel: Int,
+    private val readArchives: suspend (Set<String>) -> Map<String, ByteArray>,
+) {
+    val supportedEntries = entries.filter { entry ->
+        val version = entry.version.toVersion()
+        require(entry.id.isNotBlank() && version.major >= 1)
+        require(entry.deprecated == null || entry.deprecated >= 1)
+        version.major <= apiLevel && (entry.deprecated == null || entry.deprecated > apiLevel)
+    }
+
+    suspend fun readPackages(selected: Collection<GraphCatalogEntry>): List<LuaGraphPackage> {
+        if (selected.isEmpty()) return emptyList()
+        require(supportedEntries.containsAll(selected))
+        val archives = readArchives(selected.map { it.archive }.toSet())
+        return selected.mapNotNull { entry ->
+            val bytes = archives[entry.archive]
+            if (bytes == null) {
+                Timber.w("Missing graph package: ${entry.archive}")
+                return@mapNotNull null
+            }
+            LuaGraphPackage(entry.id, entry.version, bytes)
+        }
+    }
+}
 class GraphCatalogParser @Inject constructor(
     private val verifier: CatalogSignatureVerifier,
     private val luaEngine: LuaEngine,
@@ -42,54 +68,31 @@ class GraphCatalogParser @Inject constructor(
     @IODispatcher val io: CoroutineDispatcher,
     @ApplicationContext private val context: Context,
 ) {
-    suspend fun parse(archive: ByteArray, signature: SignatureData): List<CatalogGraph> = withContext(io){
+    /** Verify the complete index without evaluating any graph scripts. */
+    suspend fun parse(archive: ByteArray, signature: SignatureData): GraphCatalog = withContext(io) {
         verifier.verify(archive, signature)
-        // Use indexed access to selected entries. ZipFile also supports STORED data descriptors
-        // from other ZIP writers, although our packer now uses stream-compatible DEFLATE.
-        val file = File.createTempFile("graph-catalog-", ".zip", context.cacheDir)
-        try {
-            file.writeBytes(archive)
-            return@withContext ZipFile(file).use { zip -> parseVerifiedCatalog(zip) }
+        val indexBytes = requireNotNull(readEntries(archive, setOf("catalog.json"))["catalog.json"]) {
+            "Graph catalog is missing catalog.json"
+        }
+        val index = json.decodeFromString<GraphCatalogIndex>(indexBytes.toString(Charsets.UTF_8))
+        val lock = luaEngine.acquireVM()
+        val apiLevel = try {
+            luaEngine.getMaxApiLevel(lock)
         } finally {
-            file.delete()
+            luaEngine.releaseVM(lock)
+        }
+        GraphCatalog(index.graphs, apiLevel) { names ->
+            withContext(io) { readEntries(archive, names) }
         }
     }
 
-    /** Local imports are already stored packages, not signed catalogs. Apply the same descriptor contract. */
-    suspend fun parseStoredPackages(packages: List<LuaGraphPackage>): List<CatalogGraph> = withContext(io) {
+    /** Only the selector needs Lua descriptors, for both local and catalog packages. */
+    suspend fun parsePackages(packages: List<LuaGraphPackage>): List<CatalogGraph> = withContext(io) {
         if (packages.isEmpty()) return@withContext emptyList()
         val lock = luaEngine.acquireVM()
         try {
             val apiLevel = luaEngine.getMaxApiLevel(lock)
             packages.mapNotNull { readPackage(lock, it, apiLevel) }
-        } finally {
-            luaEngine.releaseVM(lock)
-        }
-    }
-
-    private suspend fun parseVerifiedCatalog(zip: ZipFile): List<CatalogGraph> {
-        val indexBytes = requireNotNull(readEntries(zip, setOf("catalog.json"))["catalog.json"]) {
-            "Graph catalog is missing catalog.json"
-        }
-        val index = json.decodeFromString<GraphCatalogIndex>(indexBytes.toString(Charsets.UTF_8))
-        val lock = luaEngine.acquireVM()
-        try {
-            val apiLevel = luaEngine.getMaxApiLevel(lock)
-            val supported = index.graphs.filter { entry ->
-                val version = entry.version.toVersion()
-                require(entry.id.isNotBlank() && version.major >= 1)
-                require(entry.deprecated == null || entry.deprecated >= 1)
-                version.major <= apiLevel && (entry.deprecated == null || entry.deprecated > apiLevel)
-            }.groupBy { it.id }.values.map { versions -> versions.maxBy { it.version.toVersion() } }
-            val packages = readEntries(zip, supported.map { it.archive }.toSet())
-            return supported.mapNotNull { entry ->
-                val bytes = packages[entry.archive]
-                if (bytes == null) {
-                    Timber.w("Missing graph package: ${entry.archive}")
-                    return@mapNotNull null
-                }
-                readPackage(lock, LuaGraphPackage(entry.id, entry.version, bytes), apiLevel)
-            }
         } finally {
             luaEngine.releaseVM(lock)
         }
@@ -148,6 +151,18 @@ class GraphCatalogParser @Inject constructor(
         } catch (e: Exception) {
             Timber.w(e, "Could not load graph icon")
             null
+        }
+    }
+
+    // Indexed access also handles STORED entries with descriptors. No open file is retained
+    // across flow emissions, including when a consumer needs only the index.
+    private fun readEntries(archive: ByteArray, names: Set<String>): Map<String, ByteArray> {
+        val file = File.createTempFile("graph-catalog-", ".zip", context.cacheDir)
+        try {
+            file.writeBytes(archive)
+            return ZipFile(file).use { readEntries(it, names) }
+        } finally {
+            file.delete()
         }
     }
 

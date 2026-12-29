@@ -29,14 +29,14 @@ class ProductionGraphCatalogRepository @Inject constructor(
     private val json: Json,
     @IODispatcher private val io: CoroutineDispatcher,
 ) : GraphCatalogRepository {
-    override fun graphs() = flow {
-        var cachedGraphs: List<CatalogGraph>? = null
+    override fun catalogs() = flow {
+        var cachedCatalog: GraphCatalog? = null
         var etag: String? = null
         var cachedUrl: String? = null
         try {
             fileCache.getFile(CACHE_KEY)?.let { cached ->
                 val record = json.decodeFromString<CachedGraphCatalog>(cached.data.toString(Charsets.UTF_8))
-                cachedGraphs = parser.parse(Base64.decode(record.archive), record.signature)
+                cachedCatalog = parser.parse(Base64.decode(record.archive), record.signature)
                 etag = cached.etag
                 cachedUrl = record.catalogUrl
             }
@@ -45,7 +45,7 @@ class ProductionGraphCatalogRepository @Inject constructor(
         } catch (e: Exception) {
             Timber.w(e, "Ignoring invalid cached graph catalog")
         }
-        cachedGraphs?.let { emit(it) }
+        cachedCatalog?.let { emit(it) }
 
         try {
             val endpoints = requireNotNull(remoteConfigProvider.getRemoteConfiguration()).endpoints
@@ -57,7 +57,7 @@ class ProductionGraphCatalogRepository @Inject constructor(
                         fileDownloader.downloadFileToBytes(URI(endpoints.graphCatalogueSignature))
                     ) { "Could not download graph catalog signature" }
                     val signature = json.decodeFromString<SignatureData>(signatureBytes.toString(Charsets.UTF_8))
-                    val graphs = parser.parse(result.data, signature)
+                    val catalog = parser.parse(result.data, signature)
                     // Never replace a usable cache with unsigned, invalid, or mismatched content.
                     val record = CachedGraphCatalog(Base64.encode(result.data), signature, endpoints.graphCatalogueLocation)
                     try {
@@ -67,15 +67,15 @@ class ProductionGraphCatalogRepository @Inject constructor(
                     } catch (e: Exception) {
                         Timber.w(e, "Could not cache graph catalog")
                     }
-                    emit(graphs)
+                    emit(catalog)
                 }
-                DownloadResult.UseCache -> check(cachedGraphs != null) { "No valid graph catalog for HTTP 304" }
+                DownloadResult.UseCache -> check(cachedCatalog != null) { "No valid graph catalog for HTTP 304" }
                 null -> error("Could not download graph catalog")
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (cachedGraphs == null) throw e
+            if (cachedCatalog == null) throw e
             Timber.w(e, "Graph catalog refresh failed; keeping cached graphs")
         }
     }.flowOn(io)

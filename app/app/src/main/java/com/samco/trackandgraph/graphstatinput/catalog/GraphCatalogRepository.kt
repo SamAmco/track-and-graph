@@ -25,6 +25,6 @@ sealed interface CatalogGraphIcon {
 }
 
 interface GraphCatalogRepository {
-    /** Emits cached graphs first, then any verified update. Refresh failure preserves cached graphs. */
-    fun graphs(): Flow<List<CatalogGraph>>
+    /** Emits the cached catalog first, then any verified update. Refresh failure preserves cached graphs. */
+    fun catalogs(): Flow<GraphCatalog>
 }

@@ -1,6 +1,7 @@
 package com.samco.trackandgraph.graphstatinput.catalog
 
 import android.content.Context
+import com.samco.trackandgraph.graphstatinput.latestPackages
 import com.samco.trackandgraph.catalog.CatalogSignatureVerifier
 import com.samco.trackandgraph.catalog.SignatureData
 import com.samco.trackandgraph.data.database.dto.LuaGraphPackage
@@ -50,7 +51,7 @@ class GraphCatalogParserTest {
         val graph = parseGraph(icon)
         assertSame(icon, (graph.icon as CatalogGraphIcon.Canvas).draw)
         verify(engine, never()).callLuaFunction(any(), any(), any())
-        verify(engine).releaseVM(lock)
+        verify(engine, times(2)).releaseVM(lock)
     }
 
     @Test
@@ -103,10 +104,12 @@ class GraphCatalogParserTest {
         whenever(descriptor["sort_priority"]).thenReturn(priority)
         whenever(engine.runLuaScript(eq(lock), scriptAccessor = any())).thenReturn(descriptor)
         val index = GraphCatalogIndex(listOf(GraphCatalogEntry("fixture", "5.0.0", archive = "graph.zip")))
-        return parser().parse(zip(mapOf(
+        val parser = parser()
+        val catalog = parser.parse(zip(mapOf(
             "catalog.json" to json.encodeToString(index).toByteArray(),
             "graph.zip" to zip(mapOf("main.lua" to "return {}".toByteArray()) + assets),
-        )), signature).single()
+        )), signature)
+        return parser.parsePackages(catalog.latestPackages()).single()
     }
 
     @Test
@@ -125,16 +128,21 @@ class GraphCatalogParserTest {
         // Deliberately omit the unsupported packages: they must never be loaded.
         val packageBytes = zip(mapOf("main.lua" to "return {}".toByteArray()))
         val archive = zip(mapOf("catalog.json" to json.encodeToString(index).toByteArray(), "current.zip" to packageBytes))
-        val graphs = parser().parse(archive, signature)
+        val parser = parser()
+        val catalog = parser.parse(archive, signature)
+        assertEquals(index.graphs, catalog.entries)
+        assertEquals(listOf("5.0.0", "5.1.0"), catalog.supportedEntries.map { it.version })
+        verify(engine, never()).runLuaScript(any(), scriptAccessor = any())
+        val graphs = parser.parsePackages(catalog.latestPackages())
         assertEquals(1, graphs.size)
         assertEquals("5.1.0", graphs.single().packageData.version)
         assertArrayEquals(packageBytes, graphs.single().packageData.archive)
         assertEquals(TranslatedString.Translations(mapOf("en" to "Title", "de" to "Titel")), graphs.single().title)
         verify(engine, times(1)).runLuaScript(eq(lock), scriptAccessor = any())
-        verify(engine).releaseVM(lock)
+        verify(engine, times(2)).releaseVM(lock)
         inOrder(verifier, engine) {
             verify(verifier).verify(archive, signature)
-            verify(engine).acquireVM()
+            verify(engine).runLuaScript(eq(lock), scriptAccessor = any())
         }
     }
 
@@ -149,7 +157,7 @@ class GraphCatalogParserTest {
                 "eyJncmFwaHMiOltdfVBLBwgu5GiaDQAAAA0AAABQSwECCgMKAAgAAAAAACEALuRomg0AAAANAAAADAAYAAAA" +
                 "AAAAAAAApIEAAAAAY2F0YWxvZy5qc29udXgLAAEEAAAAAAQAAAAAVVQFAAEAps4SUEsFBgAAAAABAAEAUgAAAF8AAAAAAA=="
         )
-        assertTrue(parser().parse(archive, signature).isEmpty())
+        assertTrue(parser().parse(archive, signature).entries.isEmpty())
         assertTrue(temporaryFolder.root.listFiles().orEmpty().isEmpty())
         verify(engine).releaseVM(lock)
     }
@@ -177,8 +185,9 @@ class GraphCatalogParserTest {
             "catalog.json" to json.encodeToString(index).toByteArray(),
             "graph.zip" to zip(mapOf("main.lua" to "return {}".toByteArray())),
         ))
-        assertTrue(parser().parse(archive, signature).isEmpty())
-        verify(engine).releaseVM(lock)
+        val parser = parser()
+        assertTrue(parser.parsePackages(parser.parse(archive, signature).latestPackages()).isEmpty())
+        verify(engine, times(2)).releaseVM(lock)
     }
 
     private fun descriptor(id: String, version: String, deprecated: Int? = null): LuaValueHandle {
@@ -207,7 +216,7 @@ class GraphCatalogParserTest {
         whenever(engine.runLuaScript(eq(lock), scriptAccessor = any())).thenReturn(descriptor)
         val bytes = zip(mapOf("main.lua" to "return {}".toByteArray()))
         val local = LuaGraphPackage("local", "5.0.0", bytes)
-        val result = parser().parseStoredPackages(listOf(
+        val result = parser().parsePackages(listOf(
             LuaGraphPackage("corrupt", "5.0.0", byteArrayOf(1)),
             LuaGraphPackage("invalid-version", "not-semver", bytes),
             LuaGraphPackage("future", "6.0.0", bytes),
@@ -231,8 +240,8 @@ class GraphCatalogParserTest {
         val supported = descriptor("local", "5.0.0", deprecated = 6)
         whenever(engine.runLuaScript(eq(lock), scriptAccessor = any())).thenReturn(deprecated, supported)
         val parser = parser()
-        assertTrue(parser.parseStoredPackages(listOf(local)).isEmpty())
-        assertEquals(local, parser.parseStoredPackages(listOf(local)).single().packageData)
+        assertTrue(parser.parsePackages(listOf(local)).isEmpty())
+        assertEquals(local, parser.parsePackages(listOf(local)).single().packageData)
         verify(engine, times(2)).releaseVM(lock)
     }
 

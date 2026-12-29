@@ -17,7 +17,7 @@ class DebugGraphCatalogRepository @Inject constructor(
     private val json: Json,
     @IODispatcher private val io: CoroutineDispatcher,
 ) : GraphCatalogRepository {
-    override fun graphs() = flow {
+    override fun catalogs() = flow {
         val archive = context.assets.open("graphs-catalog/community-graphs.zip").use { it.readBytes() }
         val signature = context.assets.open("graphs-catalog/community-graphs.sig.json")
             .bufferedReader().use { json.decodeFromString<SignatureData>(it.readText()) }

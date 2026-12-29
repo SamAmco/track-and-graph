@@ -1,8 +1,6 @@
 package com.samco.trackandgraph.graphstatinput.catalog
 
 import com.samco.trackandgraph.catalog.SignatureData
-import com.samco.trackandgraph.data.database.dto.LuaGraphPackage
-import com.samco.trackandgraph.data.localisation.TranslatedString
 import com.samco.trackandgraph.downloader.DownloadResult
 import com.samco.trackandgraph.downloader.FileDownloader
 import com.samco.trackandgraph.remoteconfig.FakeRemoteConfigProvider
@@ -35,12 +33,8 @@ class ProductionGraphCatalogRepositoryTest {
     private val catalogUrl = URI(testEndpoints.graphCatalogueLocation)
     private val signatureUrl = URI(testEndpoints.graphCatalogueSignature)
     private val key = ProductionGraphCatalogRepository.CACHE_KEY
-    private val oldGraphs = listOf(graph("old"))
-    private val newGraphs = listOf(graph("new"))
-
-    private fun graph(id: String) = CatalogGraph(
-        LuaGraphPackage(id, "5.0.0", byteArrayOf()), TranslatedString.Simple(id),
-    )
+    private val oldCatalog = mock<GraphCatalog>()
+    private val newCatalog = mock<GraphCatalog>()
 
     private fun record(bytes: String, url: String = testEndpoints.graphCatalogueLocation) = json.encodeToString(
         CachedGraphCatalog(Base64.encode(bytes.toByteArray()), signature, url)
@@ -48,10 +42,10 @@ class ProductionGraphCatalogRepositoryTest {
 
     @Test
     fun `cached catalog is emitted before conditional download and 304 avoids signature fetch`() = runTest {
-        val emitted = mutableListOf<List<CatalogGraph>>()
+        val emitted = mutableListOf<GraphCatalog>()
         val finishRefresh = CompletableDeferred<Unit>()
         whenever(cache.getFile(key)).thenReturn(CachedFile(record("old"), "old-etag"))
-        whenever(parser.parse(any(), any())).thenReturn(oldGraphs)
+        whenever(parser.parse(any(), any())).thenReturn(oldCatalog)
         val downloads = object : FileDownloader by downloader {
             override suspend fun downloadFileWithETag(url: URI, ifNoneMatch: String?): DownloadResult {
                 assertEquals(catalogUrl, url)
@@ -61,13 +55,13 @@ class ProductionGraphCatalogRepositoryTest {
             }
         }
         val loading = launch {
-            repository(StandardTestDispatcher(testScheduler), downloads).graphs().onEach { emitted += it }.toList()
+            repository(StandardTestDispatcher(testScheduler), downloads).catalogs().onEach { emitted += it }.toList()
         }
         runCurrent()
-        assertEquals(listOf(oldGraphs), emitted)
+        assertEquals(listOf(oldCatalog), emitted)
         finishRefresh.complete(Unit)
         loading.join()
-        assertEquals(listOf(oldGraphs), emitted)
+        assertEquals(listOf(oldCatalog), emitted)
         verify(downloader, never()).downloadFileToBytes(any())
         verify(cache, never()).storeFile(any(), any(), anyOrNull())
     }
@@ -75,12 +69,12 @@ class ProductionGraphCatalogRepositoryTest {
     @Test
     fun `changed catalog emits again and stores archive signature and new etag together`() = runTest {
         whenever(cache.getFile(key)).thenReturn(CachedFile(record("old"), "old-etag"))
-        whenever(parser.parse(any(), any())).thenReturn(oldGraphs, newGraphs)
+        whenever(parser.parse(any(), any())).thenReturn(oldCatalog, newCatalog)
         whenever(downloader.downloadFileWithETag(catalogUrl, "old-etag"))
             .thenReturn(DownloadResult.Downloaded("new".toByteArray(), "new-etag"))
         whenever(downloader.downloadFileToBytes(signatureUrl)).thenReturn(json.encodeToString(signature).toByteArray())
-        val result = repository(StandardTestDispatcher(testScheduler)).graphs().toList()
-        assertEquals(listOf(oldGraphs, newGraphs), result)
+        val result = repository(StandardTestDispatcher(testScheduler)).catalogs().toList()
+        assertEquals(listOf(oldCatalog, newCatalog), result)
         val stored = argumentCaptor<ByteArray>()
         verify(cache).storeFile(eq(key), stored.capture(), eq("new-etag"))
         assertArrayEquals(record("new"), stored.firstValue)
@@ -89,48 +83,48 @@ class ProductionGraphCatalogRepositoryTest {
     @Test
     fun `changed endpoint can display cached graphs but does not reuse another URLs etag`() = runTest {
         whenever(cache.getFile(key)).thenReturn(CachedFile(record("old", "https://old.example/catalog.zip"), "old-etag"))
-        whenever(parser.parse(any(), any())).thenReturn(oldGraphs, newGraphs)
+        whenever(parser.parse(any(), any())).thenReturn(oldCatalog, newCatalog)
         whenever(downloader.downloadFileWithETag(catalogUrl, null))
             .thenReturn(DownloadResult.Downloaded("new".toByteArray(), "new-etag"))
         whenever(downloader.downloadFileToBytes(signatureUrl)).thenReturn(json.encodeToString(signature).toByteArray())
-        assertEquals(listOf(oldGraphs, newGraphs), repository(StandardTestDispatcher(testScheduler)).graphs().toList())
+        assertEquals(listOf(oldCatalog, newCatalog), repository(StandardTestDispatcher(testScheduler)).catalogs().toList())
         verify(downloader).downloadFileWithETag(catalogUrl, null)
     }
 
     @Test
     fun `offline refresh preserves cached catalog`() = runTest {
         whenever(cache.getFile(key)).thenReturn(CachedFile(record("old"), "etag"))
-        whenever(parser.parse(any(), any())).thenReturn(oldGraphs)
-        assertEquals(listOf(oldGraphs), repository(StandardTestDispatcher(testScheduler)).graphs().toList())
+        whenever(parser.parse(any(), any())).thenReturn(oldCatalog)
+        assertEquals(listOf(oldCatalog), repository(StandardTestDispatcher(testScheduler)).catalogs().toList())
         verify(cache, never()).storeFile(any(), any(), anyOrNull())
     }
 
     @Test
     fun `invalid update does not replace usable cache`() = runTest {
         whenever(cache.getFile(key)).thenReturn(CachedFile(record("old"), "etag"))
-        whenever(parser.parse(any(), any())).thenReturn(oldGraphs).thenThrow(IllegalArgumentException("Bad signature"))
+        whenever(parser.parse(any(), any())).thenReturn(oldCatalog).thenThrow(IllegalArgumentException("Bad signature"))
         whenever(downloader.downloadFileWithETag(catalogUrl, "etag"))
             .thenReturn(DownloadResult.Downloaded("new".toByteArray(), "new-etag"))
         whenever(downloader.downloadFileToBytes(signatureUrl)).thenReturn(json.encodeToString(signature).toByteArray())
-        assertEquals(listOf(oldGraphs), repository(StandardTestDispatcher(testScheduler)).graphs().toList())
+        assertEquals(listOf(oldCatalog), repository(StandardTestDispatcher(testScheduler)).catalogs().toList())
         verify(cache, never()).storeFile(any(), any(), anyOrNull())
     }
 
     @Test
     fun `invalid cached data does not send its etag and fresh catalog can recover`() = runTest {
         whenever(cache.getFile(key)).thenReturn(CachedFile("bad json".toByteArray(), "bad-etag"))
-        whenever(parser.parse(any(), any())).thenReturn(newGraphs)
+        whenever(parser.parse(any(), any())).thenReturn(newCatalog)
         whenever(downloader.downloadFileWithETag(catalogUrl, null))
             .thenReturn(DownloadResult.Downloaded("new".toByteArray(), null))
         whenever(downloader.downloadFileToBytes(signatureUrl)).thenReturn(json.encodeToString(signature).toByteArray())
-        assertEquals(listOf(newGraphs), repository(StandardTestDispatcher(testScheduler)).graphs().toList())
+        assertEquals(listOf(newCatalog), repository(StandardTestDispatcher(testScheduler)).catalogs().toList())
         verify(downloader).downloadFileWithETag(catalogUrl, null)
     }
 
     @Test
     fun `first load failure is reported rather than an empty successful catalog`() = runTest {
         try {
-            repository(StandardTestDispatcher(testScheduler)).graphs().toList()
+            repository(StandardTestDispatcher(testScheduler)).catalogs().toList()
             fail("Expected failure")
         } catch (_: IllegalStateException) {
             verify(cache, never()).storeFile(any(), any(), anyOrNull())
