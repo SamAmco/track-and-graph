@@ -87,7 +87,7 @@ test("calendar squares retain size and one-pixel gaps while revealing older week
 	local data = prepare({ sources = {}, state = {} })
 	local function rectangles(width)
 		local result = render({ context = { density = 2, font_scale = 1 }, data = data })
-		local recording = result.ui.children[1].draw({ bounds = { width = width, height = 240 }, density = 2 })
+		local recording = result.ui.children[1].draw({ bounds = { width = width, height = 310 }, density = 2 })
 		local rects = {}
 		for _, instruction in ipairs(recording.instructions) do
 			if instruction.type == "RECT" then rects[#rects + 1] = instruction end
@@ -96,12 +96,32 @@ test("calendar squares retain size and one-pixel gaps while revealing older week
 	end
 	local narrow, wide = rectangles(400), rectangles(1000)
 	assert(#wide > #narrow and #narrow % 7 == 0)
-	assert(narrow[1].size.width == 28 and wide[1].size.width == 28)
-	assert(narrow[2].top_left.y - narrow[1].top_left.y == 29)
-	assert(narrow[8].top_left.x - narrow[1].top_left.x == 29)
+	assert(narrow[1].size.width == 32 and wide[1].size.width == 32)
+	assert(narrow[2].top_left.y - narrow[1].top_left.y == 33)
+	assert(narrow[8].top_left.x - narrow[1].top_left.x == 33)
 	assert(narrow[1].top_left.x >= 80 and wide[1].top_left.x >= 80) -- weekday gutter on the left
-	assert(400 - narrow[#narrow].top_left.x - 28 < 29)
-	assert(1000 - wide[#wide].top_left.x - 28 < 29)
+	assert(400 - narrow[#narrow].top_left.x - 32 < 33)
+	assert(1000 - wide[#wide].top_left.x - 32 < 33)
+end)
+
+test("list weekday labels fit scaled text and align with square tiles", function()
+	local data = prepare({ sources = {}, state = {} })
+	local context = { density = 2.625, font_scale = 1.3, constraints = { max_width = 800 } }
+	local canvas = render({ context = context, data = data }).ui.children[1]
+	local height = canvas.modifier[2].value.value
+	local recording = canvas.draw({ bounds = { width = 800, height = height }, density = context.density })
+	local side = math.ceil(16 * context.density * context.font_scale)
+	local rows, labels = {}, 0
+	for _, item in ipairs(recording.instructions) do
+		if item.type == "RECT" then
+			assert(item.size.width == side and item.size.height == side)
+			rows[item.top_left.y] = true
+		elseif item.type == "TEXT" and rows[item.top_left.y] then
+			assert(item.size.height == side and item.top_left.y + side <= height)
+			labels = labels + 1
+		end
+	end
+	assert(labels == 7)
 end)
 
 test("full screen quantizes rows to whole chronological months within newest-first years", function()

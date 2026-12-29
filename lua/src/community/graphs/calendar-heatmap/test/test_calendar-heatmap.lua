@@ -366,12 +366,12 @@ M.list_mode_records_fixed_tiles_and_optional_legend = function(h)
     for _, instruction in ipairs(recording.instructions) do
         if instruction.type == "RECT" and instruction.color == "THEME_DATA_VIS_BLANK" then
             blanks[#blanks + 1] = instruction
-            assert(instruction.size.width == 28 and instruction.size.height == 28)
+            assert(instruction.size.width == 32 and instruction.size.height == 32)
         end
     end
     assert(#blanks > 7)
-    assert(blanks[2].top_left.y - blanks[1].top_left.y == 29)
-    assert(blanks[8].top_left.x - blanks[1].top_left.x == 29)
+    assert(blanks[2].top_left.y - blanks[1].top_left.y == 33)
+    assert(blanks[8].top_left.x - blanks[1].top_left.x == 33)
 end
 
 M.list_header_only_reserves_a_year_line_when_needed = function(h)
@@ -386,7 +386,7 @@ M.list_header_only_reserves_a_year_line_when_needed = function(h)
         error("Missing canvas height")
     end
     local november, january = render(11), render(1)
-    assert(height(november) == 36 + 7 * 29 - 1, "Month-only header has one line")
+    assert(height(november) == 36 + 7 * 33 - 1, "Month-only header has one line")
     assert(height(january) == height(november) + 36, "January reserves a year line")
     for _, graph in ipairs({ november, january }) do
         local recording = graph:draw("calendar", {

@@ -1,6 +1,7 @@
 -- Shared by the root sizing pass and the measured canvas drawing pass.
 return function(width, density, font_scale, show_year)
-	local tile = math.max(1, math.floor(14 * density))
+	-- Weekday labels share the tile height. Allow a full bodySmall line (16sp).
+	local tile = math.max(1, math.floor(14 * density), math.ceil(16 * font_scale * density))
 	local step = tile + 1
 	local label_width = math.ceil(34 * font_scale * density)
 	local label_gap = math.ceil(6 * density)
