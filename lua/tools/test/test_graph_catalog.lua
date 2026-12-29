@@ -278,14 +278,20 @@ test("every catalog package requires a structured strings map even in debug buil
 		'return {title={en=""}}',
 		'return {title={en="Title",fr=""}}',
 		'return {title={en="Title",unknown="Unknown locale"}}',
+		'return {title={en="Title",markdown="true"}}',
+		'return {title={en="Title",lua_format=1}}',
 	}) do
 		write(package .. "/strings.lua", invalid)
 		assert(not pcall(graph_strings.read, package), invalid)
 	end
-	write(package .. "/strings.lua", 'return {title={en="%s %d",fr="%d %s"}}')
+	write(package .. "/strings.lua", 'return {title={lua_format=true,en="%s %d",fr="%d %s"}}')
 	assert(graph_strings.read(package).title.en == "%s %d") -- Regeneration can repair stale formats.
 	rejects("format placeholders", function() catalog.validate_package(package, false) end)
-	write(package .. "/strings.lua", 'return {title={en="Fixture graph"},format={en="%s %s",fr="%s %s"}}')
+	write(package .. "/strings.lua", [[return {
+		title={en="Fixture graph",markdown=false},
+		literal={en="%s",fr="Literal"},
+		format={markdown=true,lua_format=true,en="%s %s",fr="%s %s"},
+	}]])
 	assert(catalog.validate_package(package, false).id == "test-graph")
 	rejects("missing translations", function() catalog.validate_package(package, true) end)
 	write(package .. "/main.lua", 'return {id="test-graph",version="5.0.0",purpose="GRAPH",title={en="Unlisted title"}}')

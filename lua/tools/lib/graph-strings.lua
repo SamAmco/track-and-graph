@@ -21,9 +21,12 @@ function M.read(root)
         assert(type(translations) == "table", "Expected a translation table for " .. key)
         assert(type(translations.en) == "string" and translations.en:match("%S"), "Missing English for " .. key)
         for locale, text in pairs(translations) do
-            assert(type(locale) == "string" and locale ~= "" and type(text) == "string" and text:match("%S"),
-                "Invalid translation for " .. key)
-            assert(supported[locale], "Unknown locale " .. tostring(locale) .. " for " .. key)
+            if locale == "markdown" or locale == "lua_format" then
+                assert(type(text) == "boolean", key .. "." .. locale .. " must be a boolean")
+            else
+                assert(supported[locale], "Unknown locale " .. tostring(locale) .. " for " .. key)
+                assert(type(text) == "string" and text:match("%S"), "Invalid translation for " .. key)
+            end
         end
     end
     return strings
@@ -38,10 +41,12 @@ function M.validate(root, complete, title)
         local translations, missing = strings[key], {}
         -- Publishing validates targets. Extraction must still work after an English format
         -- change makes the old target placeholders stale, so this check is not in read().
-        local expected = format_tokens(translations.en)
-        for locale, text in pairs(translations) do
-            if expected ~= "" and format_tokens(text) ~= expected then
-                errors[#errors + 1] = "Changed Lua format placeholders for " .. key .. "/" .. locale
+        if translations.lua_format then
+            local expected = format_tokens(translations.en)
+            for locale, text in pairs(translations) do
+                if supported[locale] and format_tokens(text) ~= expected then
+                    errors[#errors + 1] = "Changed Lua format placeholders for " .. key .. "/" .. locale
+                end
             end
         end
         local matches = type(title) == "table"

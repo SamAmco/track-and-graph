@@ -39,7 +39,10 @@ elseif mode == "graphs" then
 			local strings = graph_strings.read(root)
 			local fields = {}
 			for key, value in pairs(strings) do
-				fields[#fields + 1] = { id = key, source = value.en, markdown = false }
+				fields[#fields + 1] = {
+					id = key, source = value.en,
+					markdown = value.markdown or false, lua_format = value.lua_format or false,
+				}
 			end
 			table.sort(fields, function(a, b) return a.id < b.id end)
 			output.items[#output.items + 1] = { id = requested, path = root .. "/strings.lua", fields = fields }

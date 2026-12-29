@@ -262,11 +262,22 @@ non-empty flat map:
 return {
     title = { en = "My graph" },
     invalid_range = { en = "Enter a valid range" },
+    sample_amount = { lua_format = true, en = "%s %s" },
+    help = { markdown = true, en = "Choose a **data source**." },
 }
 ```
 
-Keys must be non-empty strings; values must be locale-to-non-empty-string tables
-with English present. Locale codes come from the shared language manifest.
+Each non-empty key maps to a table of non-empty translations including English.
+Locale codes come from the shared language manifest. Two optional boolean flags
+can appear alongside the locales. Both default to false and can be combined.
+
+- `markdown` enables Markdown structure and link checks during translation.
+- `lua_format` protects the ordered placeholders used by `string.format` during
+  translation and packaging. Literal percent signs in plain text need no flag.
+
+The tools preserve enabled flags when rewriting the table. When iterating
+translations with `pairs`, process only values where `type(value) == "string"`.
+
 The descriptor title must match an entry in this map. Keep all authored UI copy
 here and reference it from implementation modules; validation cannot prove that
 arbitrary Lua contains no additional hard-coded UI text. The file is evaluated

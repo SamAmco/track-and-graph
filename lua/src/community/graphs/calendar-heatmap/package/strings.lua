@@ -1,7 +1,7 @@
 return {
 	custom = { en = "Custom" },
 	ok = { en = "OK" },
-	sample_amount = { en = "%s %s" },
+	sample_amount = { lua_format = true, en = "%s %s" },
 	seconds = { en = "Second(s)" },
 	minutes = { en = "Minute(s)" },
 	hours = { en = "Hour(s)" },

@@ -134,14 +134,32 @@ def lua_string(value: str, indent: str = "") -> str:
     return f"[{equals}[\n{value}]{equals}]"
 
 
-def render_table(source: str, translations: dict[str, str], locales: Iterable[str], indent: str) -> str:
+def render_table(source: str, translations: dict[str, str], locales: Iterable[str], indent: str,
+                 *, markdown: bool = False, lua_format: bool = False) -> str:
     lines = ["{"]
+    if markdown:
+        lines.append(f"{indent}\tmarkdown = true,")
+    if lua_format:
+        lines.append(f"{indent}\tlua_format = true,")
     values = {"en": source, **translations}
     for locale in locales:
         value = values[locale]
         rendered = lua_string(value, indent + "\t")
         lines.append(f'{indent}\t["{locale}"] = {rendered},')
     lines.append(indent + "}")
+    return "\n".join(lines)
+
+
+def render_strings_map(fields: Iterable[CopyField], translations: dict[str, dict[str, str]],
+                       locales: list[str], *, include_flags: bool) -> str:
+    lines = ["return {"]
+    for field in fields:
+        values = {locale: translations[locale][field.id] for locale in locales if locale != "en"}
+        table = render_table(field.source, values, locales, "\t",
+                             markdown=include_flags and field.markdown,
+                             lua_format=include_flags and field.lua_format)
+        lines.append(f"\t[{lua_string(field.id)}] = {table},")
+    lines.append("}\n")
     return "\n".join(lines)
 
 

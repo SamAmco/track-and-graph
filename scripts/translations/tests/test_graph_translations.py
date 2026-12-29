@@ -55,6 +55,32 @@ class GraphTranslationsTest(unittest.TestCase):
         self.assertTrue(values["sample_amount"].lua_format)
         self.assertTrue(all("/" not in field.id for field in fields))
 
+    def test_graph_flags_are_explicit_and_survive_preview_and_apply(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            package = root / "fixture/package"
+            package.mkdir(parents=True)
+            (package / "main.lua").write_text('return {id="fixture"}', encoding="utf-8")
+            strings = package / "strings.lua"
+            strings.write_text('''return {
+                literal = { en = "%s" },
+                link = { markdown = true, lua_format = true, en = "[%s](https://example.org)" },
+            }''', encoding="utf-8")
+            adapter = GraphSource(root)
+            fields = adapter.extract("fixture")
+            by_id = {field.id: field for field in fields}
+            self.assertFalse(by_id["literal"].lua_format)
+            self.assertTrue(by_id["link"].markdown)
+            self.assertTrue(by_id["link"].lua_format)
+            with self.assertRaisesRegex(LuaTranslationError, "Markdown|markdown|URL"):
+                validate_values([by_id["link"]], {"link": "[%s](https://example.com)"})
+            self.assertEqual(0, self.generate(root, fields, FakeTranslator()))
+            draft = json.loads((root / "draft.json").read_text(encoding="utf-8"))
+            updates = adapter.prepare_updates(fields, draft["translations"], ["en", "fr"], "fixture")
+            self.assertTrue((root / "draft.lua").read_text(encoding="utf-8").endswith(updates[strings]))
+            strings.write_text(updates[strings], encoding="utf-8")
+            self.assertEqual(fields, adapter.extract("fixture"))
+
     def test_graph_adapter_applies_full_map_without_touching_implementation(self):
         adapter = GraphSource()
         fields = adapter.extract("calendar-heatmap")

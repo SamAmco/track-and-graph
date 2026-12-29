@@ -12,7 +12,7 @@ import subprocess
 from pathlib import Path
 from typing import Protocol
 
-from lua_catalog import CopyField, LuaTranslationError, render_table, lua_string, lua_format_tokens
+from lua_catalog import CopyField, LuaTranslationError, render_table, lua_string, render_strings_map
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 LUA_ROOT = REPO_ROOT / "lua"
@@ -91,7 +91,7 @@ class GraphSource:
         return _export("graphs", selector, self.root)["items"][0]
 
     def extract(self, selector: str | None = None) -> list[CopyField]:
-        return [CopyField(field["id"], field["source"], False, lua_format=bool(lua_format_tokens(field["source"])))
+        return [CopyField(field["id"], field["source"], field["markdown"], lua_format=field["lua_format"])
                 for field in self._item(selector)["fields"]]
 
     def fields_for_apply(self, identifiers: set[str], selector: str | None) -> list[CopyField]:
@@ -102,13 +102,7 @@ class GraphSource:
         root = (self.root or LUA_ROOT / "src/community/graphs").resolve()
         if not path.is_relative_to(root):
             raise LuaTranslationError("graph strings destination is outside the graph source tree")
-        lines = ["return {"]
-        for field in fields:
-            values = {locale: translations[locale][field.id] for locale in locales if locale != "en"}
-            table = render_table(field.source, values, locales, "\t")
-            lines.append(f"\t[{lua_string(field.id)}] = {table},")
-        lines.append("}\n")
-        return {path: "\n".join(lines)}
+        return {path: render_strings_map(fields, translations, locales, include_flags=True)}
 
 
 def source_adapter(kind: str) -> SourceAdapter:

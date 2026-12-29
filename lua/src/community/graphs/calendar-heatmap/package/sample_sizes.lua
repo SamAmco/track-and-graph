@@ -52,7 +52,9 @@ function M.label(custom)
 	if not unit then return strings.custom end
 	local label = {}
 	for language, format in pairs(strings.sample_amount) do
-		label[language] = string.format(format, tostring(custom.quantity), unit.label[language] or unit.label.en)
+		if type(format) == "string" then
+			label[language] = string.format(format, tostring(custom.quantity), unit.label[language] or unit.label.en)
+		end
 	end
 	return label
 end

@@ -12,7 +12,7 @@ from pathlib import Path
 from languages import SUPPORTED_TARGETS, TranslationTarget
 from lua_catalog import (
     CopyField, LuaTranslationError, batches, parse_response_with_repair,
-    recover_items, render_failure, render_table, source_manifest, validate_values, lua_string,
+    recover_items, render_failure, render_strings_map, source_manifest, validate_values,
 )
 from providers.base import Translator, TranslatorError
 from lua_translation_sources import source_adapter
@@ -193,14 +193,9 @@ def generate_draft(
     complete_fields = [field for field in fields if all(field.id in results.get(target.locale, {}) for target in targets)]
     draft = {"source": source, "locales": [target.locale for target in targets], "translations": results}
     draft_path.write_text(json.dumps(draft, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    lua_lines = ["-- Generated translation draft. Review before copying into source.", "return {"]
-    for field in complete_fields:
-        translated = {locale: results[locale][field.id] for locale in results}
-        table = render_table(field.source, translated, locales, "\t")
-        # The complete keyed map is directly usable as a graph strings.lua preview.
-        lua_lines.append(f"\t[{lua_string(field.id)}] = {table},")
-    lua_lines.append("}\n")
-    (output_root / "draft.lua").write_text("\n".join(lua_lines), encoding="utf-8")
+    preview = render_strings_map(complete_fields, results, locales, include_flags=source["kind"] == "graphs")
+    header = "-- Generated translation draft. Review before copying into source.\n"
+    (output_root / "draft.lua").write_text(header + preview, encoding="utf-8")
     print(json.dumps({"summary": {"fields": len(fields), "complete_fields": len(complete_fields), "targets": len(targets), "batches_per_target": len(field_batches), "output": str(output_root), "failed": had_failure}}, ensure_ascii=False))
     return int(had_failure or len(complete_fields) != len(fields))
 

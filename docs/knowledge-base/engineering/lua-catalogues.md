@@ -59,6 +59,8 @@ Catalogue graphs keep translations in a data-only `strings.lua` at the
 package root. Applying a draft rewrites the entire map, so keep logic
 elsewhere. The descriptor title must match one of its tables. Pass tables
 to the app for language and script matching with explicit English fallback.
+Declare `markdown` and `lua_format` explicitly alongside locale keys when
+needed. Lua code iterating a translation table must skip boolean flags.
 These authoring checks don't restrict third-party imports.
 
 Packing and debug publishing allow incomplete translations while checking
