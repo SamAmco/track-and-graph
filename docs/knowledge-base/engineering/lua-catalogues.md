@@ -4,7 +4,7 @@
 
 For [in-app selection](../product/scripting.md), combine valid stored
 packages, including local imports, with the latest verified catalogue.
-`GraphTypeSelectionViewModel` chooses the highest supported semantic
+`LoadGraphOptions` chooses the highest supported semantic
 version per ID. Stored bytes win ties because database insertion keeps the
 first archive for an identity. Display priority
 belongs to the descriptor. Break ties by stable ID so changing language

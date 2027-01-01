@@ -7,19 +7,32 @@ import com.samco.trackandgraph.data.database.dto.GroupGraph
 import com.samco.trackandgraph.data.database.dto.LuaGraphPackage
 import com.samco.trackandgraph.data.database.dto.LuaGraphSource
 import com.samco.trackandgraph.data.interactor.DataInteractor
+import com.samco.trackandgraph.data.localisation.TranslatedString
 import com.samco.trackandgraph.data.lua.LuaEngine
 import com.samco.trackandgraph.data.lua.TestLuaVMFixtures
 import com.samco.trackandgraph.data.lua.dto.LuaValueHandle
 import com.samco.trackandgraph.data.lua.dto.LuaValueSnapshot
 import com.samco.trackandgraph.deeplinkhandler.DeepLinkHandler
 import com.samco.trackandgraph.downloader.FileDownloader
+import com.samco.trackandgraph.graphstatinput.GraphTypeSelectionState.Ready
+import com.samco.trackandgraph.graphstatinput.LoadGraphOptions
+import com.samco.trackandgraph.graphstatinput.catalog.CatalogGraph
+import com.samco.trackandgraph.graphstatinput.catalog.GraphCatalog
+import com.samco.trackandgraph.graphstatinput.catalog.GraphCatalogEntry
+import com.samco.trackandgraph.graphstatinput.catalog.GraphCatalogParser
+import com.samco.trackandgraph.graphstatinput.catalog.GraphCatalogRepository
 import com.samco.trackandgraph.lua.ui.LuaGraphConfigurationProvider
 import com.samco.trackandgraph.lua.ui.LuaUiContent
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -59,6 +72,80 @@ class LuaGraphSelectionTest {
     @After fun tearDown() {
         if (::model.isInitialized) model.viewModelScope.cancel()
         Dispatchers.resetMain()
+    }
+
+    private fun graph(id: String, version: String = "5.0.0") = CatalogGraph(
+        LuaGraphPackage(id, version, byteArrayOf()), TranslatedString.Simple(id),
+    )
+
+    private fun catalog(graph: CatalogGraph): GraphCatalog {
+        val data = graph.packageData
+        val entry = GraphCatalogEntry(data.packageId, data.version, archive = "graph.zip")
+        return GraphCatalog(listOf(entry), apiLevel = 5) { mapOf(entry.archive to data.archive) }
+    }
+
+    private suspend fun options(catalogs: Flow<GraphCatalog>, vararg graphs: CatalogGraph): Flow<Ready> {
+        val repository = mock<GraphCatalogRepository>()
+        whenever(repository.catalogs()).thenReturn(catalogs)
+        val parser = mock<GraphCatalogParser>()
+        whenever(parser.parsePackages(any())).thenAnswer { call ->
+            call.getArgument<List<LuaGraphPackage>>(0).map { data -> graphs.single { it.packageData == data } }
+        }
+        return LoadGraphOptions(dataInteractor, repository, parser)()
+    }
+
+    @Test
+    fun `first load failure unblocks native options with an error state`() = runTest {
+        whenever(dataInteractor.getLuaGraphPackages()).thenReturn(emptyList())
+        val states = options(flow { error("offline") }).toList()
+        assertEquals(listOf(Ready(emptyList(), loadFailed = true)), states)
+    }
+
+    @Test
+    fun `stored graphs appear before network responds and survive a catalog failure`() = runTest {
+        val local = graph("local")
+        whenever(dataInteractor.getLuaGraphPackages()).thenReturn(listOf(local.packageData))
+        val states = mutableListOf<Ready>()
+        val offline = flow<GraphCatalog> {
+            assertEquals(listOf(Ready(listOf(local))), states)
+            error("offline")
+        }
+        options(offline, local).toList(states)
+        assertEquals(Ready(listOf(local), loadFailed = true), states.last())
+    }
+
+    @Test
+    fun `catalog refresh replaces older stored versions without removing local-only graphs`() = runTest {
+        val local = graph("local")
+        val stored = graph("shared", "5.2.0")
+        val cached = graph("shared", "5.1.0")
+        val updated = graph("shared", "5.10.0")
+        whenever(dataInteractor.getLuaGraphPackages()).thenReturn(listOf(local.packageData, stored.packageData))
+        val catalogs = flowOf(catalog(cached), catalog(updated))
+        val states = options(catalogs, local, stored, cached, updated).toList()
+        val initial = Ready(listOf(local, stored))
+        assertEquals(listOf(initial, initial, Ready(listOf(local, updated))), states)
+        verify(dataInteractor).getLuaGraphPackages()
+    }
+
+    @Test
+    fun `database failure still allows cached options and a failed refresh retains them`() = runTest {
+        whenever(dataInteractor.getLuaGraphPackages()).thenThrow(IllegalStateException("unavailable"))
+        val cached = graph("cached")
+        val catalogs = flow {
+            emit(catalog(cached))
+            error("refresh failed")
+        }
+        val states = options(catalogs, cached).toList()
+        assertEquals(listOf(Ready(listOf(cached)), Ready(listOf(cached), loadFailed = true)), states)
+    }
+
+    @Test
+    fun `cancelling the catalog load propagates to the collector`() = runTest {
+        whenever(dataInteractor.getLuaGraphPackages()).thenReturn(emptyList())
+        val cancelled = CancellationException("closed")
+        val result = runCatching { options(flow { throw cancelled }).toList() }
+        assertSame(cancelled, result.exceptionOrNull())
     }
 
     private suspend fun createModel(): LuaGraphConfigViewModel {
