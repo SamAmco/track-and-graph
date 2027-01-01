@@ -56,7 +56,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.threeten.bp.OffsetDateTime
+import java.time.OffsetDateTime
 import javax.inject.Inject
 
 @AndroidEntryPoint

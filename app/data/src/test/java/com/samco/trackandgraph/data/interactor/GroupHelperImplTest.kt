@@ -54,10 +54,10 @@ class GroupHelperImplTest {
         fakeGroupItemDao = FakeGroupItemDao()
 
         val fakeTimeProvider = object : TimeProvider {
-            override fun now(): org.threeten.bp.ZonedDateTime = org.threeten.bp.ZonedDateTime.now()
+            override fun now(): java.time.ZonedDateTime = java.time.ZonedDateTime.now()
             override fun epochMilli(): Long = 1000L
-            override fun defaultZone(): org.threeten.bp.ZoneId =
-                org.threeten.bp.ZoneId.systemDefault()
+            override fun defaultZone(): java.time.ZoneId =
+                java.time.ZoneId.systemDefault()
         }
 
         val fakeTransactionHelper = object : DatabaseTransactionHelper {

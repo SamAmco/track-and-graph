@@ -20,9 +20,9 @@ package com.samco.trackandgraph.data.sampling
 import android.database.Cursor
 import com.samco.trackandgraph.data.database.dto.DataPoint
 import com.samco.trackandgraph.data.database.dto.IDataPoint
-import org.threeten.bp.Instant
-import org.threeten.bp.OffsetDateTime
-import org.threeten.bp.ZoneOffset
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 import java.util.Collections
 
 internal class DataPointCursorSequence(

@@ -16,7 +16,7 @@
  */
 package com.samco.trackandgraph.data.database.dto
 
-import org.threeten.bp.OffsetDateTime
+import java.time.OffsetDateTime
 
 sealed class GraphEndDate {
     object Latest : GraphEndDate()

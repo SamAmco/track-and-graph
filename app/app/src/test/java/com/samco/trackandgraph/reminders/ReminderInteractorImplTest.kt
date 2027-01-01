@@ -36,8 +36,8 @@ import org.junit.Test
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
-import org.threeten.bp.Instant
-import org.threeten.bp.LocalTime
+import java.time.Instant
+import java.time.LocalTime
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class ReminderInteractorImplTest {

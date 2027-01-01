@@ -22,7 +22,7 @@ import com.samco.trackandgraph.graphstatview.functions.aggregation.FixedBinAggre
 import com.samco.trackandgraph.graphstatview.functions.aggregation.dataPointsLabel
 import com.samco.trackandgraph.graphstatview.functions.aggregation.sumDataPoints
 import com.samco.trackandgraph.graphstatview.functions.helpers.TimeHelper
-import org.threeten.bp.temporal.TemporalAmount
+import java.time.temporal.TemporalAmount
 
 /**
  * Add up all data points per plotTotalTime. For example if the plot total time is 1 day and the

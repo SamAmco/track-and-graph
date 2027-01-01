@@ -24,14 +24,14 @@ import com.samco.trackandgraph.data.lua.dto.EnumOption
 import com.samco.trackandgraph.data.localisation.TranslatedString
 import com.samco.trackandgraph.functions.node_editor.viewmodel.LuaScriptConfigurationEncoder
 import com.samco.trackandgraph.functions.node_editor.viewmodel.LuaScriptConfigurationInput
-import org.threeten.bp.LocalTime
+import java.time.LocalTime
 import com.samco.trackandgraph.ui.viewmodels.DurationInputViewModelImpl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
-import org.threeten.bp.OffsetDateTime
+import java.time.OffsetDateTime
 
 class LuaScriptConfigurationEncoderTest {
 

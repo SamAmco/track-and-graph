@@ -16,9 +16,9 @@
  */
 package com.samco.trackandgraph.graphstatview.factories.viewdto
 
-import org.threeten.bp.Period
-import org.threeten.bp.ZonedDateTime
-import org.threeten.bp.temporal.TemporalAmount
+import java.time.Period
+import java.time.ZonedDateTime
+import java.time.temporal.TemporalAmount
 
 data class BarChartSeries(
     val label: String,

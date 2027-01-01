@@ -18,8 +18,8 @@ package com.samco.trackandgraph.data.database.migrations
 
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import org.threeten.bp.OffsetDateTime
-import org.threeten.bp.format.DateTimeFormatter
+import java.time.OffsetDateTime
+import java.time.format.DateTimeFormatter
 
 val MIGRATION_53_54 = object : Migration(53, 54) {
     override fun migrate(db: SupportSQLiteDatabase) {

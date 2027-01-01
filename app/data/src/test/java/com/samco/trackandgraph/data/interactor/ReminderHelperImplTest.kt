@@ -41,7 +41,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import org.threeten.bp.LocalTime
+import java.time.LocalTime
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReminderHelperImplTest {

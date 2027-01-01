@@ -1,7 +1,7 @@
 package com.samco.trackandgraph.settings
 
-import org.threeten.bp.DayOfWeek
-import org.threeten.bp.Duration
+import java.time.DayOfWeek
+import java.time.Duration
 
 interface TngSettings {
     val firstDayOfWeek: DayOfWeek

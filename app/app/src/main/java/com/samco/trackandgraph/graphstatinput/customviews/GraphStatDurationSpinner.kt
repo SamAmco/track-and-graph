@@ -46,10 +46,10 @@ import com.samco.trackandgraph.ui.ui.LabeledRow
 import com.samco.trackandgraph.ui.ui.Spinner
 import com.samco.trackandgraph.ui.ui.TextMapSpinner
 import com.samco.trackandgraph.ui.ui.cardPadding
-import org.threeten.bp.Duration
-import org.threeten.bp.Period
-import org.threeten.bp.temporal.ChronoUnit
-import org.threeten.bp.temporal.TemporalAmount
+import java.time.Duration
+import java.time.Period
+import java.time.temporal.ChronoUnit
+import java.time.temporal.TemporalAmount
 
 enum class GraphStatSampleSizeOption {
     ALL_DATA,

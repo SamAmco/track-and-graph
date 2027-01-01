@@ -4,9 +4,9 @@ import com.samco.trackandgraph.data.lua.dto.LuaGraphResultData
 import com.samco.trackandgraph.data.lua.dto.LuaScriptException
 import junit.framework.TestCase.assertEquals
 import org.junit.Test
-import org.threeten.bp.Instant
-import org.threeten.bp.OffsetDateTime
-import org.threeten.bp.ZoneOffset
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 
 internal class DpLuaGraphTests : LuaEngineImplTest() {
 

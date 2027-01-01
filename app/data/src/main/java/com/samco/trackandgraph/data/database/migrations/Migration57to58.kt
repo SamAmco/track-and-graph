@@ -21,7 +21,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.samco.trackandgraph.data.database.dto.CheckedDays
 import com.samco.trackandgraph.data.database.dto.ReminderParams
 import kotlinx.serialization.json.Json
-import org.threeten.bp.LocalTime
+import java.time.LocalTime
 
 val MIGRATION_57_58 = object : Migration(57, 58) {
     override fun migrate(db: SupportSQLiteDatabase) {

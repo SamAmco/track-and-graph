@@ -18,8 +18,8 @@
 package com.samco.trackandgraph.graphstatview.functions.data_sample_functions
 
 import com.samco.trackandgraph.data.sampling.DataSample
-import org.threeten.bp.OffsetDateTime
-import org.threeten.bp.temporal.TemporalAmount
+import java.time.OffsetDateTime
+import java.time.temporal.TemporalAmount
 
 class DataClippingFunction(
     private val endTime: OffsetDateTime?,

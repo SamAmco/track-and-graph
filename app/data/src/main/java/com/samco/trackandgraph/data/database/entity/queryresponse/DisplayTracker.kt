@@ -20,9 +20,9 @@ package com.samco.trackandgraph.data.database.entity.queryresponse
 import androidx.room.ColumnInfo
 import com.samco.trackandgraph.data.database.dto.DataType
 import com.samco.trackandgraph.data.database.dto.DisplayTracker
-import org.threeten.bp.Instant
-import org.threeten.bp.OffsetDateTime
-import org.threeten.bp.ZoneOffset
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 
 internal data class DisplayTracker(
     @ColumnInfo(name = "id")

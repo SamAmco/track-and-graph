@@ -12,11 +12,19 @@ The profileable `benchmark` variant uses release library variants but skips
 R8 and resource shrinking for iteration. Verify optimisation-sensitive
 results on a minified build.
 
+## Time zone rules
+
+Android’s `java.time` uses the device’s time zone rules. JVM tests use the
+host JDK’s rules, so check the APK against the device clock when diagnosing
+offsets such as [Vancouver in 2026](https://github.com/SamAmco/track-and-graph/issues/403).
+Older devices can have stale rules. Existing data points keep their recorded
+UTC offset, which the histogram uses to preserve the original local hour.
+
 ## Which images belong in source control?
 
 - Graph regression references under the FOSS debug screenshot tests are
   durable test inputs. `make graph-screenshots-validate` must work alone.
-  Initialise ThreeTen and UTC in the fixture, fix the card width and let
+  Set the fixture time zone to UTC, fix the card width and let
   production content determine its height.
 - Play Store wrappers are generated per locale. Keep English framed listing
   images because external documentation embeds them. Raw images, temporary

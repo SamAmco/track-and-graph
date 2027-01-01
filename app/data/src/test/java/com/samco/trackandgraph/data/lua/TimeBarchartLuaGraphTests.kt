@@ -7,8 +7,8 @@ import com.samco.trackandgraph.data.lua.dto.TimeBarSegment
 import junit.framework.TestCase.assertEquals
 import junit.framework.TestCase.assertTrue
 import org.junit.Test
-import org.threeten.bp.Duration
-import org.threeten.bp.Period
+import java.time.Duration
+import java.time.Period
 
 internal class TimeBarchartLuaGraphTests : LuaEngineImplTest() {
 

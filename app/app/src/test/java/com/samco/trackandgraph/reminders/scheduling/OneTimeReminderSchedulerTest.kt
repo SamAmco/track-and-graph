@@ -16,9 +16,9 @@ import com.samco.trackandgraph.time.FakeTimeProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import org.threeten.bp.Instant
-import org.threeten.bp.LocalDateTime
-import org.threeten.bp.ZoneId
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
 
 class OneTimeReminderSchedulerTest {
     private val timeProvider = FakeTimeProvider().apply { timeZone = ZoneId.of("UTC") }

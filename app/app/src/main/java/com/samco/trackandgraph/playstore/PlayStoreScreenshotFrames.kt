@@ -42,14 +42,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.rememberNavBackStack
-import com.jakewharton.threetenabp.AndroidThreeTen
 import com.samco.trackandgraph.R
 import com.samco.trackandgraph.group.GroupNavKey
 import com.samco.trackandgraph.main.AppBar
@@ -80,10 +78,8 @@ private fun PlayStoreStatusBarPreview() {
 
 @Composable
 internal fun PlayStorePreviewEnvironment(content: @Composable () -> Unit) {
-    val context = LocalContext.current
-    remember(context) {
+    remember {
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
-        AndroidThreeTen.init(context)
         true
     }
 

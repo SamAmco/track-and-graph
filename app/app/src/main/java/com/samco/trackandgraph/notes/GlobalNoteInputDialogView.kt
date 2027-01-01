@@ -47,7 +47,7 @@ import com.samco.trackandgraph.ui.ui.DialogInputSpacing
 import com.samco.trackandgraph.ui.ui.FullWidthTextField
 import com.samco.trackandgraph.ui.ui.InputSpacingLarge
 import kotlinx.coroutines.delay
-import org.threeten.bp.OffsetDateTime
+import java.time.OffsetDateTime
 
 @Composable
 fun GlobalNoteInputDialogView(viewModel: GlobalNoteInputViewModel) {

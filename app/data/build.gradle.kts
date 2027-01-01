@@ -110,8 +110,6 @@ tasks.withType<Test>().configureEach {
 }
 
 dependencies {
-    implementation(libs.threetenabp)
-
     //Dependency Injection
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
@@ -139,7 +137,6 @@ dependencies {
     testImplementation(libs.mockito.kotlin)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.junit)
-    testImplementation(libs.threetenbp)
     testImplementation(libs.luak.jvm)
     testImplementation(kotlin("reflect"))
 
@@ -152,7 +149,6 @@ dependencies {
 
     testFixturesImplementation(libs.junit.ktx)
     testFixturesImplementation(libs.espresso.core)
-    testFixturesImplementation(libs.threetenabp)
     testFixturesImplementation(libs.room.runtime)
     testFixturesImplementation(libs.luak.jvm)
     testFixturesImplementation(libs.kotlinx.serialization.core)

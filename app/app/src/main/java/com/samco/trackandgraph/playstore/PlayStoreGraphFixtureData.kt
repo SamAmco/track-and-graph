@@ -26,9 +26,9 @@ import com.samco.trackandgraph.graphstatview.factories.viewdto.IGraphStatViewDat
 import com.samco.trackandgraph.graphstatview.factories.viewdto.ILineGraphViewData
 import com.samco.trackandgraph.graphstatview.factories.viewdto.Line
 import com.samco.trackandgraph.graphstatview.factories.viewdto.LineGraphPoint
-import org.threeten.bp.Duration
-import org.threeten.bp.OffsetDateTime
-import org.threeten.bp.ZoneOffset
+import java.time.Duration
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random

@@ -22,7 +22,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import com.samco.trackandgraph.data.lua.dto.EnumOption
 import com.samco.trackandgraph.data.localisation.TranslatedString
 import com.samco.trackandgraph.ui.viewmodels.DurationInputViewModel
-import org.threeten.bp.OffsetDateTime
+import java.time.OffsetDateTime
 
 /**
  * Sealed class representing different types of configuration inputs for Lua scripts.
@@ -85,7 +85,7 @@ sealed class LuaScriptConfigurationInput {
      */
     data class LocalTime(
         override val name: TranslatedString?,
-        val time: MutableState<org.threeten.bp.LocalTime> = mutableStateOf(org.threeten.bp.LocalTime.of(0, 0))
+        val time: MutableState<java.time.LocalTime> = mutableStateOf(java.time.LocalTime.of(0, 0))
     ) : LuaScriptConfigurationInput()
 
     /**

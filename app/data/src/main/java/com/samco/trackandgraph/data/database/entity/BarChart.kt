@@ -24,7 +24,7 @@ import com.samco.trackandgraph.data.database.dto.BarChart
 import com.samco.trackandgraph.data.database.dto.BarChartBarPeriod
 import com.samco.trackandgraph.data.database.dto.GraphEndDate
 import com.samco.trackandgraph.data.database.dto.YRangeType
-import org.threeten.bp.temporal.TemporalAmount
+import java.time.temporal.TemporalAmount
 
 @Entity(
     tableName = "bar_charts_table",

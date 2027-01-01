@@ -13,7 +13,7 @@ import com.samco.trackandgraph.data.lua.dto.LuaValueAccessor
 import com.samco.trackandgraph.data.lua.dto.LuaValueHandle
 import com.samco.trackandgraph.data.lua.dto.LuaValueSnapshot
 import com.samco.trackandgraph.ui.ui.TimePickerDialogContent
-import org.threeten.bp.LocalTime
+import java.time.LocalTime
 
 @Composable
 internal fun LuaTimePickerDialog(

@@ -24,7 +24,7 @@ import androidx.room.PrimaryKey
 import com.samco.trackandgraph.data.database.dto.GraphEndDate
 import com.samco.trackandgraph.data.database.dto.TimeHistogram
 import com.samco.trackandgraph.data.database.dto.TimeHistogramWindow
-import org.threeten.bp.temporal.TemporalAmount
+import java.time.temporal.TemporalAmount
 
 @Entity(
     tableName = "time_histograms_table",

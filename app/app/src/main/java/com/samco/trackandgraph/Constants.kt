@@ -20,9 +20,9 @@ package com.samco.trackandgraph
 import com.samco.trackandgraph.data.database.dto.LineGraphAveragingModes
 import com.samco.trackandgraph.data.database.dto.LineGraphPlottingModes
 import com.samco.trackandgraph.data.database.dto.TimeHistogramWindow
-import org.threeten.bp.Duration
-import org.threeten.bp.Period
-import org.threeten.bp.temporal.TemporalAmount
+import java.time.Duration
+import java.time.Period
+import java.time.temporal.TemporalAmount
 
 data class TimeHistogramWindowData(
     val window: TimeHistogramWindow,

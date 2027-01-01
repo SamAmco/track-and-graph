@@ -17,7 +17,7 @@ import com.samco.trackandgraph.data.database.dto.ReminderParams
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import org.threeten.bp.LocalTime
+import java.time.LocalTime
 
 class GroupDescentPathTest {
 

@@ -19,7 +19,6 @@ package com.samco.trackandgraph
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
-import com.jakewharton.threetenabp.AndroidThreeTen
 import com.samco.trackandgraph.graphstatview.GraphHeightCache
 import com.samco.trackandgraph.reminders.ReminderInteractor
 import com.samco.trackandgraph.support.SupportBillingRecovery
@@ -46,7 +45,6 @@ class TrackAndGraphApplication : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         Timber.plant(Timber.DebugTree())
-        AndroidThreeTen.init(this)
         reminderInteractor.startObservingDataChanges()
         supportBillingRecovery.start(this)
     }

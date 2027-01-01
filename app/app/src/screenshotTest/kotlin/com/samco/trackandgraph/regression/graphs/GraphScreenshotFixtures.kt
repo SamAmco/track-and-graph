@@ -15,8 +15,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import com.jakewharton.threetenabp.AndroidThreeTen
 import com.samco.trackandgraph.TimeHistogramWindowData
 import com.samco.trackandgraph.data.database.dto.GraphOrStat
 import com.samco.trackandgraph.data.database.dto.GraphStatType
@@ -39,13 +37,13 @@ import com.samco.trackandgraph.graphstatview.ui.PieChartView
 import com.samco.trackandgraph.graphstatview.ui.TimeHistogramView
 import com.samco.trackandgraph.ui.dataVisColorList
 import com.samco.trackandgraph.ui.theming.TnGComposeTheme
-import org.threeten.bp.DayOfWeek
-import org.threeten.bp.Duration
-import org.threeten.bp.OffsetDateTime
-import org.threeten.bp.Period
-import org.threeten.bp.ZoneOffset
-import org.threeten.bp.ZonedDateTime
-import org.threeten.bp.temporal.TemporalAmount
+import java.time.DayOfWeek
+import java.time.Duration
+import java.time.OffsetDateTime
+import java.time.Period
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
+import java.time.temporal.TemporalAmount
 import java.util.TimeZone
 import kotlin.math.sin
 
@@ -190,10 +188,8 @@ internal fun PieChartSnapshot(index: Int) = GraphSnapshotFrame {
 
 @Composable
 private fun GraphSnapshotFrame(content: @Composable () -> Unit) {
-    val context = LocalContext.current
-    remember(context) {
+    remember {
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
-        AndroidThreeTen.init(context)
         true
     }
     TnGComposeTheme {

@@ -13,8 +13,8 @@ import com.samco.trackandgraph.data.time.TimeProvider
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
-import org.threeten.bp.ZoneOffset
-import org.threeten.bp.ZonedDateTime
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Locale

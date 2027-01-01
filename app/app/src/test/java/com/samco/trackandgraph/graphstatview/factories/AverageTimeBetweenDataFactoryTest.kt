@@ -20,8 +20,8 @@ package com.samco.trackandgraph.graphstatview.factories
 import com.samco.trackandgraph.data.database.dto.IDataPoint
 import org.junit.Assert
 import org.junit.Test
-import org.threeten.bp.Duration
-import org.threeten.bp.OffsetDateTime
+import java.time.Duration
+import java.time.OffsetDateTime
 
 class AverageTimeBetweenDataFactoryTest {
 

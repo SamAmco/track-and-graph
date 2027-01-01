@@ -16,7 +16,7 @@
 */
 package com.samco.trackandgraph.data.database.dto
 
-import org.threeten.bp.temporal.TemporalAmount
+import java.time.temporal.TemporalAmount
 
 data class LineGraphWithFeatures(
     val id: Long,

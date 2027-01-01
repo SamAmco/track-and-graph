@@ -23,9 +23,9 @@ import com.samco.trackandgraph.data.lua.dto.TimeBar
 import com.samco.trackandgraph.data.lua.dto.TimeBarSegment
 import org.luaj.vm2.LuaTable
 import org.luaj.vm2.LuaValue
-import org.threeten.bp.Duration
-import org.threeten.bp.Period
-import org.threeten.bp.temporal.TemporalAmount
+import java.time.Duration
+import java.time.Period
+import java.time.temporal.TemporalAmount
 import javax.inject.Inject
 
 internal class TimeBarChartLuaGraphAdapter @Inject constructor(

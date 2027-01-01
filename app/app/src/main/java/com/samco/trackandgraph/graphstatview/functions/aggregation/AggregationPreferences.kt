@@ -17,9 +17,9 @@
 
 package com.samco.trackandgraph.graphstatview.functions.aggregation
 
-import org.threeten.bp.DayOfWeek
-import org.threeten.bp.Duration
-import org.threeten.bp.temporal.WeekFields
+import java.time.DayOfWeek
+import java.time.Duration
+import java.time.temporal.WeekFields
 import java.util.Locale
 
 interface AggregationPreferences {

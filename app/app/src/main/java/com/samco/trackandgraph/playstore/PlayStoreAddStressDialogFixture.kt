@@ -38,7 +38,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
-import org.threeten.bp.OffsetDateTime
+import java.time.OffsetDateTime
 
 @Composable
 internal fun PlayStoreAddStressDialogOverlay() {

@@ -31,12 +31,10 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation3.runtime.rememberNavBackStack
-import com.jakewharton.threetenabp.AndroidThreeTen
 import com.samco.trackandgraph.R
 import com.samco.trackandgraph.data.database.dto.DataType
 import com.samco.trackandgraph.data.database.dto.DisplayTracker
@@ -61,7 +59,7 @@ import com.samco.trackandgraph.ui.compose.appbar.AppBarConfig
 import com.samco.trackandgraph.ui.theming.TnGComposeTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import org.threeten.bp.Duration
+import java.time.Duration
 import java.util.TimeZone
 
 private const val TUTORIAL_SCREENSHOT_DEVICE = "spec:width=1080px,height=1920px,dpi=420"
@@ -118,10 +116,8 @@ internal fun TutorialScreenshot03Content() {
 @Composable
 private fun TutorialScreenshotTheme(content: @Composable () -> Unit) {
     TnGComposeTheme {
-        val context = LocalContext.current
-        remember(context) {
+        remember {
             TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
-            AndroidThreeTen.init(context)
             true
         }
 

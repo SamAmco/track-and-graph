@@ -17,7 +17,7 @@
 package com.samco.trackandgraph.data.database.dto
 
 import com.samco.trackandgraph.data.database.entity.AverageTimeBetweenStat
-import org.threeten.bp.temporal.TemporalAmount
+import java.time.temporal.TemporalAmount
 
 data class AverageTimeBetweenStat(
     val id: Long,

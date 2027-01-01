@@ -23,7 +23,6 @@ import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
-import com.jakewharton.threetenabp.AndroidThreeTen
 import com.samco.trackandgraph.data.database.TrackAndGraphDatabase
 import com.samco.trackandgraph.data.lua.LuaEngine
 import com.samco.trackandgraph.data.sampling.DataSampler
@@ -66,7 +65,6 @@ class DemoDBGenerator {
             dataInteractor = dataInteractor,
             database = database,
         )
-        AndroidThreeTen.init(InstrumentationRegistry.getInstrumentation().targetContext)
     }
 
     @Test

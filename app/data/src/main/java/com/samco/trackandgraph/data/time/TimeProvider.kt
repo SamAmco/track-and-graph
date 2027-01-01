@@ -16,8 +16,8 @@
  */
 package com.samco.trackandgraph.data.time
 
-import org.threeten.bp.ZoneId
-import org.threeten.bp.ZonedDateTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import javax.inject.Inject
 
 interface TimeProvider {

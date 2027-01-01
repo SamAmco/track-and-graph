@@ -48,9 +48,9 @@ import com.samco.trackandgraph.group.CalculatedGraphViewData
 import com.samco.trackandgraph.group.GroupChild
 import com.samco.trackandgraph.reminders.ui.ReminderViewData
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.threeten.bp.LocalDateTime
-import org.threeten.bp.OffsetDateTime
-import org.threeten.bp.ZoneOffset
+import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 
 @Composable
 internal fun playStoreDailyChildren(): List<GroupChild> {

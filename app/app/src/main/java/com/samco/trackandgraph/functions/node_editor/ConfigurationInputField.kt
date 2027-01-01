@@ -50,7 +50,7 @@ import com.samco.trackandgraph.ui.ui.ValueInputTextField
 import com.samco.trackandgraph.ui.ui.halfDialogInputSpacing
 import com.samco.trackandgraph.ui.ui.resolve
 import com.samco.trackandgraph.ui.viewmodels.DurationInputViewModelImpl
-import org.threeten.bp.OffsetDateTime
+import java.time.OffsetDateTime
 
 @Composable
 fun ConfigurationInputField(
@@ -327,7 +327,7 @@ private fun ConfigurationInputFieldLocalTimePreview() {
             focusManager = LocalFocusManager.current,
             input = LuaScriptConfigurationInput.LocalTime(
                 name = TranslatedString.Simple("Sample Time Parameter"),
-                time = remember { mutableStateOf(org.threeten.bp.LocalTime.of(14, 30)) }
+                time = remember { mutableStateOf(java.time.LocalTime.of(14, 30)) }
             )
         )
     }

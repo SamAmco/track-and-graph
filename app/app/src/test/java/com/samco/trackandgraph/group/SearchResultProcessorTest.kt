@@ -47,7 +47,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.threeten.bp.LocalTime
+import java.time.LocalTime
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SearchResultProcessorTest {

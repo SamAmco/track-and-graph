@@ -31,9 +31,9 @@ import com.samco.trackandgraph.data.database.dto.TrackerSuggestionOrder
 import com.samco.trackandgraph.data.database.dto.YRangeType
 import com.samco.trackandgraph.data.interactor.DataInteractor
 import com.samco.trackandgraph.data.sampling.DataSampler
-import org.threeten.bp.Duration
-import org.threeten.bp.OffsetDateTime
-import org.threeten.bp.Period
+import java.time.Duration
+import java.time.OffsetDateTime
+import java.time.Period
 
 private data class ScreenshotGroupData(
     val groupId: Long,

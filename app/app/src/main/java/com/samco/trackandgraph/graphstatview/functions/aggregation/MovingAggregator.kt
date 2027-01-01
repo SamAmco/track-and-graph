@@ -20,8 +20,8 @@ package com.samco.trackandgraph.graphstatview.functions.aggregation
 import com.samco.trackandgraph.data.database.dto.IDataPoint
 import com.samco.trackandgraph.data.sampling.DataSample
 import com.samco.trackandgraph.graphstatview.functions.data_sample_functions.DataSampleFunction
-import org.threeten.bp.Duration
-import org.threeten.bp.OffsetDateTime
+import java.time.Duration
+import java.time.OffsetDateTime
 
 /**
  * Calculate the moving aggregation of all of the data points given over the moving duration given.

@@ -55,9 +55,9 @@ import com.samco.trackandgraph.ui.ui.TextMapSpinner
 import com.samco.trackandgraph.ui.ui.TimeButton
 import com.samco.trackandgraph.ui.ui.dateTimeButtonWidth
 import com.samco.trackandgraph.ui.ui.dialogInputSpacing
-import org.threeten.bp.LocalDateTime
-import org.threeten.bp.LocalTime
-import org.threeten.bp.OffsetDateTime
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.OffsetDateTime
 
 @Composable
 fun MonthDayReminderConfigurationScreen(

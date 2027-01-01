@@ -35,7 +35,7 @@ import com.samco.trackandgraph.data.database.dto.TrackerSuggestionOrder
 import com.samco.trackandgraph.data.database.dto.TrackerSuggestionType
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import org.threeten.bp.LocalTime
+import java.time.LocalTime
 
 class ComponentPathProviderTest {
 

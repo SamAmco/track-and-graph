@@ -21,7 +21,7 @@ import com.samco.trackandgraph.data.sampling.DataSample
 import com.samco.trackandgraph.graphstatview.functions.aggregation.MovingAggregator
 import com.samco.trackandgraph.graphstatview.functions.aggregation.averageDataPoints
 import com.samco.trackandgraph.graphstatview.functions.aggregation.dataPointsLabel
-import org.threeten.bp.Duration
+import java.time.Duration
 
 /**
  * Calculate the moving averages of all of the data points given over the moving average duration given.

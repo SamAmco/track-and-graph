@@ -21,8 +21,8 @@ import com.samco.trackandgraph.data.database.dto.IDataPoint
 import com.samco.trackandgraph.data.sampling.DataSample
 import com.samco.trackandgraph.graphstatview.functions.data_sample_functions.DataSampleFunction
 import com.samco.trackandgraph.graphstatview.functions.helpers.TimeHelper
-import org.threeten.bp.OffsetDateTime
-import org.threeten.bp.temporal.TemporalAmount
+import java.time.OffsetDateTime
+import java.time.temporal.TemporalAmount
 
 /**
  * Aggregate all data points into binSize length bins. For example if the bin size is 1 day and the

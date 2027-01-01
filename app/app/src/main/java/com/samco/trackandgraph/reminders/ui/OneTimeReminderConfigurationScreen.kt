@@ -42,8 +42,8 @@ import com.samco.trackandgraph.ui.ui.InputSpacingLarge
 import com.samco.trackandgraph.ui.ui.RowCheckbox
 import com.samco.trackandgraph.ui.ui.RowRadioButton
 import com.samco.trackandgraph.ui.ui.buttonSize
-import org.threeten.bp.OffsetDateTime
-import org.threeten.bp.ZoneOffset
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 
 @Composable
 fun OneTimeReminderConfigurationScreen(

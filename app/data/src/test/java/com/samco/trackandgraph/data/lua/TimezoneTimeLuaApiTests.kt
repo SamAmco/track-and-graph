@@ -6,8 +6,8 @@ import junit.framework.TestCase.assertEquals
 import org.junit.Test
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
-import org.threeten.bp.ZoneId
-import org.threeten.bp.ZonedDateTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
 
 internal class TimezoneTimeLuaApiTests : LuaEngineImplTest() {
 

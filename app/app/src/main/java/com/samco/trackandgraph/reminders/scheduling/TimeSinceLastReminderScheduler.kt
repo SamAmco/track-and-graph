@@ -23,9 +23,9 @@ import com.samco.trackandgraph.data.database.dto.ReminderParams
 import com.samco.trackandgraph.data.database.dto.supportsTimeOfDay
 import com.samco.trackandgraph.data.sampling.DataSampler
 import com.samco.trackandgraph.data.time.TimeProvider
-import org.threeten.bp.Instant
-import org.threeten.bp.LocalTime
-import org.threeten.bp.ZoneId
+import java.time.Instant
+import java.time.LocalTime
+import java.time.ZoneId
 import javax.inject.Inject
 
 internal open class TimeSinceLastReminderScheduler @Inject constructor(

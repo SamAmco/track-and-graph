@@ -16,7 +16,7 @@ import com.samco.trackandgraph.data.database.dto.ReminderParams
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.threeten.bp.LocalDateTime
+import java.time.LocalDateTime
 
 class ReminderViewDataTest {
     @Test

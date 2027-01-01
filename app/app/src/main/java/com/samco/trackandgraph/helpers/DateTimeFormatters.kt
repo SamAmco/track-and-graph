@@ -22,10 +22,10 @@ import android.text.format.DateUtils
 import com.samco.trackandgraph.R
 import com.samco.trackandgraph.data.database.dto.DataPoint
 import com.samco.trackandgraph.data.database.dto.IDataPoint
-import org.threeten.bp.Duration
-import org.threeten.bp.OffsetDateTime
-import org.threeten.bp.format.DateTimeFormatter
-import org.threeten.bp.temporal.Temporal
+import java.time.Duration
+import java.time.OffsetDateTime
+import java.time.format.DateTimeFormatter
+import java.time.temporal.Temporal
 import java.text.DecimalFormat
 
 val doubleFormatter = DecimalFormat("#.##################")

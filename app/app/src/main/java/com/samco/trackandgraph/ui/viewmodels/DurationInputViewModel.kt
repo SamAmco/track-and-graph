@@ -6,7 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.samco.trackandgraph.util.getDoubleFromTextOrNull
-import org.threeten.bp.Duration
+import java.time.Duration
 
 interface DurationInputViewModel {
     val hours: TextFieldValue

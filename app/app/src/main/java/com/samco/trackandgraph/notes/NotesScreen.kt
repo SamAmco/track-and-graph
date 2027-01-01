@@ -83,7 +83,7 @@ import com.samco.trackandgraph.ui.ui.cardMarginSmall
 import com.samco.trackandgraph.ui.ui.cardPadding
 import com.samco.trackandgraph.ui.ui.dialogInputSpacing
 import kotlinx.serialization.Serializable
-import org.threeten.bp.OffsetDateTime
+import java.time.OffsetDateTime
 
 @Serializable
 data object NotesNavKey : NavKey

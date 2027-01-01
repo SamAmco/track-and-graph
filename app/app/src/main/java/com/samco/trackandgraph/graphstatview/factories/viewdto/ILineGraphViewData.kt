@@ -19,7 +19,7 @@ package com.samco.trackandgraph.graphstatview.factories.viewdto
 
 import com.samco.trackandgraph.data.database.dto.LineGraphPointStyle
 import com.samco.trackandgraph.data.database.dto.YRangeType
-import org.threeten.bp.OffsetDateTime
+import java.time.OffsetDateTime
 
 data class LineGraphPoint(
     val timestamp: OffsetDateTime,

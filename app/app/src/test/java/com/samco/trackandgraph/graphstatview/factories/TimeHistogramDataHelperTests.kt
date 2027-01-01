@@ -26,11 +26,11 @@ import com.samco.trackandgraph.graphstatview.functions.aggregation.AggregationPr
 import com.samco.trackandgraph.graphstatview.functions.helpers.TimeHelper
 import org.junit.Assert
 import org.junit.Test
-import org.threeten.bp.DayOfWeek
-import org.threeten.bp.Duration
-import org.threeten.bp.OffsetDateTime
-import org.threeten.bp.ZoneId
-import org.threeten.bp.ZoneOffset
+import java.time.DayOfWeek
+import java.time.Duration
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 class TimeHistogramDataHelperTests {
     private val timeHelper = TimeHelper(

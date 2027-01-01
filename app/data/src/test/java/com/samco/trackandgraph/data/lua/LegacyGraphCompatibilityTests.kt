@@ -13,8 +13,8 @@ import com.samco.trackandgraph.data.time.TimeProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import org.threeten.bp.ZoneOffset
-import org.threeten.bp.ZonedDateTime
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
 
 /** Run unchanged published scripts through the real inline engine and native result parsers. */
 internal class LegacyGraphCompatibilityTests : LuaEngineImplTest() {

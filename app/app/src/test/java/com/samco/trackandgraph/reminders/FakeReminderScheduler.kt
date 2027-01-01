@@ -19,7 +19,7 @@ package com.samco.trackandgraph.reminders
 
 import com.samco.trackandgraph.data.database.dto.Reminder
 import com.samco.trackandgraph.reminders.scheduling.ReminderScheduler
-import org.threeten.bp.Instant
+import java.time.Instant
 
 internal class FakeReminderScheduler : ReminderScheduler {
     private val scheduledTimes = mutableMapOf<Long, Instant?>()

@@ -3,7 +3,7 @@ package com.samco.trackandgraph.reminders
 import com.samco.trackandgraph.data.database.dto.CheckedDays
 import com.samco.trackandgraph.data.database.dto.Reminder
 import com.samco.trackandgraph.data.database.dto.ReminderParams
-import org.threeten.bp.LocalTime
+import java.time.LocalTime
 
 val reminderFixture = Reminder(
     id = 1L,

@@ -53,7 +53,7 @@ import com.samco.trackandgraph.ui.ui.TimeButton
 import com.samco.trackandgraph.ui.ui.buttonSize
 import com.samco.trackandgraph.ui.ui.dateTimeButtonWidth
 import com.samco.trackandgraph.ui.ui.dialogInputSpacing
-import org.threeten.bp.LocalTime
+import java.time.LocalTime
 
 @Composable
 fun WeekDayReminderConfigurationScreen(

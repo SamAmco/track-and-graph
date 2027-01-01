@@ -25,7 +25,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.mock
-import org.threeten.bp.LocalTime
+import java.time.LocalTime
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GroupSearchReminderPathTest {

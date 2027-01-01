@@ -16,7 +16,7 @@ import com.samco.trackandgraph.reminders.ReminderNotificationParams
 import com.samco.trackandgraph.reminders.LegacyReminderAlarmInfo
 import com.samco.trackandgraph.reminders.toIdentity
 import dagger.hilt.android.qualifiers.ApplicationContext
-import org.threeten.bp.Instant
+import java.time.Instant
 import timber.log.Timber
 import java.nio.ByteBuffer
 import java.util.UUID

@@ -21,8 +21,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import com.samco.trackandgraph.data.serialization.LocalTimeSerializer
 import com.samco.trackandgraph.data.serialization.LocalDateTimeSerializer
-import org.threeten.bp.LocalTime
-import org.threeten.bp.LocalDateTime
+import java.time.LocalTime
+import java.time.LocalDateTime
 
 /**
  * DTO representing a Reminder.

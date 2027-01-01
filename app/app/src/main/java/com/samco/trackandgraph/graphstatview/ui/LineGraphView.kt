@@ -58,8 +58,8 @@ import com.samco.trackandgraph.graphstatview.factories.viewdto.Line
 import com.samco.trackandgraph.graphstatview.factories.viewdto.LineGraphPoint
 import com.samco.trackandgraph.helpers.formatTimeDuration
 import com.samco.trackandgraph.ui.ui.DialogInputSpacing
-import org.threeten.bp.OffsetDateTime
-import org.threeten.bp.ZoneId
+import java.time.OffsetDateTime
+import java.time.ZoneId
 import java.text.DecimalFormat
 import kotlin.math.abs
 import kotlin.math.ceil

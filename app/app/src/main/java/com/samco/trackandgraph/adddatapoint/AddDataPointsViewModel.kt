@@ -68,7 +68,7 @@ import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.parcelize.Parcelize
-import org.threeten.bp.OffsetDateTime
+import java.time.OffsetDateTime
 import javax.inject.Inject
 
 @Parcelize

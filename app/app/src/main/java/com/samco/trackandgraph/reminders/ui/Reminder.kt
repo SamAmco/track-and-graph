@@ -66,7 +66,7 @@ import com.samco.trackandgraph.ui.ui.cardPadding
 import com.samco.trackandgraph.ui.ui.dialogInputSpacing
 import com.samco.trackandgraph.ui.ui.halfDialogInputSpacing
 import com.samco.trackandgraph.ui.ui.inputSpacingLarge
-import org.threeten.bp.LocalDateTime
+import java.time.LocalDateTime
 
 @Composable
 fun Reminder(

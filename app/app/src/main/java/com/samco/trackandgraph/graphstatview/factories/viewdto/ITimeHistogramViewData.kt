@@ -20,8 +20,8 @@ package com.samco.trackandgraph.graphstatview.factories.viewdto
 import com.samco.trackandgraph.TimeHistogramWindowData
 import com.samco.trackandgraph.data.database.dto.TimeHistogramWindow
 import java.util.Locale
-import org.threeten.bp.DayOfWeek
-import org.threeten.bp.temporal.WeekFields
+import java.time.DayOfWeek
+import java.time.temporal.WeekFields
 
 interface ITimeHistogramViewData : IGraphStatViewData {
     data class BarValue(val label: String, val values: List<Double>)

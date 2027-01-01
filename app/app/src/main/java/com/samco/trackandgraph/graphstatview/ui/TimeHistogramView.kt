@@ -53,7 +53,7 @@ import com.samco.trackandgraph.ui.dataVisColorGenerator
 import com.samco.trackandgraph.ui.dataVisColorList
 import com.samco.trackandgraph.ui.theming.TnGComposeTheme
 import com.samco.trackandgraph.ui.ui.DialogInputSpacing
-import org.threeten.bp.DayOfWeek
+import java.time.DayOfWeek
 import java.text.DecimalFormat
 import kotlin.math.ceil
 import kotlin.math.floor

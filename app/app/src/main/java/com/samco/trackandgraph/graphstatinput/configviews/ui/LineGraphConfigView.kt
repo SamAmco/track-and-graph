@@ -82,8 +82,8 @@ import com.samco.trackandgraph.ui.ui.cardElevation
 import com.samco.trackandgraph.ui.ui.cardPadding
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.threeten.bp.DayOfWeek
-import org.threeten.bp.Duration
+import java.time.DayOfWeek
+import java.time.Duration
 
 @Composable
 fun LineGraphConfigView(

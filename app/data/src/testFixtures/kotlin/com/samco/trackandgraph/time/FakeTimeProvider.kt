@@ -17,8 +17,8 @@
 package com.samco.trackandgraph.time
 
 import com.samco.trackandgraph.data.time.TimeProvider
-import org.threeten.bp.ZoneId
-import org.threeten.bp.ZonedDateTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
 
 // Fake TimeProvider for controlling time in tests
 class FakeTimeProvider : TimeProvider {

@@ -17,8 +17,8 @@
 
 package com.samco.trackandgraph.data.database.dto
 
-import org.threeten.bp.Instant
-import org.threeten.bp.OffsetDateTime
+import java.time.Instant
+import java.time.OffsetDateTime
 
 data class DisplayTracker(
     val id: Long,

@@ -35,8 +35,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import com.samco.trackandgraph.FakeDataPointUpdateHelper
-import org.threeten.bp.OffsetDateTime
-import org.threeten.bp.ZoneOffset
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TrackerHelperImplCopyMoveDataPointsTest {
@@ -58,10 +58,10 @@ class TrackerHelperImplCopyMoveDataPointsTest {
         }
 
         val fakeTimeProvider = object : TimeProvider {
-            override fun now(): org.threeten.bp.ZonedDateTime = org.threeten.bp.ZonedDateTime.now()
+            override fun now(): java.time.ZonedDateTime = java.time.ZonedDateTime.now()
             override fun epochMilli(): Long = 1000L
-            override fun defaultZone(): org.threeten.bp.ZoneId =
-                org.threeten.bp.ZoneId.systemDefault()
+            override fun defaultZone(): java.time.ZoneId =
+                java.time.ZoneId.systemDefault()
         }
 
         uut = TrackerHelperImpl(

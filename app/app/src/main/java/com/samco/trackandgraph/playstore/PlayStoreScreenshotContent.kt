@@ -43,7 +43,7 @@ import com.samco.trackandgraph.ui.theming.TnGComposeTheme
 import com.samco.trackandgraph.ui.ui.CustomDialog
 import com.samco.trackandgraph.ui.ui.halfDialogInputSpacing
 import com.samco.trackandgraph.ui.ui.inputSpacingLarge
-import org.threeten.bp.OffsetDateTime
+import java.time.OffsetDateTime
 
 private const val PLAY_STORE_DEVICE = "spec:width=1080px,height=2340px,dpi=420"
 private val playStorePreviewCurrentTime: () -> OffsetDateTime = { PREVIEW_END_TIME }

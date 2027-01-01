@@ -17,8 +17,8 @@
 package com.samco.trackandgraph.data.lua.dto
 
 import com.samco.trackandgraph.data.database.dto.DataPoint
-import org.threeten.bp.ZonedDateTime
-import org.threeten.bp.temporal.TemporalAmount
+import java.time.ZonedDateTime
+import java.time.temporal.TemporalAmount
 
 sealed interface LuaGraphResultData {
     data class CustomData(

@@ -53,8 +53,8 @@ import com.samco.trackandgraph.ui.ui.InputSpacingLarge
 import com.samco.trackandgraph.ui.ui.cardPadding
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import org.threeten.bp.Duration
-import org.threeten.bp.OffsetDateTime
+import java.time.Duration
+import java.time.OffsetDateTime
 import kotlin.time.Duration.Companion.seconds
 
 private val systemCurrentTime: () -> OffsetDateTime = { OffsetDateTime.now() }

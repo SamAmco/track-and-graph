@@ -3,11 +3,11 @@ package com.samco.trackandgraph.data.lua
 import com.samco.trackandgraph.data.lua.dto.LuaGraphResultData
 import junit.framework.TestCase.assertEquals
 import org.junit.Test
-import org.threeten.bp.DayOfWeek
-import org.threeten.bp.Instant
-import org.threeten.bp.ZonedDateTime
-import org.threeten.bp.format.DateTimeFormatter
-import org.threeten.bp.temporal.TemporalAdjusters
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.time.temporal.TemporalAdjusters
 
 internal class TimeLuaApiTests : LuaEngineImplTest() {
 

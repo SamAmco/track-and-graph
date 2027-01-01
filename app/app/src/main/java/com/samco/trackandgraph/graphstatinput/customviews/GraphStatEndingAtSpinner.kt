@@ -36,7 +36,7 @@ import com.samco.trackandgraph.ui.ui.DatePickerDialogContent
 import com.samco.trackandgraph.ui.ui.LabeledRow
 import com.samco.trackandgraph.ui.ui.Spinner
 import com.samco.trackandgraph.ui.ui.cardPadding
-import org.threeten.bp.OffsetDateTime
+import java.time.OffsetDateTime
 
 enum class SampleEndingAtOption {
     NOW, LATEST, CUSTOM

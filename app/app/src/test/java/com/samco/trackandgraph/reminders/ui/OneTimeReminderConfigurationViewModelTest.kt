@@ -16,10 +16,10 @@ import com.samco.trackandgraph.time.FakeTimeProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import org.threeten.bp.LocalDateTime
-import org.threeten.bp.OffsetDateTime
-import org.threeten.bp.ZoneId
-import org.threeten.bp.ZonedDateTime
+import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
 
 class OneTimeReminderConfigurationViewModelTest {
     private val timeProvider = FakeTimeProvider().apply {

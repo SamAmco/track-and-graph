@@ -21,9 +21,9 @@ import com.samco.trackandgraph.data.database.dto.IDataPoint
 import com.samco.trackandgraph.data.sampling.DataSample
 import com.samco.trackandgraph.graphstatview.functions.exceptions.InvalidRegularityException
 import com.samco.trackandgraph.graphstatview.functions.helpers.TimeHelper
-import org.threeten.bp.OffsetDateTime
-import org.threeten.bp.ZonedDateTime
-import org.threeten.bp.temporal.TemporalAmount
+import java.time.OffsetDateTime
+import java.time.ZonedDateTime
+import java.time.temporal.TemporalAmount
 
 /**
  * Makes sure that the output sample at least contains data up to

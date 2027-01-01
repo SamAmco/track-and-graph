@@ -21,13 +21,13 @@ import com.samco.trackandgraph.graphstatview.functions.aggregation.AggregationPr
 import com.samco.trackandgraph.graphstatview.functions.helpers.TimeHelper
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import org.threeten.bp.DayOfWeek
-import org.threeten.bp.Duration
-import org.threeten.bp.OffsetDateTime
-import org.threeten.bp.Period
-import org.threeten.bp.ZoneId
-import org.threeten.bp.ZoneOffset
-import org.threeten.bp.ZonedDateTime
+import java.time.DayOfWeek
+import java.time.Duration
+import java.time.OffsetDateTime
+import java.time.Period
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
 
 class TimeHelperTests {
 

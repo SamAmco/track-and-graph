@@ -17,7 +17,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.threeten.bp.DayOfWeek
+import java.time.DayOfWeek
 
 class TimeHistogramViewTest {
     private val labelText = TimeHistogramLabelText(

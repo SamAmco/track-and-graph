@@ -61,7 +61,7 @@ import com.samco.trackandgraph.ui.ui.RowCheckbox
 import com.samco.trackandgraph.ui.ui.SelectorButton
 import com.samco.trackandgraph.ui.ui.TimeButton
 import com.samco.trackandgraph.ui.ui.dateTimeButtonWidth
-import org.threeten.bp.LocalTime
+import java.time.LocalTime
 
 @Composable
 fun TimeSinceLastReminderConfigurationScreen(

@@ -7,7 +7,7 @@ import org.junit.Assert.assertSame
 import org.junit.Test
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
-import org.threeten.bp.LocalTime
+import java.time.LocalTime
 
 class LuaTimePickerDialogTest {
     private val fallback = LocalTime.of(12, 34)

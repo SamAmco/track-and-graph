@@ -170,9 +170,6 @@ dependencies {
     // Google Play Billing is deliberately absent from FOSS builds.
     add("playStoreImplementation", libs.play.billing)
 
-    //Date and time
-    implementation(libs.threetenabp)
-
     //Timber
     implementation(libs.timber)
 
@@ -244,7 +241,6 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
 
     //Testing
-    testImplementation(libs.threetenbp)
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.reflect)
     testImplementation(libs.mockito.core)

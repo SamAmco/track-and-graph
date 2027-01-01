@@ -66,8 +66,8 @@ import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
-import org.threeten.bp.OffsetDateTime
-import org.threeten.bp.LocalTime
+import java.time.OffsetDateTime
+import java.time.LocalTime
 import com.samco.trackandgraph.data.database.entity.Group as GroupEntity
 
 @OptIn(ExperimentalCoroutinesApi::class)

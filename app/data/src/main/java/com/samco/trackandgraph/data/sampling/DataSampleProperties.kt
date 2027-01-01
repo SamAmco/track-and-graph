@@ -1,6 +1,6 @@
 package com.samco.trackandgraph.data.sampling
 
-import org.threeten.bp.temporal.TemporalAmount
+import java.time.temporal.TemporalAmount
 
 data class DataSampleProperties(
     val regularity: TemporalAmount? = null,

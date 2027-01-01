@@ -14,8 +14,8 @@ import com.samco.trackandgraph.data.sampling.DataSampler
 import com.samco.trackandgraph.data.time.TimeProvider
 import com.samco.trackandgraph.reminders.NextScheduled
 import com.samco.trackandgraph.reminders.ReminderInteractor
-import org.threeten.bp.Instant
-import org.threeten.bp.LocalDateTime
+import java.time.Instant
+import java.time.LocalDateTime
 import javax.inject.Inject
 
 class ReminderViewDataFactory @Inject constructor(

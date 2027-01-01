@@ -25,7 +25,7 @@ import com.samco.trackandgraph.data.database.dto.GroupGraph
 import com.samco.trackandgraph.data.database.dto.MoveComponentRequest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
-import org.threeten.bp.OffsetDateTime
+import java.time.OffsetDateTime
 
 interface DataInteractor : TrackerHelper, FunctionHelper, ReminderHelper, GroupHelper, GraphHelper {
     suspend fun getGroupGraphSync(rootGroupId: Long? = null): GroupGraph

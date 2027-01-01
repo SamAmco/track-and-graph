@@ -20,9 +20,9 @@ package com.samco.trackandgraph.data.database.entity
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import com.samco.trackandgraph.data.database.dto.GlobalNote
-import org.threeten.bp.Instant
-import org.threeten.bp.OffsetDateTime
-import org.threeten.bp.ZoneOffset
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 
 @Entity(
     tableName = "notes_table",

@@ -38,7 +38,7 @@ import com.samco.trackandgraph.data.lua.dto.LuaEngineDisabledException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.threeten.bp.Duration
+import java.time.Duration
 import javax.inject.Inject
 
 class AverageTimeBetweenDataFactory @Inject constructor(

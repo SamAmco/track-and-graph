@@ -33,7 +33,7 @@ import com.samco.trackandgraph.R
 import com.samco.trackandgraph.data.database.dto.Period
 import com.samco.trackandgraph.ui.theming.TnGComposeTheme
 import com.samco.trackandgraph.ui.ui.halfDialogInputSpacing
-import org.threeten.bp.LocalDateTime
+import java.time.LocalDateTime
 
 @Composable
 fun TimeSinceLastReminderDetails(

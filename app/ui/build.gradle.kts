@@ -13,7 +13,6 @@ android {
 
 dependencies {
     testImplementation(libs.junit)
-    implementation(libs.threetenabp)
 
     implementation(libs.core.ktx)
     implementation(libs.compose.foundation)

@@ -18,7 +18,7 @@
 package com.samco.trackandgraph.data.database.dto
 
 import com.samco.trackandgraph.data.lua.dto.LuaValueSnapshot
-import org.threeten.bp.temporal.TemporalAmount
+import java.time.temporal.TemporalAmount
 
 // =============================================================================
 // Feature configuration types (without implementation detail ids)

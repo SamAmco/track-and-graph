@@ -46,10 +46,10 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.jetbrains.annotations.VisibleForTesting
-import org.threeten.bp.Duration
-import org.threeten.bp.Period
-import org.threeten.bp.ZonedDateTime
-import org.threeten.bp.temporal.TemporalAmount
+import java.time.Duration
+import java.time.Period
+import java.time.ZonedDateTime
+import java.time.temporal.TemporalAmount
 import timber.log.Timber
 import javax.inject.Inject
 import kotlin.math.abs

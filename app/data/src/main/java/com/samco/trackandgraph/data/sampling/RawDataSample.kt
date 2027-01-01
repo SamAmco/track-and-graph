@@ -2,7 +2,7 @@ package com.samco.trackandgraph.data.sampling
 
 import com.samco.trackandgraph.data.database.dto.DataPoint
 import com.samco.trackandgraph.data.database.dto.IDataPoint
-import org.threeten.bp.OffsetDateTime
+import java.time.OffsetDateTime
 
 /**
  * A sequence of data points in order from newest to oldest. When you are done iterating the

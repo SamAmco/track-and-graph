@@ -17,7 +17,7 @@
 
 package com.samco.trackandgraph.data.database.dto
 
-import org.threeten.bp.OffsetDateTime
+import java.time.OffsetDateTime
 
 abstract class IDataPoint {
     abstract val timestamp: OffsetDateTime

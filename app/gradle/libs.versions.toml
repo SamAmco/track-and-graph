@@ -25,8 +25,6 @@ coil = "3.6.2"
 room = "2.8.4"
 screenshot = "0.0.1-alpha16"
 test-runner = "1.7.0"
-threetenabp = "1.4.9"
-threetenbp = "1.7.4"
 junit = "4.13.2"
 timber = "5.0.1"
 workRuntimeKtx = "2.11.2"
@@ -48,7 +46,7 @@ playBilling = "9.1.0"
 buildJdk = "21"
 jdk = "17"
 androidSdk = "37"
-minSdk = "24"
+minSdk = "26"
 targetSdk = "37"
 
 [plugins]
@@ -107,8 +105,6 @@ room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 runner = { module = "androidx.test:runner", version.ref = "test-runner" }
 room-testing = { module = "androidx.room:room-testing", version.ref = "room" }
 screenshot-validation-api = { group = "com.android.tools.screenshot", name = "screenshot-validation-api", version.ref = "screenshot" }
-threetenabp = { module = "com.jakewharton.threetenabp:threetenabp", version.ref = "threetenabp" }
-threetenbp = { module = "org.threeten:threetenbp", version.ref = "threetenbp" }
 junit = { module = "junit:junit", version.ref = "junit" }
 timber = { module = "com.jakewharton.timber:timber", version.ref = "timber" }
 reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }

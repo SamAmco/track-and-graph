@@ -20,7 +20,7 @@ package com.samco.trackandgraph.reminders.scheduling
 import com.samco.trackandgraph.data.database.dto.Reminder
 import com.samco.trackandgraph.data.database.dto.ReminderParams
 import com.samco.trackandgraph.data.time.TimeProvider
-import org.threeten.bp.Instant
+import java.time.Instant
 import javax.inject.Inject
 
 /**

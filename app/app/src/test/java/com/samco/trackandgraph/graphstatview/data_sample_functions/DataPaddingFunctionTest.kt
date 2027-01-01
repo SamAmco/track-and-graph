@@ -28,13 +28,13 @@ import junit.framework.TestCase.assertEquals
 import junit.framework.TestCase.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
-import org.threeten.bp.DayOfWeek
-import org.threeten.bp.Duration
-import org.threeten.bp.OffsetDateTime
-import org.threeten.bp.Period
-import org.threeten.bp.ZoneOffset
-import org.threeten.bp.temporal.TemporalAdjusters
-import org.threeten.bp.temporal.TemporalAmount
+import java.time.DayOfWeek
+import java.time.Duration
+import java.time.OffsetDateTime
+import java.time.Period
+import java.time.ZoneOffset
+import java.time.temporal.TemporalAdjusters
+import java.time.temporal.TemporalAmount
 
 class DataPaddingFunctionTest {
 

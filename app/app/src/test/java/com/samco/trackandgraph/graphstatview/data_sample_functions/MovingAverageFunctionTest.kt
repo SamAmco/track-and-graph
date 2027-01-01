@@ -22,8 +22,8 @@ import com.samco.trackandgraph.graphstatview.functions.data_sample_functions.Mov
 import junit.framework.TestCase.assertEquals
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
-import org.threeten.bp.Duration
-import org.threeten.bp.OffsetDateTime
+import java.time.Duration
+import java.time.OffsetDateTime
 
 class MovingAverageFunctionTest {
 

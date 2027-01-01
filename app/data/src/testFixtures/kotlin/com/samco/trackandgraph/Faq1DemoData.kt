@@ -6,8 +6,8 @@ import com.samco.trackandgraph.data.database.dto.GroupChildDisplayIndex
 import com.samco.trackandgraph.data.database.dto.GroupChildType
 import com.samco.trackandgraph.data.database.dto.TrackerSuggestionOrder
 import com.samco.trackandgraph.data.interactor.DataInteractor
-import org.threeten.bp.Duration
-import org.threeten.bp.OffsetDateTime
+import java.time.Duration
+import java.time.OffsetDateTime
 
 suspend fun createFaq1Group(dataInteractor: DataInteractor) {
     val outerGroup = dataInteractor.insertGroup(createGroup("FAQ 1"))

@@ -17,7 +17,7 @@
 package com.samco.trackandgraph.data.database.dto
 
 import com.samco.trackandgraph.data.database.entity.DataPoint
-import org.threeten.bp.OffsetDateTime
+import java.time.OffsetDateTime
 
 /**
  * Represents a data point for a feature specifically. You can insert data points into the database.

@@ -37,7 +37,7 @@ import com.samco.trackandgraph.data.database.dto.MonthDayOccurrence
 import com.samco.trackandgraph.data.database.dto.MonthDayType
 import com.samco.trackandgraph.ui.theming.TnGComposeTheme
 import com.samco.trackandgraph.ui.ui.cardPadding
-import org.threeten.bp.LocalDateTime
+import java.time.LocalDateTime
 
 @Composable
 fun MonthDayReminderDetails(

@@ -30,7 +30,7 @@ import com.samco.trackandgraph.R
 import com.samco.trackandgraph.data.database.dto.DataPoint
 import com.samco.trackandgraph.helpers.getDisplayValue
 import com.samco.trackandgraph.ui.theming.TnGComposeTheme
-import org.threeten.bp.OffsetDateTime
+import java.time.OffsetDateTime
 
 @Composable
 fun DataPointInfoDialog(

@@ -3,9 +3,9 @@ package com.samco.trackandgraph.settings
 import android.content.Context
 import android.os.Build
 import dagger.hilt.android.qualifiers.ApplicationContext
-import org.threeten.bp.DayOfWeek
-import org.threeten.bp.Duration
-import org.threeten.bp.temporal.WeekFields
+import java.time.DayOfWeek
+import java.time.Duration
+import java.time.temporal.WeekFields
 import java.util.Locale
 import javax.inject.Inject
 

@@ -18,7 +18,7 @@
 package com.samco.trackandgraph.data.database.dto
 
 import com.samco.trackandgraph.data.database.entity.GlobalNote
-import org.threeten.bp.OffsetDateTime
+import java.time.OffsetDateTime
 
 data class GlobalNote(
     val timestamp: OffsetDateTime = OffsetDateTime.now(),

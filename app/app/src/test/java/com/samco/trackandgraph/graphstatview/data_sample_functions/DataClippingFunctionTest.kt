@@ -22,8 +22,8 @@ import com.samco.trackandgraph.graphstatview.functions.data_sample_functions.Dat
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import org.threeten.bp.Duration
-import org.threeten.bp.OffsetDateTime
+import java.time.Duration
+import java.time.OffsetDateTime
 
 class DataClippingFunctionTest {
     @Test

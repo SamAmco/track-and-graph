@@ -44,7 +44,7 @@ import com.samco.trackandgraph.R
 import com.samco.trackandgraph.helpers.formatDayMonthYearHourMinuteWeekDayOneLine
 import com.samco.trackandgraph.ui.theming.TnGComposeTheme
 import com.samco.trackandgraph.ui.theming.tngColors
-import org.threeten.bp.OffsetDateTime
+import java.time.OffsetDateTime
 
 @Preview(showBackground = true)
 @Composable

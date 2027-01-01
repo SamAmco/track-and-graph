@@ -47,7 +47,7 @@ import com.samco.trackandgraph.ui.ui.DateTimeButtonRow
 import com.samco.trackandgraph.ui.ui.DialogInputSpacing
 import com.samco.trackandgraph.ui.ui.InputSpacingLarge
 import com.samco.trackandgraph.ui.ui.RowCheckbox
-import org.threeten.bp.OffsetDateTime
+import java.time.OffsetDateTime
 
 @Composable
 fun PeriodicReminderConfigurationScreen(

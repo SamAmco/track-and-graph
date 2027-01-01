@@ -28,9 +28,9 @@ import com.samco.trackandgraph.data.di.IODispatcher
 import com.samco.trackandgraph.data.time.TimeProvider
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
-import org.threeten.bp.Duration
-import org.threeten.bp.Instant
-import org.threeten.bp.OffsetDateTime
+import java.time.Duration
+import java.time.Instant
+import java.time.OffsetDateTime
 import timber.log.Timber
 import javax.inject.Inject
 import com.samco.trackandgraph.data.database.entity.DataPoint as DataPointEntity

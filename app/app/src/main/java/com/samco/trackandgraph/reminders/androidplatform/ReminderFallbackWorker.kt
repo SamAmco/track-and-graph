@@ -34,9 +34,9 @@ import com.samco.trackandgraph.reminders.ReminderInteractor
 import com.samco.trackandgraph.reminders.scheduling.ReminderScheduler
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
-import org.threeten.bp.Instant
-import org.threeten.bp.LocalDateTime
-import org.threeten.bp.format.DateTimeFormatter
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import timber.log.Timber
 import java.util.Locale
 

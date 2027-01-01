@@ -44,12 +44,12 @@ import com.samco.trackandgraph.R
 import com.samco.trackandgraph.helpers.formatDayMonthYear
 import com.samco.trackandgraph.helpers.formatHourMinute
 import com.samco.trackandgraph.ui.theming.TnGComposeTheme
-import org.threeten.bp.Instant
-import org.threeten.bp.LocalDate
-import org.threeten.bp.LocalDateTime
-import org.threeten.bp.LocalTime
-import org.threeten.bp.OffsetDateTime
-import org.threeten.bp.ZoneOffset
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 
 val dateTimeButtonWidth = 104.dp
 

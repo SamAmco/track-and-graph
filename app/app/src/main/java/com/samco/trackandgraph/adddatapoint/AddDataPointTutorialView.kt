@@ -73,8 +73,8 @@ import com.samco.trackandgraph.ui.ui.WideButton
 import com.samco.trackandgraph.ui.ui.cardPadding
 import com.samco.trackandgraph.ui.ui.inputSpacingLarge
 import kotlinx.coroutines.flow.distinctUntilChanged
-import org.threeten.bp.OffsetDateTime
-import org.threeten.bp.ZoneOffset
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 
 @Composable
 fun AddDataPointsTutorial(viewModel: AddDataPointTutorialViewModel) =

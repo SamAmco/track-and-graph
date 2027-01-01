@@ -23,11 +23,11 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
-import org.threeten.bp.LocalDateTime
-import org.threeten.bp.format.DateTimeFormatter
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 
 /**
- * Custom serializer for org.threeten.bp.LocalDateTime.
+ * Custom serializer for java.time.LocalDateTime.
  * Serializes LocalDateTime to/from ISO-8601 date-time format (yyyy-MM-dd'T'HH:mm:ss).
  */
 object LocalDateTimeSerializer : KSerializer<LocalDateTime> {

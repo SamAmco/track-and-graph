@@ -23,7 +23,7 @@ update. Check `lua/src/tng/commonui.lua` when changing shared controls.
 Some are mirrored in Lua so packaged graphs look native.
 
 Keep UI content independently previewable. Prefer existing `app/ui`
-components, spacing tokens and intrinsic size to fixed heights. Compose
-previews skip the ThreeTenABP app initialiser. Use a fixed offset and clock
-in fixtures. For flavour-specific previews use the concrete flavour's debug
-source set so Studio resolves its dependencies. See [screenshots](builds.md).
+components, spacing tokens and intrinsic size to fixed heights. Use a fixed
+offset and clock in preview fixtures. For flavour-specific previews use the
+concrete flavour's debug source set so Studio resolves its dependencies.
+See [screenshots](builds.md).
