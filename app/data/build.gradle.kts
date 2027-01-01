@@ -50,13 +50,6 @@ javaCompileOptions {
                 "proguard-rules.pro"
             )
         }
-        create("debugMinify") {
-            isMinifyEnabled = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
-        }
         release {
             isMinifyEnabled = false
             proguardFiles(

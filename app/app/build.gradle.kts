@@ -78,6 +78,7 @@ android {
             manifestPlaceholders["recreateAlarmsEnabled"] = "true"
         }
         create("debugMinify") {
+            matchingFallbacks += listOf("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
