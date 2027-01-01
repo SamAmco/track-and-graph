@@ -332,9 +332,13 @@ internal class DataInteractorImpl @Inject constructor(
 
     override suspend fun deleteDataPoint(dataPoint: DataPoint) = withContext(io) {
         dao.deleteDataPoint(dataPoint.toEntity())
-        dataUpdateEvents.emit(DataUpdateType.DataPoint(dataPoint.featureId))
+        notifyDataPointChanged(dataPoint.featureId)
+    }
+
+    private suspend fun notifyDataPointChanged(featureId: Long) {
+        dataUpdateEvents.emit(DataUpdateType.DataPoint(featureId))
         val graphsNeedingUpdate = dependencyAnalyserProvider.create()
-            .getDependentGraphs(dataPoint.featureId)
+            .getDependentGraphs(featureId)
         for (graphStatId in graphsNeedingUpdate.graphStatIds) {
             dataUpdateEvents.emit(DataUpdateType.GraphOrStatUpdated(graphStatId))
         }
@@ -344,25 +348,23 @@ internal class DataInteractorImpl @Inject constructor(
         if (dataPoints.isEmpty()) return@withContext
         dao.deleteDataPoints(dataPoints.map { it.toEntity() })
         val featureIds = dataPoints.map { it.featureId }.toSet()
-        for (featureId in featureIds) {
-            dataUpdateEvents.emit(DataUpdateType.DataPoint(featureId))
-            val graphsNeedingUpdate = dependencyAnalyserProvider.create()
-                .getDependentGraphs(featureId)
-            for (graphStatId in graphsNeedingUpdate.graphStatIds) {
-                dataUpdateEvents.emit(DataUpdateType.GraphOrStatUpdated(graphStatId))
-            }
-        }
+        for (featureId in featureIds) notifyDataPointChanged(featureId)
     }
 
     override suspend fun insertDataPoint(dataPoint: DataPoint): Long = withContext(io) {
         dao.insertDataPoint(dataPoint.toEntity()).also {
-            dataUpdateEvents.emit(DataUpdateType.DataPoint(dataPoint.featureId))
-            val graphsNeedingUpdate = dependencyAnalyserProvider.create()
-                .getDependentGraphs(dataPoint.featureId)
-            for (graphStatId in graphsNeedingUpdate.graphStatIds) {
-                dataUpdateEvents.emit(DataUpdateType.GraphOrStatUpdated(graphStatId))
-            }
+            notifyDataPointChanged(dataPoint.featureId)
         }
+    }
+
+    override suspend fun replaceDataPoint(old: DataPoint, updated: DataPoint) = withContext(io) {
+        require(old.featureId == updated.featureId)
+        // Publishing a deletion mid-edit can leave the returning history row faded out.
+        transactionHelper.withTransaction {
+            dao.deleteDataPoint(old.toEntity())
+            dao.insertDataPoint(updated.toEntity())
+        }
+        notifyDataPointChanged(updated.featureId)
     }
 
     override suspend fun insertDataPoints(dataPoints: List<DataPoint>) = withContext(io) {

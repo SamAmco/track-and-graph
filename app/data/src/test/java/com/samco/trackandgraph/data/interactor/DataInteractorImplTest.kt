@@ -172,6 +172,25 @@ class DataInteractorImplTest {
     }
 
     @Test
+    fun `editing a point emits one history refresh and one refresh per dependent graph`() = runTest {
+        val old = DataPoint(featureId = 7L, value = 1.0, label = "", note = "")
+        val updated = old.copy(value = 2.0)
+        val analyser = mock<DependencyAnalyser>()
+        whenever(dependencyAnalyserProvider.create()).thenReturn(analyser)
+        whenever(analyser.getDependentGraphs(7L)).thenReturn(DependentGraphs(setOf(42L)))
+        val events = mutableListOf<DataUpdateType>()
+        backgroundScope.launch(testDispatcher) {
+            uut.getDataUpdateEvents().collect { events.add(it) }
+        }
+
+        uut.replaceDataPoint(old, updated)
+
+        verify(dao).deleteDataPoint(old.toEntity())
+        verify(dao).insertDataPoint(updated.toEntity())
+        assertEquals(listOf(DataUpdateType.DataPoint(7L), DataUpdateType.GraphOrStatUpdated(42L)), events)
+    }
+
+    @Test
     fun `Modifying the data should cause a data update event`() = runTest {
 
         //PREPARE

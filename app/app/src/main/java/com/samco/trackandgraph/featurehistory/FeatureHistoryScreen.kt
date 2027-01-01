@@ -35,7 +35,9 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.recalculateWindowInsets
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Card
@@ -118,7 +120,9 @@ fun FeatureHistoryScreen(navArgs: FeatureHistoryNavKey) {
 
     LaunchedEffect(addDataPointsDialogViewModel) {
         addDataPointsDialogViewModel.dataPointAddedEvent.collect {
-            scrollToTopRequest.intValue++
+            if (addDataPointsDialogViewModel.updateMode.value != true) {
+                scrollToTopRequest.intValue++
+            }
         }
     }
 
@@ -427,7 +431,12 @@ private fun FeatureHistoryView(
     onMoveSelectedClick: () -> Unit = {},
     onTrackClick: () -> Unit = {}
 ) = TnGComposeTheme {
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .recalculateWindowInsets()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+    ) {
         when {
             dateScrollData != null && dateScrollData.items.isEmpty() -> {
                 Box(

@@ -523,9 +523,13 @@ class AddDataPointsViewModelImpl @Inject constructor(
     }
 
     private suspend fun insertDataPoint(viewModel: AddDataPointViewModelInner) {
-        viewModel.oldDataPoint?.let { dataInteractor.deleteDataPoint(it) }
         getDataPoint(viewModel)?.let { newDataPoint ->
-            dataInteractor.insertDataPoint(newDataPoint)
+            val oldDataPoint = viewModel.oldDataPoint
+            if (oldDataPoint == null) {
+                dataInteractor.insertDataPoint(newDataPoint)
+            } else {
+                dataInteractor.replaceDataPoint(oldDataPoint, newDataPoint)
+            }
             // Increment tracked count and emit event for UI feedback
             _trackedCount.value++
             _dataPointAddedEvent.emit(Unit)

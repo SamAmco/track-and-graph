@@ -40,6 +40,8 @@ interface DataInteractor : TrackerHelper, FunctionHelper, ReminderHelper, GroupH
 
     suspend fun insertDataPoint(dataPoint: DataPoint): Long
 
+    suspend fun replaceDataPoint(old: DataPoint, updated: DataPoint)
+
     suspend fun insertDataPoints(dataPoints: List<DataPoint>)
 
     /**
