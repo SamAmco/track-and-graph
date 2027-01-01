@@ -275,7 +275,6 @@ class DataInteractorImplTest {
         uut.deleteTracker(ComponentDeleteRequest(groupItemId = 0L))
         uut.deleteDataPoint(testDataPoint)
         uut.insertDataPoint(testDataPoint)
-        uut.insertDataPoints(listOf(testDataPoint))
         uut.removeNote(
             noteTime, 0L
         )
@@ -284,7 +283,7 @@ class DataInteractorImplTest {
 
         //VERIFY
         // The first group deletion emits only GroupDeleted; the second also emits Reminder.
-        assertEquals(13, count)
+        assertEquals(12, count)
         collectJob.cancel()
         verify(trackerHelper, times(1)).createTracker(eq(testCreateRequest))
         verify(trackerHelper, times(1)).updateTracker(eq(testUpdateRequest))

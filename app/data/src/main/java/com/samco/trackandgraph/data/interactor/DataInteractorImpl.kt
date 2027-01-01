@@ -367,20 +367,6 @@ internal class DataInteractorImpl @Inject constructor(
         notifyDataPointChanged(updated.featureId)
     }
 
-    override suspend fun insertDataPoints(dataPoints: List<DataPoint>) = withContext(io) {
-        if (dataPoints.isEmpty()) return@withContext
-        dao.insertDataPoints(dataPoints.map { it.toEntity() }).also {
-            dataUpdateEvents.emit(DataUpdateType.DataPoint(dataPoints.first().featureId))
-            val depProvider = dependencyAnalyserProvider.create()
-            val affectedGraphs = dataPoints.fold(emptySet<Long>()) { acc, dataPoint ->
-                acc + depProvider.getDependentGraphs(dataPoint.featureId).graphStatIds
-            }
-            for (graphStatId in affectedGraphs) {
-                dataUpdateEvents.emit(DataUpdateType.GraphOrStatUpdated(graphStatId))
-            }
-        }
-    }
-
     override fun getDataUpdateEvents(): SharedFlow<DataUpdateType> = dataUpdateEvents
 
     override suspend fun hasAnyFeatures(): Boolean = withContext(io) { dao.hasAnyFeatures() }

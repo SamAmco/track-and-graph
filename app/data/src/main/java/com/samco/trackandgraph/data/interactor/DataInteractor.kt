@@ -42,8 +42,6 @@ interface DataInteractor : TrackerHelper, FunctionHelper, ReminderHelper, GroupH
 
     suspend fun replaceDataPoint(old: DataPoint, updated: DataPoint)
 
-    suspend fun insertDataPoints(dataPoints: List<DataPoint>)
-
     /**
      * Emits an event every time currently displayed data may have changed.
      *
