@@ -35,8 +35,10 @@ class GuardedLuaEngineWrapper @Inject internal constructor(
     private val luaEngineSwitch: LuaEngineSwitch
 ) : LuaEngine {
 
+    override val enabled: Boolean get() = luaEngineSwitch.enabled
+
     override suspend fun acquireVM(affinity: LuaVMAffinity?): LuaVMLock {
-        if (luaEngineSwitch.enabled) return luaEngine.acquireVM(affinity)
+        if (enabled) return luaEngine.acquireVM(affinity)
         throw LuaEngineDisabledException()
     }
 
@@ -45,7 +47,7 @@ class GuardedLuaEngineWrapper @Inject internal constructor(
     }
 
     override suspend fun getMaxApiLevel(vmLock: LuaVMLock): Int =
-        if (luaEngineSwitch.enabled) luaEngine.getMaxApiLevel(vmLock)
+        if (enabled) luaEngine.getMaxApiLevel(vmLock)
         else throw LuaEngineDisabledException()
 
     override fun runLuaGraph(
@@ -53,7 +55,7 @@ class GuardedLuaEngineWrapper @Inject internal constructor(
         script: String,
         params: LuaGraphEngineParams
     ): LuaGraphResult {
-        return if (luaEngineSwitch.enabled) {
+        return if (enabled) {
             luaEngine.runLuaGraph(vmLock, script, params)
         } else throw LuaEngineDisabledException()
     }
@@ -63,7 +65,7 @@ class GuardedLuaEngineWrapper @Inject internal constructor(
         scriptAccessor: LuaScriptAccessor,
         params: LuaGraphEngineParams
     ): LuaGraphResult {
-        return if (luaEngineSwitch.enabled) {
+        return if (enabled) {
             luaEngine.runLuaGraph(vmLock, scriptAccessor, params)
         } else throw LuaEngineDisabledException()
     }
@@ -71,14 +73,14 @@ class GuardedLuaEngineWrapper @Inject internal constructor(
     override fun runLuaScript(
         vmLock: LuaVMLock,
         script: String,
-    ): LuaValueHandle = if (luaEngineSwitch.enabled) {
+    ): LuaValueHandle = if (enabled) {
         luaEngine.runLuaScript(vmLock, script)
     } else throw LuaEngineDisabledException()
 
     override fun runLuaScript(
         vmLock: LuaVMLock,
         scriptAccessor: LuaScriptAccessor,
-    ): LuaValueHandle = if (luaEngineSwitch.enabled) {
+    ): LuaValueHandle = if (enabled) {
         luaEngine.runLuaScript(vmLock, scriptAccessor)
     } else throw LuaEngineDisabledException()
 
@@ -88,7 +90,7 @@ class GuardedLuaEngineWrapper @Inject internal constructor(
         renderState: LuaValueAccessor?,
         context: LuaUiContext,
         additionalParams: Map<String, LuaValueAccessor>,
-    ): LuaValueHandle = if (luaEngineSwitch.enabled) {
+    ): LuaValueHandle = if (enabled) {
         luaEngine.renderLuaUi(vmLock, renderFunction, renderState, context, additionalParams)
     } else throw LuaEngineDisabledException()
 
@@ -96,7 +98,7 @@ class GuardedLuaEngineWrapper @Inject internal constructor(
         vmLock: LuaVMLock,
         function: LuaValueHandle,
         vararg arguments: LuaValueAccessor,
-    ): LuaValueHandle = if (luaEngineSwitch.enabled) {
+    ): LuaValueHandle = if (enabled) {
         luaEngine.callLuaFunction(vmLock, function, *arguments)
     } else throw LuaEngineDisabledException()
 
@@ -105,7 +107,7 @@ class GuardedLuaEngineWrapper @Inject internal constructor(
         script: String,
         translations: LocalizationsTable?
     ): LuaFunctionMetadata {
-        return if (luaEngineSwitch.enabled) luaEngine.runLuaFunction(vmLock, script, translations)
+        return if (enabled) luaEngine.runLuaFunction(vmLock, script, translations)
         else throw LuaEngineDisabledException()
     }
 
@@ -115,7 +117,7 @@ class GuardedLuaEngineWrapper @Inject internal constructor(
         dataSources: List<RawDataSample>,
         configuration: List<LuaScriptConfigurationValue>
     ): Sequence<DataPoint> {
-        return if (luaEngineSwitch.enabled) {
+        return if (enabled) {
             luaEngine.runLuaFunctionGenerator(vmLock, script, dataSources, configuration)
         } else throw LuaEngineDisabledException()
     }
@@ -124,7 +126,7 @@ class GuardedLuaEngineWrapper @Inject internal constructor(
         vmLock: LuaVMLock,
         script: String
     ): LuaFunctionCatalogue {
-        return if (luaEngineSwitch.enabled) {
+        return if (enabled) {
             luaEngine.runLuaCatalogue(vmLock, script)
         } else throw LuaEngineDisabledException()
     }

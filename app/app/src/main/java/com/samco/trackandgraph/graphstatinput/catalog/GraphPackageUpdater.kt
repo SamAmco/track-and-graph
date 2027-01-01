@@ -2,7 +2,7 @@ package com.samco.trackandgraph.graphstatinput.catalog
 
 import com.samco.trackandgraph.data.database.dto.LuaGraphPackageVersion
 import com.samco.trackandgraph.data.interactor.GraphHelper
-import com.samco.trackandgraph.data.lua.LuaEngineSwitch
+import com.samco.trackandgraph.data.lua.LuaEngine
 import com.samco.trackandgraph.data.lua.ZipLuaScriptAccessor
 import io.github.z4kn4fein.semver.toVersion
 import io.github.z4kn4fein.semver.toVersionOrNull
@@ -18,13 +18,13 @@ import javax.inject.Singleton
 @Singleton
 class GraphPackageUpdater @Inject constructor(
     private val repository: GraphCatalogRepository,
-    private val luaEngineSwitch: LuaEngineSwitch,
+    private val luaEngine: LuaEngine,
 ) {
     private val mutex = Mutex()
     private var checked = false
 
     suspend fun checkOnce(graphs: GraphHelper) = mutex.withLock {
-        if (checked || !luaEngineSwitch.enabled) return
+        if (checked || !luaEngine.enabled) return@withLock
         try {
             val installed = graphs.getLuaGraphPackageVersions()
             if (installed.isNotEmpty()) applyPatches(graphs, installed)

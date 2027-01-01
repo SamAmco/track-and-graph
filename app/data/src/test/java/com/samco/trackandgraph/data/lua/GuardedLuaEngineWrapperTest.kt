@@ -17,9 +17,20 @@
 package com.samco.trackandgraph.data.lua
 
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 internal class GuardedLuaEngineWrapperTest : LuaEngineImplTest() {
+
+    @Test
+    fun `enabled reflects changes to the switch after injection`() {
+        val switch = LuaEngineSwitch()
+        val engine: LuaEngine = GuardedLuaEngineWrapper(uut(), switch)
+        assertTrue(engine.enabled)
+        switch.enabled = false
+        assertFalse(engine.enabled)
+    }
 
     @Test
     fun `releaseVM releases acquired lock even when lua is disabled`() = runBlocking {

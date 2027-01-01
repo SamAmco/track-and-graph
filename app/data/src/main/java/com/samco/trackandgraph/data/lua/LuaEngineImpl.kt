@@ -48,6 +48,8 @@ internal class LuaEngineImpl @Inject constructor(
     private val apiLevelCalculator: ApiLevelCalculator,
 ) : LuaEngine {
 
+    override val enabled: Boolean = true
+
     override suspend fun acquireVM(affinity: LuaVMAffinity?): LuaVMLock =
         luaVMProvider.acquire(affinity)
 

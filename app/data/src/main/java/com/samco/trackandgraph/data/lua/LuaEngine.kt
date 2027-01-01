@@ -30,6 +30,9 @@ import com.samco.trackandgraph.data.lua.dto.LuaValueHandle
 
 interface LuaEngine {
 
+    /** Whether Lua execution is currently enabled, without acquiring a VM. */
+    val enabled: Boolean
+
     /**
      * Acquires short-lived exclusive access to a Lua runtime. With no [affinity], an available
      * runtime is selected from the pool. Supplying a retained affinity waits for that runtime so

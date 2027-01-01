@@ -3,7 +3,7 @@ package com.samco.trackandgraph.graphstatinput.catalog
 import com.samco.trackandgraph.data.database.dto.LuaGraphPackage
 import com.samco.trackandgraph.data.database.dto.LuaGraphPackageVersion
 import com.samco.trackandgraph.data.interactor.GraphHelper
-import com.samco.trackandgraph.data.lua.LuaEngineSwitch
+import com.samco.trackandgraph.data.lua.LuaEngine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -23,8 +23,8 @@ import java.util.zip.ZipOutputStream
 class GraphPackageUpdaterTest {
     private val graphs = mock<GraphHelper>()
     private val repository = mock<GraphCatalogRepository>()
-    private val engineSwitch = LuaEngineSwitch()
-    private val updater = GraphPackageUpdater(repository, engineSwitch)
+    private val engine = mock<LuaEngine>().apply { whenever(enabled).thenReturn(true) }
+    private val updater = GraphPackageUpdater(repository, engine)
 
     private fun entry(version: String, id: String = "calendar", deprecated: Int? = null) =
         GraphCatalogEntry(id, version, deprecated, "$id-$version.zip")
@@ -33,12 +33,13 @@ class GraphPackageUpdaterTest {
 
     @Test
     fun `no network or cache access without installed packages or when Lua is disabled`() = runTest {
-        engineSwitch.enabled = false
+        whenever(engine.enabled).thenReturn(false)
         updater.checkOnce(graphs)
         verifyNoInteractions(graphs, repository)
-        engineSwitch.enabled = true
+        whenever(engine.enabled).thenReturn(true)
         whenever(graphs.getLuaGraphPackageVersions()).thenReturn(emptyList())
         updater.checkOnce(graphs)
+        verify(graphs).getLuaGraphPackageVersions()
         verifyNoInteractions(repository)
     }
 
