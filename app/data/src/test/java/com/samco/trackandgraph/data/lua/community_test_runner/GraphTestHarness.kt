@@ -45,9 +45,7 @@ import org.luaj.vm2.lib.VarArgFunction
  * ```lua
  * return {
  *     legend_setting_survives_save = function(h)
- *         local screen = h:configure({
- *             feature_map = { source = { id = 42, path = "/Health/Steps" } },
- *         })
+ *         local screen = h:configure()
  *         screen:invoke("show_legend_false", "on_click")
  *         local reopened = h:configure({ state = screen:save() })
  *         assert(reopened.state.show_legend == false)
@@ -95,6 +93,10 @@ internal class GraphTestHarness(
     val api: LuaValue = run {
         val native = LuaTable()
         native["descriptor"] = descriptor.valueFor(lease)
+        // Each h:configure opens a new editor, with its own package environment and module cache.
+        native["configuration_renderer"] = function {
+            execute { engine.runLuaScript(lease, accessor)["render_configuration"]?.valueFor(lease) ?: LuaValue.NIL }
+        }
         native["prepare"] = function(::prepare)
         native["render"] = function(::render)
         native["call"] = function(::call)

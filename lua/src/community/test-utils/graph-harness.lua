@@ -66,7 +66,7 @@ return function(native)
     function harness:configure(params)
         params = params or {}
         return setmetatable({
-            renderer = assert(self.descriptor.render_configuration, "No configuration renderer"),
+            renderer = assert(native.configuration_renderer(), "No configuration renderer"),
             state = params.state,
             additional = { feature_map = params.feature_map or {} },
         }, session):render(params)

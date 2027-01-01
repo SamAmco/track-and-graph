@@ -242,7 +242,7 @@ test("graph harness can find controls inside dialog content", function()
 	local body = ui.text({ key = "dialog_body", text = "Body" })
 	local tree = ui.dialog({ visible = true, content = body, on_dismiss_request = function() end })
 	local harness = require("community.test-utils.graph-harness")({
-		descriptor = { render_configuration = function() end },
+		configuration_renderer = function() return function() end end,
 		render = function() return { ui = tree } end,
 	})
 	assert(harness:configure():find("dialog_body") == body)

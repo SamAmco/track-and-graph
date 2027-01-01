@@ -7,6 +7,7 @@ local ui = require("tng.ui")
 local sample_sizes = require("sample_sizes")
 local sample_size_dialog = require("sample_size_dialog")
 local default_color = require("default_color")
+local source_keys = require("source_keys")
 
 local function initial_state(state)
 	state = state or {}
@@ -34,40 +35,21 @@ local function dropdown_setting(state, field, label, choices, on_selected, selec
 	})
 end
 
--- A reopened configuration gets a new state table. The feature map describes
--- that opening snapshot only, so never reapply it after the user edits a card.
-local current_state
 local function reconcile_sources(state, feature_map)
-	if current_state == state then return end
-	current_state = state
-	if #state.sources == 0 then
-		for input, selection in pairs(feature_map) do
-			local key = tonumber(input:match("^source_(%d+)$")) or (input == "source" and 1)
-			if key then
-				table.insert(state.sources, { key = key, selection = selection, color = default_color(key) })
+	for index = #state.sources, 1, -1 do
+		local source = state.sources[index]
+		source.key = source_keys.saved(state, index)
+		local selection = feature_map[source.key]
+		if selection then
+			if source.name and source.name.text == source.selection.name and selection.name ~= source.selection.name then
+				source.name = ui.text_field_value(selection.name or "")
 			end
-		end
-		table.sort(state.sources, function(a, b) return a.key < b.key end)
-	else
-		for index = #state.sources, 1, -1 do
-			local source = state.sources[index]
-			-- Earlier packages bound inputs by position even when UI keys had gaps.
-			if state.feature_inputs_initialized then source.key = index end
-			local selection = feature_map["source_" .. source.key]
-			if selection then
-				if source.name and source.name.text == source.selection.name and selection.name ~= source.selection.name then
-					source.name = ui.text_field_value(selection.name or "")
-				end
-				source.selection = selection
-			else
-				table.remove(state.sources, index)
-			end
+			source.selection = selection
+		else
+			table.remove(state.sources, index)
 		end
 	end
 	state.feature_inputs_initialized = nil
-	for _, source in ipairs(state.sources) do
-		state.next_source_key = math.max(state.next_source_key, source.key)
-	end
 end
 
 local function valid_range(source)
@@ -97,7 +79,7 @@ local function source_row(state, index, source)
 	source.maximum = ui.text_field_value(source.maximum or "100")
 	local settings = {
 		commonui.feature_selector({
-			key = "source_feature_" .. source_key,
+			key = source_key .. "_feature",
 			state = state,
 			title = strings.select_feature,
 			placeholder = strings.choose_feature,
@@ -121,7 +103,7 @@ local function source_row(state, index, source)
 			spacing = theme.spacing.medium,
 			children = {
 				ui.text({ text = strings.intensity, style = theme.text_style.title_small }),
-				commonui.spinner({ key = "source_mode_" .. source_key, state = state,
+				commonui.spinner({ key = source_key .. "_mode", state = state,
 					modifier = ui.modifier(ui.weight(1)), selected = source.mode,
 					items = { { id = "BINARY", label = strings.binary }, { id = "RANGE", label = strings.range } },
 					on_selected = function(mode) source.mode = mode end }),
@@ -143,7 +125,7 @@ local function source_row(state, index, source)
 			alignment = ui.ALIGNMENT.CENTER,
 			children = {
 				ui.text_field({
-					key = "source_name_" .. source_key,
+					key = source_key .. "_name",
 					label = "",
 					value = source.name,
 					on_value_change = function(value) source.name = value end,
@@ -159,7 +141,7 @@ local function source_row(state, index, source)
 			alignment = ui.ALIGNMENT.CENTER,
 			children = {
 				commonui.color_spinner({
-					key = "source_color_" .. source_key,
+					key = source_key .. "_color",
 					state = state,
 					selected_color = source.color,
 					on_color_selected = function(color) source.color = color end,
@@ -173,7 +155,7 @@ local function source_row(state, index, source)
 		}),
 	}
 	return ui.surface({
-		key = "source_" .. source_key,
+		key = source_key,
 		modifier = ui.modifier(ui.fill_width()),
 		color = theme.color.surface,
 		shape = theme.shape.medium,
@@ -206,8 +188,11 @@ local function add_source_control(state)
 				selectable_types = { ui.SELECTABLE_ITEM_TYPE.FEATURE },
 				on_feature_selected = function(selection)
 					local index = #state.sources + 1
-					state.next_source_key = state.next_source_key + 1
-					state.sources[index] = { key = state.next_source_key, selection = selection, color = default_color(index) }
+					state.sources[index] = {
+						key = source_keys.create(state),
+						selection = selection,
+						color = default_color(index),
+					}
 					close()
 				end,
 				on_dismiss_request = close,
@@ -254,15 +239,21 @@ local function ending_at_control(state)
 	})
 end
 
+-- Each configuration session loads this module once. The opening feature map
+-- remains available on rerenders, but must never overwrite edits in progress.
+local initialized = false
+
 return function(params)
-	local state = params.state
-	state = initial_state(state)
-	reconcile_sources(state, params.feature_map or {})
+	local state = initial_state(params.state)
+	if not initialized then
+		reconcile_sources(state, params.feature_map)
+		initialized = true
+	end
 	local configuration_error = #state.sources == 0 and strings.feature_required or nil
 	local feature_inputs = {}
 	local source_controls = {}
 	for index, source in ipairs(state.sources) do
-		feature_inputs[index] = { key = "source_" .. source.key, feature_id = source.selection.id }
+		feature_inputs[index] = { key = source.key, feature_id = source.selection.id }
 		source_controls[index] = source_row(state, index, source)
 		if source.mode == "RANGE" and not valid_range(source) then configuration_error = strings.invalid_range end
 	end

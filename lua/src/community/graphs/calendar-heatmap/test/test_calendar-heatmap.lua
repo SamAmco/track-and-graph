@@ -55,6 +55,12 @@ local function matching(node, predicate)
     return assert(found, "No matching component")
 end
 
+local function configure_with_steps(h)
+    local screen = h:configure({ context = portrait })
+    screen:invoke("add_source_dialog", "on_feature_selected", { id = 42, name = "Steps", path = "/Health/Steps" })
+    return screen
+end
+
 M.configuration_requires_an_input = function(h)
     local screen = h:configure({ context = portrait })
     assert(screen.result.configuration_error.en == "Select a feature for the calendar heatmap")
@@ -67,11 +73,10 @@ M.configuration_requires_an_input = function(h)
 end
 
 M.configuration_callbacks_and_json_round_trip = function(h)
-    local screen = h:configure({ context = portrait,
-        feature_map = { source = { id = 42, path = "/Health/Steps" } } })
-    screen:invoke("source_feature_1_dialog", "on_feature_selected", { id = 99, path = "/Health/Sleep" })
-    screen:invoke("source_color_1_color_7", "on_click")
-    screen:invoke("source_mode_1_RANGE", "on_click")
+    local screen = configure_with_steps(h)
+    screen:invoke("source_1_feature_dialog", "on_feature_selected", { id = 99, path = "/Health/Sleep" })
+    screen:invoke("source_1_color_color_7", "on_click")
+    screen:invoke("source_1_mode_RANGE", "on_click")
     -- LuaK currently parses a lone minus as zero, unlike standard Lua. Use an
     -- unambiguously nonnumeric value here; that engine discrepancy is separate.
     screen:invoke("minimum", "on_value_change", ui.text_field_value("invalid"))
@@ -81,6 +86,7 @@ M.configuration_callbacks_and_json_round_trip = function(h)
     screen:invoke("show_legend_false", "on_click")
     assert(screen.result.configuration_error == nil, "Complete range is valid")
     local saved = screen:save()
+    assert(saved.sources[1].key == "source_1" and saved.sources[1].selection.id == 99)
     assert(type(saved.sources[1].minimum.text) == "string", "Numeric text persists as text")
     local reopened = h:configure({ context = portrait, state = saved,
         feature_map = { source_1 = saved.sources[1].selection } })
@@ -102,19 +108,19 @@ end
 M.reconcile_missing_moved_and_duplicate_features_by_key = function(h)
     local old = { id = 42, name = "Steps", path = "/Steps" }
     local current = { id = 42, name = "Walk", path = "/Health/Walk" }
-    local state = { sources = {
-        { key = 1, selection = { id = 7 }, color = 1 },
-        { key = 4, selection = old, name = { text = "Steps" }, color = 7 },
-        { key = 2, selection = old, name = { text = "Custom" }, color = 3 },
+    local state = { next_source_key = 4, sources = {
+        { key = "missing", selection = { id = 7 }, color = 1 },
+        { key = "walking", selection = old, name = { text = "Steps" }, color = 7 },
+        { key = "weekly", selection = old, name = { text = "Custom" }, color = 3 },
     } }
     local data = h:prepare({ state = state, sources = {
-        source_2 = { point(2026, 11, 14, 1) }, source_4 = { point(2026, 11, 14, 1) },
+        weekly = { point(2026, 11, 14, 1) }, walking = { point(2026, 11, 14, 1) },
     } }).data
     assert(#data.sources == 2 and data.sources[1].color == 7 and data.sources[2].color == 3)
     local screen = h:configure({ context = portrait, state = state,
-        feature_map = { source_4 = current, source_2 = current } })
+        feature_map = { walking = current, weekly = current } })
     local inputs = screen.result.feature_inputs
-    assert(#inputs == 2 and inputs[1].key == "source_4" and inputs[2].key == "source_2")
+    assert(#inputs == 2 and inputs[1].key == "walking" and inputs[2].key == "weekly")
     assert(inputs[1].feature_id == 42 and inputs[2].feature_id == 42)
     assert(screen.state.sources[1].selection.path == "/Health/Walk")
     assert(screen.state.sources[1].name.text == "Walk" and screen.state.sources[2].name.text == "Custom")
@@ -122,6 +128,21 @@ M.reconcile_missing_moved_and_duplicate_features_by_key = function(h)
     assert(screen.result.feature_inputs[3].key == "source_5")
     local empty = h:configure({ context = portrait, state = screen:save(), feature_map = {} })
     assert(#empty.result.feature_inputs == 0 and empty.result.configuration_error)
+end
+
+M.opening_feature_map_is_only_applied_once_per_session = function(h)
+    local steps = { id = 42, name = "Steps" }
+    local saved = { next_source_key = 4, sources = { { key = 4, selection = steps, color = 1 } } }
+    local screen = h:configure({ state = saved, feature_map = { source_4 = steps } })
+    assert(screen.state.sources[1].key == "source_4")
+    screen:invoke("source_4_feature_dialog", "on_feature_selected", { id = 99, name = "Sleep" })
+    screen:render()
+    assert(screen.result.feature_inputs[1].feature_id == 99)
+    local reopened = h:configure({ state = screen:save(), feature_map = {
+        source_4 = { id = 99, name = "Rest", path = "/Health/Rest" },
+    } })
+    assert(reopened.state.sources[1].selection.name == "Rest")
+    assert(reopened.state.sources[1].key == "source_4")
 end
 
 M.reopen_positional_inputs_with_gaps_in_old_card_keys = function(h)
@@ -135,17 +156,16 @@ M.reopen_positional_inputs_with_gaps_in_old_card_keys = function(h)
 end
 
 M.source_cards_match_the_native_line_graph_layout = function(h)
-    local screen = h:configure({ context = portrait,
-        feature_map = { source_1 = { id = 42, name = "Steps", path = "/Health/Steps" } } })
+    local screen = configure_with_steps(h)
     local card = screen:find("source_1")
     local rows = card.child.children
     assert(#rows == 2 and rows[1].type == "ROW" and rows[2].type == "ROW")
-    assert(rows[1].children[1].key == "source_name_1" and rows[1].children[1].label == "",
+    assert(rows[1].children[1].key == "source_1_name" and rows[1].children[1].label == "",
         "Unlabelled name field is first, as in the native card")
     assert(rows[1].children[2].type == "ICON_BUTTON", "Delete sits beside the name")
-    assert(rows[2].children[1].key == "source_color_1", "Colour control sits beside the settings")
+    assert(rows[2].children[1].key == "source_1_color", "Colour control sits beside the settings")
     local settings = rows[2].children[2]
-    assert(settings.type == "COLUMN" and settings.children[1].key == "source_feature_1",
+    assert(settings.type == "COLUMN" and settings.children[1].key == "source_1_feature",
         "Feature selector starts the settings column")
     assert(card.child.spacing == "SPACING_MEDIUM", "Separate the name and feature settings by 10dp")
     assert(settings.spacing == "SPACING_MEDIUM", "Keep 10dp between the feature and intensity controls")
@@ -157,35 +177,34 @@ M.source_cards_match_the_native_line_graph_layout = function(h)
 end
 
 M.source_names_follow_features_unless_edited = function(h)
-    local screen = h:configure({ context = portrait,
-        feature_map = { source_1 = { id = 42, name = "Steps", path = "/Health/Steps" } } })
-    assert(screen:find("source_name_1").value.text == "Steps")
-    screen:invoke("source_feature_1_dialog", "on_feature_selected",
+    local screen = configure_with_steps(h)
+    assert(screen:find("source_1_name").value.text == "Steps")
+    screen:invoke("source_1_feature_dialog", "on_feature_selected",
         { id = 99, name = "Sleep 😴", path = "/Health/Sleep 😴" })
-    local name = screen:find("source_name_1").value
+    local name = screen:find("source_1_name").value
     assert(name.text == "Sleep 😴" and name.revision == 1 and name.base_revision == 0,
         "Default name changes through the native text replacement contract")
     assert(name.selection.start == 8 and name.selection["end"] == 8, "Cursor uses UTF-16 offsets")
     assert(screen.result.feature_inputs[1].key == "source_1", "Display names do not change input keys")
 
-    screen:invoke("source_name_1", "on_value_change", ui.text_field_value("Rest"))
-    screen:invoke("source_feature_1_dialog", "on_feature_selected",
+    screen:invoke("source_1_name", "on_value_change", ui.text_field_value("Rest"))
+    screen:invoke("source_1_feature_dialog", "on_feature_selected",
         { id = 123, name = "Mood", path = "/Mood" })
-    assert(screen:find("source_name_1").value.text == "Rest", "Preserve custom labels")
+    assert(screen:find("source_1_name").value.text == "Rest", "Preserve custom labels")
     local saved = screen:save()
     local reopened = h:configure({ context = portrait, state = saved,
         feature_map = { source_1 = saved.sources[1].selection } })
-    assert(reopened:find("source_name_1").value.text == "Rest", "Persist custom labels")
+    assert(reopened:find("source_1_name").value.text == "Rest", "Persist custom labels")
     assert(type(reopened.state.sources[1].name.mutate) == "function", "Restore editing methods")
 
-    reopened:invoke("source_name_1", "on_value_change", ui.text_field_value(""))
-    reopened:invoke("source_feature_1_dialog", "on_feature_selected",
+    reopened:invoke("source_1_name", "on_value_change", ui.text_field_value(""))
+    reopened:invoke("source_1_feature_dialog", "on_feature_selected",
         { id = 42, name = "Steps", path = "/Health/Steps" })
-    assert(reopened:find("source_name_1").value.text == "", "An intentionally blank label is custom")
-    reopened:invoke("source_name_1", "on_value_change", ui.text_field_value("Steps"))
-    reopened:invoke("source_feature_1_dialog", "on_feature_selected",
+    assert(reopened:find("source_1_name").value.text == "", "An intentionally blank label is custom")
+    reopened:invoke("source_1_name", "on_value_change", ui.text_field_value("Steps"))
+    reopened:invoke("source_1_feature_dialog", "on_feature_selected",
         { id = 123, name = "Mood", path = "/Mood" })
-    assert(reopened:find("source_name_1").value.text == "Mood", "Matching the feature name resumes defaults")
+    assert(reopened:find("source_1_name").value.text == "Mood", "Matching the feature name resumes defaults")
 end
 
 M.new_sources_default_to_the_selected_feature_name = function(h)
@@ -193,7 +212,7 @@ M.new_sources_default_to_the_selected_feature_name = function(h)
     screen:invoke("add_source_button", "on_click")
     screen:invoke("add_source_dialog", "on_feature_selected",
         { id = 42, name = "Steps", path = "/Health/Steps" })
-    assert(screen:find("source_name_1").value.text == "Steps")
+    assert(screen:find("source_1_name").value.text == "Steps")
 end
 
 M.legend_uses_saved_source_names = function(h)

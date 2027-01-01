@@ -10,6 +10,11 @@ source clears it. For custom graphs, `prepare_data` and the first
 are visible to the renderer. Only graph rendering receives `view_mode`. Forward
 it on interaction rerenders as well as the first frame.
 
+`feature_map` is the opening snapshot of saved inputs on every configuration
+render. Reconcile it once per editor session so it cannot undo later edits.
+Each session loads fresh package modules. Match inputs by their saved keys,
+which can differ even for two uses of the same feature.
+
 `RetainedLuaUiContent` keeps the original renderer, prepared data and live
 state on their [originating VM](lua-execution.md). Run an interaction and
 its rerender under one lease. A nil or missing returned state preserves the

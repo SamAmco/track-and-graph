@@ -2,7 +2,9 @@
 package.path = "src/community/graphs/calendar-heatmap/package/?.lua;" .. package.path .. ";src/?.lua;src/?/init.lua"
 local helpers = require("src.tng.test.test_helpers")
 local test = helpers.test
-local render = dofile("src/community/graphs/calendar-heatmap/package/configuration.lua")
+local function open_configuration()
+	return dofile("src/community/graphs/calendar-heatmap/package/configuration.lua")
+end
 local ui = require("tng.ui")
 local core = require("tng.core")
 
@@ -29,12 +31,14 @@ local function click(node)
 end
 
 test("calendar configuration requires a feature", function()
+	local render = open_configuration()
 	local result = render({ feature_map = {} })
 	assert(result.configuration_error.en == "Select a feature for the calendar heatmap")
 	assert(#result.feature_inputs == 0)
 end)
 
 test("sampling endpoint selection supports last point now and a cancellable native date picker", function()
+	local render = open_configuration()
 	local result = render({ feature_map = {} })
 	local state = result.state
 	assert(state.sample_ending_at == "LATEST")
@@ -62,12 +66,15 @@ end)
 
 test("calendar source controls retain colours, validate ranges, add and remove inputs", function()
 	local existing = { id = 42, path = "/Health/Steps" }
-	local result = render({ feature_map = { source = existing } })
+	local render = open_configuration()
+	local result = render({ feature_map = {} })
+	keyed(result.ui, "add_source_dialog").on_feature_selected(existing)
+	result = render({ state = result.state, feature_map = {} })
 	assert(result.configuration_error == nil)
 	assert(result.state.sources[1].mode == "BINARY")
 	assert(result.feature_inputs[1].feature_id == 42)
-	keyed(result.ui, "source_feature_1_dialog").on_feature_selected({ id = 99, path = "/Health/Sleep" })
-	keyed(result.ui, "source_color_1_color_7").on_click()
+	keyed(result.ui, "source_1_feature_dialog").on_feature_selected({ id = 99, path = "/Health/Sleep" })
+	keyed(result.ui, "source_1_color_color_7").on_click()
 	local source = result.state.sources[1]
 	source.mode = "RANGE"
 	source.minimum = ui.text_field_value("-3.1253")

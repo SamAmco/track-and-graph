@@ -1,3 +1,4 @@
+local source_keys = require("source_keys")
 local core = require("tng.core")
 local sample_sizes = require("sample_sizes")
 local default_color = require("default_color")
@@ -24,8 +25,7 @@ local function ordered_sources(sources, state)
 	local result = {}
 	if state and state.sources then
 		for index, config in ipairs(state.sources) do
-			local key = state.feature_inputs_initialized and index or config.key or index
-			local source = sources["source_" .. key]
+			local source = sources[source_keys.saved(state, index)]
 			if source then
 				table.insert(result, { source = source, config = config })
 			end
