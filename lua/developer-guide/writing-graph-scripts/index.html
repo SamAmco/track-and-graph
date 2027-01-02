@@ -20,7 +20,7 @@
     
     
       
-        <title>Writing Graph Scripts - Track & Graph</title>
+        <title>Writing Lua Graph Packages - Track & Graph</title>
       
     
     
@@ -74,7 +74,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#writing-graph-scripts" class="md-skip">
+        <a href="#writing-lua-graph-packages" class="md-skip">
           Skip to content
         </a>
       
@@ -109,7 +109,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Writing Graph Scripts
+              Writing Lua Graph Packages
             
           </span>
         </div>
@@ -468,28 +468,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../tutorial/graphs/lua-graphs/lua-graphs/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Lua Graphs and Statistics
-    
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -613,28 +591,6 @@
                 
   
   
-  
-  
-    <li class="md-nav__item">
-      <a href="../../community/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Community Scripts
-    
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
     
   
   
@@ -647,10 +603,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_1" checked>
         
           
-          <label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_2_1" id="__nav_2_1_label" tabindex="0">
             
   
   <span class="md-ellipsis">
@@ -662,8 +618,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_2_2">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2_1">
             <span class="md-nav__icon md-icon"></span>
             Developer Guide
           </label>
@@ -711,7 +667,7 @@
           
   
   <span class="md-ellipsis">
-    Writing Graph Scripts
+    Writing Lua Graph Packages
     
   </span>
   
@@ -723,7 +679,7 @@
         
   
   <span class="md-ellipsis">
-    Writing Graph Scripts
+    Writing Lua Graph Packages
     
   </span>
   
@@ -746,188 +702,74 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#writing-your-first-script" class="md-nav__link">
+  <a href="#start-from-examples-and-api-source" class="md-nav__link">
     <span class="md-ellipsis">
-      Writing Your First Script
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Writing Your First Script">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#understanding-the-script" class="md-nav__link">
-    <span class="md-ellipsis">
-      Understanding the script
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#what-graphs-can-i-create" class="md-nav__link">
-    <span class="md-ellipsis">
-      What graphs can I create?
+      Start from examples and API source
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#using-data-sources" class="md-nav__link">
+  <a href="#script-and-package-structure" class="md-nav__link">
     <span class="md-ellipsis">
-      Using data sources
+      Script and package structure
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#script-previews" class="md-nav__link">
+  <a href="#entry-point-return-contract" class="md-nav__link">
     <span class="md-ellipsis">
-      Script Previews
+      Entry-point return contract
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#contributing-to-the-community-scripts" class="md-nav__link">
+  <a href="#callback-inputs-and-outputs" class="md-nav__link">
     <span class="md-ellipsis">
-      Contributing to the community scripts
+      Callback inputs and outputs
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="Contributing to the community scripts">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#file-structure" class="md-nav__link">
-    <span class="md-ellipsis">
-      File Structure
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#writing-tests" class="md-nav__link">
+  <a href="#compatibility-and-testing" class="md-nav__link">
     <span class="md-ellipsis">
-      Writing Tests
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Writing Tests">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#the-testing-framework" class="md-nav__link">
-    <span class="md-ellipsis">
-      The Testing Framework
+      Compatibility and testing
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
-  <a href="#the-testing-approach" class="md-nav__link">
+      
+        <li class="md-nav__item">
+  <a href="#write-a-graph-with-an-ai-assistant" class="md-nav__link">
     <span class="md-ellipsis">
-      The Testing Approach
+      Write a graph with an AI assistant
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
-  <a href="#test-file-structure" class="md-nav__link">
+      
+        <li class="md-nav__item">
+  <a href="#recover-from-a-broken-script" class="md-nav__link">
     <span class="md-ellipsis">
-      Test File Structure
+      Recover from a broken script
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
-  <a href="#creating-test-cases" class="md-nav__link">
+      
+        <li class="md-nav__item">
+  <a href="#older-single-file-graphs" class="md-nav__link">
     <span class="md-ellipsis">
-      Creating Test Cases
+      Older single-file graphs
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="Creating Test Cases">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#1-config-table" class="md-nav__link">
-    <span class="md-ellipsis">
-      1. config (table)
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#2-sources-function" class="md-nav__link">
-    <span class="md-ellipsis">
-      2. sources (function)
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#3-assertions-function" class="md-nav__link">
-    <span class="md-ellipsis">
-      3. assertions (function)
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#test-assertions" class="md-nav__link">
-    <span class="md-ellipsis">
-      Test Assertions
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#running-tests" class="md-nav__link">
-    <span class="md-ellipsis">
-      Running Tests
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#debugging-tests" class="md-nav__link">
-    <span class="md-ellipsis">
-      Debugging Tests
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -1004,188 +846,74 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#writing-your-first-script" class="md-nav__link">
+  <a href="#start-from-examples-and-api-source" class="md-nav__link">
     <span class="md-ellipsis">
-      Writing Your First Script
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Writing Your First Script">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#understanding-the-script" class="md-nav__link">
-    <span class="md-ellipsis">
-      Understanding the script
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#what-graphs-can-i-create" class="md-nav__link">
-    <span class="md-ellipsis">
-      What graphs can I create?
+      Start from examples and API source
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#using-data-sources" class="md-nav__link">
+  <a href="#script-and-package-structure" class="md-nav__link">
     <span class="md-ellipsis">
-      Using data sources
+      Script and package structure
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#script-previews" class="md-nav__link">
+  <a href="#entry-point-return-contract" class="md-nav__link">
     <span class="md-ellipsis">
-      Script Previews
+      Entry-point return contract
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#contributing-to-the-community-scripts" class="md-nav__link">
+  <a href="#callback-inputs-and-outputs" class="md-nav__link">
     <span class="md-ellipsis">
-      Contributing to the community scripts
+      Callback inputs and outputs
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="Contributing to the community scripts">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#file-structure" class="md-nav__link">
-    <span class="md-ellipsis">
-      File Structure
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#writing-tests" class="md-nav__link">
+  <a href="#compatibility-and-testing" class="md-nav__link">
     <span class="md-ellipsis">
-      Writing Tests
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Writing Tests">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#the-testing-framework" class="md-nav__link">
-    <span class="md-ellipsis">
-      The Testing Framework
+      Compatibility and testing
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
-  <a href="#the-testing-approach" class="md-nav__link">
+      
+        <li class="md-nav__item">
+  <a href="#write-a-graph-with-an-ai-assistant" class="md-nav__link">
     <span class="md-ellipsis">
-      The Testing Approach
+      Write a graph with an AI assistant
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
-  <a href="#test-file-structure" class="md-nav__link">
+      
+        <li class="md-nav__item">
+  <a href="#recover-from-a-broken-script" class="md-nav__link">
     <span class="md-ellipsis">
-      Test File Structure
+      Recover from a broken script
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
-  <a href="#creating-test-cases" class="md-nav__link">
+      
+        <li class="md-nav__item">
+  <a href="#older-single-file-graphs" class="md-nav__link">
     <span class="md-ellipsis">
-      Creating Test Cases
+      Older single-file graphs
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="Creating Test Cases">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#1-config-table" class="md-nav__link">
-    <span class="md-ellipsis">
-      1. config (table)
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#2-sources-function" class="md-nav__link">
-    <span class="md-ellipsis">
-      2. sources (function)
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#3-assertions-function" class="md-nav__link">
-    <span class="md-ellipsis">
-      3. assertions (function)
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#test-assertions" class="md-nav__link">
-    <span class="md-ellipsis">
-      Test Assertions
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#running-tests" class="md-nav__link">
-    <span class="md-ellipsis">
-      Running Tests
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#debugging-tests" class="md-nav__link">
-    <span class="md-ellipsis">
-      Debugging Tests
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -1205,262 +933,35 @@
 
 
 
-<h1 id="writing-graph-scripts">Writing Graph Scripts<a class="headerlink" href="#writing-graph-scripts" title="Permanent link">#</a></h1>
-<p>This guide covers writing Lua graph scripts for custom visualizations. If you just want a reference for how to use the Lua graph feature in the app, check out <a href="../../../tutorial/graphs/lua-graphs/lua-graphs/">the tutorial here</a>.</p>
-<h2 id="writing-your-first-script">Writing Your First Script<a class="headerlink" href="#writing-your-first-script" title="Permanent link">#</a></h2>
-<p>To get started let's write and save a super simple script: </p>
-<div class="highlight"><pre><span></span><code><span class="kr">return</span><span class="w"> </span><span class="nb">require</span><span class="p">(</span><span class="s2">&quot;tng.graph&quot;</span><span class="p">).</span><span class="nf">text</span><span class="p">(</span><span class="s2">&quot;Hello world!&quot;</span><span class="p">)</span>
-</code></pre></div>
-<p>Now is a good time to figure out your development flow for testing the script on your device. If you have an easy way to copy and paste text between devices you can use the paste button in the Lua graph configuration. You can also save your workspace to a shared cloud directory or send the file to your device some other way and access it using the file button.</p>
-<p>If you load that script into the Lua graph configuration you should see a simple text graph with the words "Hello world!" in it like this: </p>
-<p><img alt="&quot;Hello world text demo&quot;" src="../hello_world_card.jpg" width="400" /></p>
-<h3 id="understanding-the-script">Understanding the script<a class="headerlink" href="#understanding-the-script" title="Permanent link">#</a></h3>
-<p>Let's break down what is going on here. First we are using the <code>require</code> function to load the <code>tng.graph</code> module. This module contains all of the functions that you can use to create graphs. The <code>text</code> function creates a simple text graph. Let's take a look at the definition of that function:</p>
-<div class="highlight"><pre><span></span><code><span class="c1">--- Creates a text graph.</span>
-<span class="c1">--- @since v5.1.0</span>
-<span class="c1">--- @param params (string|number|TextGraphParams): Either the text to display or the parameters for the text graph.</span>
-<span class="c1">--- @return table: A table representing the text graph.</span>
-<span class="nv">M</span><span class="p">.</span><span class="py">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">params</span><span class="p">)</span>
-<span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="nb">type</span><span class="p">(</span><span class="nv">params</span><span class="p">)</span><span class="w"> </span><span class="o">~=</span><span class="w"> </span><span class="s2">&quot;table&quot;</span><span class="w"> </span><span class="kr">then</span>
-<span class="w">        </span><span class="kr">return</span><span class="w"> </span><span class="p">{</span>
-<span class="w">            </span><span class="nb">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">M</span><span class="p">.</span><span class="py">GRAPH_TYPE</span><span class="p">.</span><span class="py">TEXT</span><span class="p">,</span>
-<span class="w">            </span><span class="nv">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">params</span><span class="p">,</span>
-<span class="w">        </span><span class="p">}</span>
-<span class="w">    </span><span class="kr">end</span>
-<span class="w">    </span><span class="kr">return</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="nb">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">M</span><span class="p">.</span><span class="py">GRAPH_TYPE</span><span class="p">.</span><span class="py">TEXT</span><span class="p">,</span>
-<span class="w">        </span><span class="nv">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">params</span><span class="p">.</span><span class="py">text</span><span class="p">,</span>
-<span class="w">        </span><span class="nv">size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">params</span><span class="p">.</span><span class="py">size</span><span class="p">,</span>
-<span class="w">        </span><span class="nv">align</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">params</span><span class="p">.</span><span class="py">align</span><span class="p">,</span>
-<span class="w">    </span><span class="p">}</span>
-<span class="kr">end</span>
-</code></pre></div>
-<p>Essentially this function takes a string, number, or a table of parameters and returns a table that represents the graph. The table contains a <code>type</code> field that tells the app what type of graph it is, and then any other parameters that are needed to create the graph. In this case we are just passing in a string, so the function creates a table with the <code>type</code> field set to <code>GRAPH_TYPE.TEXT</code> and the <code>text</code> field set to the string we passed in.</p>
-<p>So our script ultimately returned a table that looks like this:</p>
-<div class="highlight"><pre><span></span><code><span class="p">{</span>
-<span class="w">  </span><span class="nb">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;TEXT&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nv">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;Hello world!&quot;</span><span class="p">,</span>
-<span class="p">}</span>
-</code></pre></div>
-<p>Notice you could get the same result by writing your script like this:</p>
-<div class="highlight"><pre><span></span><code><span class="kd">local</span><span class="w"> </span><span class="nv">graph</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">require</span><span class="p">(</span><span class="s2">&quot;tng.graph&quot;</span><span class="p">)</span>
-
-<span class="kr">return</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="nb">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">graph</span><span class="p">.</span><span class="py">GRAPH_TYPE</span><span class="p">.</span><span class="py">TEXT</span><span class="p">,</span>
-<span class="w">  </span><span class="nv">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;Hello world!&quot;</span><span class="p">,</span>
-<span class="p">}</span>
-</code></pre></div>
-<p>Whenever Track &amp; Graph needs to generate the view data for your Lua graph it will call the script and use the returned table to create the graph. For example your script is run to generate the preview in the Lua graph configuration screen, and whenever you open the group that contains your Lua graph.</p>
-<h2 id="what-graphs-can-i-create">What graphs can I create?<a class="headerlink" href="#what-graphs-can-i-create" title="Permanent link">#</a></h2>
-<p>Returning to the tng/graph.lua file notice the params object references the class name TextGraphParams. If you look further up the file you will find the definition of that class:</p>
-<div class="highlight"><pre><span></span><code><span class="c1">--- @since v5.1.0</span>
-<span class="c1">--- @class TextGraphParams</span>
-<span class="c1">--- @field text (string|number): The text to display.</span>
-<span class="c1">--- @field size? integer: 1-3 The size of the text small, medium or large. Defaults to large.</span>
-<span class="c1">--- @field align? string: start, centre, or end The alignment of the text. Defaults to centre.</span>
-</code></pre></div>
-<p>Note that a parameter with a <code>?</code> after it means that it is optional. If you don't provide a value for that parameter, the function will use a default value. </p>
-<p>You can also see the other types of graphs you can return and the parameters they expect in this file, they are: </p>
+<h1 id="writing-lua-graph-packages">Writing Lua Graph Packages<a class="headerlink" href="#writing-lua-graph-packages" title="Permanent link">#</a></h1>
+<p>This guide is an outline; the contract reference and agent skill are still to be written.</p>
+<h2 id="start-from-examples-and-api-source">Start from examples and API source<a class="headerlink" href="#start-from-examples-and-api-source" title="Permanent link">#</a></h2>
 <ul>
-<li>Text</li>
-<li>Data Point</li>
-<li>Time Bar charts (but not Histograms currently)</li>
-<li>Line Graphs</li>
-<li>Pie Charts</li>
+<li><a href="https://github.com/SamAmco/track-and-graph/tree/master/lua/src/community/graphs/calendar-heatmap">Calendar heatmap package and tests</a>: a working graph with configuration UI.</li>
+<li><a href="https://github.com/SamAmco/track-and-graph/tree/master/lua/src/tng">Lua API source and type annotations</a>: reference existing Lua definitions rather than duplicate them here.</li>
 </ul>
-<p>For further inspiration I recommend checking out the <a href="../../community/">community scripts</a>.</p>
-<h2 id="using-data-sources">Using data sources<a class="headerlink" href="#using-data-sources" title="Permanent link">#</a></h2>
-<p>A Lua graph script can actually return one of two things. It can return a table with the data in it as we've seen above, or it can return a function which accepts a table of named data sources. Track &amp; Graph will then:</p>
-<ol>
-<li>Execute the script to get it's return value (in this case a function).</li>
-<li>Realise that the return value is a function and call it, passing in the data sources configured in the app.</li>
-<li>Use the return value of that function to create the graph.</li>
-</ol>
-<p>For example if you were to configure your Lua graph with a data source that contains at least one data point like this:</p>
-<p><img alt="&quot;data_source&quot;" src="../data_source_configuration.jpg" width="300" /></p>
-<p>Then you could use the following script to return the most recent data point from that data source:</p>
-<div class="highlight"><pre><span></span><code><span class="kr">return</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">sources</span><span class="p">)</span>
-<span class="w">  </span><span class="kr">return</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nb">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">require</span><span class="p">(</span><span class="s2">&quot;tng.graph&quot;</span><span class="p">).</span><span class="nv">GRAPH_TYPE</span><span class="p">.</span><span class="py">DATA_POINT</span><span class="p">,</span>
-<span class="w">    </span><span class="nv">datapoint</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">sources</span><span class="p">[</span><span class="s2">&quot;my_data_source&quot;</span><span class="p">].</span><span class="nf">dp</span><span class="p">(),</span>
-<span class="w">  </span><span class="p">}</span>
-<span class="kr">end</span>
-</code></pre></div>
-<p>Here <code>sources["my_data_source"]</code> is actually returning a <code>DataSource</code> object. Take a look at the <code>tng/core.lua</code> file to see the definition of this class and what other functions are available on it. Notice the definition of this function is empty:</p>
-<div class="highlight"><pre><span></span><code><span class="c1">--- Fetches the next data point from the data source.</span>
-<span class="c1">--- Data points are iterated in reverse chronological order.</span>
-<span class="c1">--- @since v5.1.0</span>
-<span class="c1">--- @return DataPoint</span>
-<span class="kr">function</span><span class="w"> </span><span class="nc">DataSource</span><span class="p">.</span><span class="nf">dp</span><span class="p">()</span><span class="w"> </span><span class="kr">end</span>
-</code></pre></div>
-<p>That's because the implementation of this data source is actually written in the kotlin code of the android app. <a href="https://github.com/SamAmco/track-and-graph/blob/master/app/app/src/main/java/com/samco/trackandgraph/lua/apiimpl/LuaDataSourceProviderImpl.kt"> You can see that here </a> if you are interested but it is not necessary to read the kotlin code.</p>
-<h2 id="script-previews">Script Previews<a class="headerlink" href="#script-previews" title="Permanent link">#</a></h2>
-<p>If you have downloaded any of the community scripts you may have noticed that only the configuration parameters of the script are immediately visible. This is because the script preview will only show the code between the comments:</p>
-<div class="highlight"><pre><span></span><code><span class="c1">--- PREVIEW_START</span>
-</code></pre></div>
-<p>and </p>
-<div class="highlight"><pre><span></span><code><span class="c1">--- PREVIEW_END</span>
-</code></pre></div>
-<p>You can use this to make the most important information about your script immediately visible like the name of the script and any configuration parameters e.g.</p>
-<div class="highlight"><pre><span></span><code><span class="c1">--- PREVIEW_START</span>
-<span class="c1">-- Script: Text - Total This Period</span>
-<span class="c1">-- Period of data to be displayed e.g. core.PERIOD.WEEK to show data for this week</span>
-<span class="kd">local</span><span class="w"> </span><span class="nv">period</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">core</span><span class="p">.</span><span class="py">PERIOD</span><span class="p">.</span><span class="py">WEEK</span>
-<span class="c1">--- PREVIEW_END</span>
-</code></pre></div>
-<h2 id="contributing-to-the-community-scripts">Contributing to the community scripts<a class="headerlink" href="#contributing-to-the-community-scripts" title="Permanent link">#</a></h2>
-<p>You already have all the tools you need to write and run your own scripts. If you create something you think is very useful and you want to share it with the community, you can create a PR into the Track &amp; Graph repository. However community scripts will require a few more things before they can be committed to the repository. In general you will need 4 things:</p>
-<ol>
-<li>A README.md file that describes the script and how to use it</li>
-<li>A screenshot of the graph that the script generates</li>
-<li>A test file, or multiple test files, that contain the test cases for the script</li>
-<li>The script file that contains the code</li>
-</ol>
-<h3 id="file-structure">File Structure<a class="headerlink" href="#file-structure" title="Permanent link">#</a></h3>
-<p>Community scripts are organized in two separate locations:</p>
-<p><strong>Lua scripts and tests</strong> go in <code>lua/src/community/graphs/</code>:
-<div class="highlight"><pre><span></span><code>lua/src/community/graphs/&lt;category&gt;/&lt;script-name&gt;/
-  ├── &lt;script-name&gt;.lua          # Main script file
-  └── test_&lt;script-name&gt;.lua     # Test file(s) (prefix with test_)
-</code></pre></div></p>
-<p><strong>Documentation and images</strong> go in <code>docs/docs/lua/community/</code>:
-<div class="highlight"><pre><span></span><code>docs/docs/lua/community/&lt;category&gt;/&lt;script-name&gt;/
-  ├── script.lua                 # Generated from lua/src via make sync-lua-to-docs
-  ├── README.md                  # Documentation
-  └── image.png                  # Screenshot
-</code></pre></div></p>
-<p>For example, the fraction script has:
-- Code: <code>lua/src/community/graphs/text/fraction/fraction.lua</code> and <code>test_fraction.lua</code>
-- Docs: <code>docs/docs/lua/community/text/fraction/script.lua</code>, <code>README.md</code>, and <code>image.png</code></p>
-<p>You can see examples of <a href="https://github.com/SamAmco/track-and-graph/tree/master/lua/src/community/graphs">scripts here</a> and <a href="https://github.com/SamAmco/track-and-graph/tree/master/docs/docs/lua/community">docs here</a>.</p>
-<p><strong>Important:</strong> The <code>script.lua</code> file in the docs directory is automatically generated. After making changes to your script in <code>lua/src/community/graphs/</code>, run <code>make sync-lua-to-docs</code> to copy it to the docs location. You only need to manually create the <code>README.md</code> and image files in the docs directory.</p>
-<h2 id="writing-tests">Writing Tests<a class="headerlink" href="#writing-tests" title="Permanent link">#</a></h2>
-<p>Writing tests is important not only to ensure your code works as expected (particularly around edge cases) but also to make sure that your script continues to work as the Track &amp; Graph API evolves. If your script relies on some implementation detail or method call in the Track &amp; Graph Lua API, and that function changes in a future version, then your script may be left broken without anyone noticing except disgruntled users.</p>
-<h3 id="the-testing-framework">The Testing Framework<a class="headerlink" href="#the-testing-framework" title="Permanent link">#</a></h3>
-<p>Track &amp; Graph provides a testing framework for Lua scripts that runs your tests in the same Lua environment that's used in the production app. This gives greater assurances that if your tests pass, your script will work correctly in the actual app.</p>
-<p>You can create as many test files as you like for your script as long as each one starts with the word <code>test_</code> and ends with <code>.lua</code>. For example, if your script is called <code>my_script.lua</code>, you could create a test file called <code>test_my_script.lua</code>. The test files should be placed in the same directory as your script.</p>
-<h3 id="the-testing-approach">The Testing Approach<a class="headerlink" href="#the-testing-approach" title="Permanent link">#</a></h3>
-<p>Graph scripts use <strong>text-based config overrides</strong>. Your script defines local variables for configuration (like <code>local period = nil</code>), and the test harness uses regex to replace these declarations with test values. This is why config values in tests are strings containing Lua code.</p>
-<h3 id="test-file-structure">Test File Structure<a class="headerlink" href="#test-file-structure" title="Permanent link">#</a></h3>
-<p>A test file is a Lua module that returns a table of test cases. Each test case specifies:</p>
-<ol>
-<li>Configuration overrides (as strings of Lua code)</li>
-<li>A set of named mock data sources</li>
-<li>Assertions to validate the script's output</li>
-</ol>
-<p>Here's an example test file:</p>
-<div class="highlight"><pre><span></span><code><span class="kd">local</span><span class="w"> </span><span class="nv">M</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{}</span>
-
-<span class="kd">local</span><span class="w"> </span><span class="nv">core</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">require</span><span class="p">(</span><span class="s2">&quot;tng.core&quot;</span><span class="p">)</span>
-<span class="kd">local</span><span class="w"> </span><span class="nv">graph</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">require</span><span class="p">(</span><span class="s2">&quot;tng.graph&quot;</span><span class="p">)</span>
-<span class="kd">local</span><span class="w"> </span><span class="nv">test</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">require</span><span class="p">(</span><span class="s2">&quot;test.core&quot;</span><span class="p">)</span>
-
-<span class="kd">local</span><span class="w"> </span><span class="nv">DDAY</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">core</span><span class="p">.</span><span class="py">DURATION</span><span class="p">.</span><span class="py">DAY</span>
-
-<span class="nv">M</span><span class="p">.</span><span class="py">test_basic_case</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nv">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="c1">-- Config values are strings of Lua code that replace local variable declarations</span>
-<span class="w">        </span><span class="nv">numerator_labels</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;{&#39;A&#39;, &#39;B&#39;}&quot;</span><span class="p">,</span>
-<span class="w">        </span><span class="nv">period</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;core.PERIOD.WEEK&quot;</span><span class="p">,</span>
-<span class="w">        </span><span class="nv">count_by_label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;true&quot;</span><span class="p">,</span>
-<span class="w">    </span><span class="p">},</span>
-<span class="w">    </span><span class="nv">sources</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kr">function</span><span class="p">()</span>
-<span class="w">        </span><span class="kd">local</span><span class="w"> </span><span class="nv">now</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">core</span><span class="p">.</span><span class="nf">time</span><span class="p">().</span><span class="nv">timestamp</span>
-<span class="w">        </span><span class="kr">return</span><span class="w"> </span><span class="p">{</span>
-<span class="w">            </span><span class="nv">source1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w">  </span><span class="c1">-- Named data source matching your script</span>
-<span class="w">                </span><span class="p">{</span>
-<span class="w">                    </span><span class="nv">timestamp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">now</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="p">(</span><span class="nv">DDAY</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span>
-<span class="w">                    </span><span class="nv">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">10.0</span><span class="p">,</span>
-<span class="w">                    </span><span class="nv">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;A&quot;</span><span class="p">,</span>
-<span class="w">                </span><span class="p">},</span>
-<span class="w">                </span><span class="p">{</span>
-<span class="w">                    </span><span class="nv">timestamp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">now</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="p">(</span><span class="nv">DDAY</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2</span><span class="p">),</span>
-<span class="w">                    </span><span class="nv">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">5.0</span><span class="p">,</span>
-<span class="w">                    </span><span class="nv">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;B&quot;</span><span class="p">,</span>
-<span class="w">                </span><span class="p">},</span>
-<span class="w">            </span><span class="p">},</span>
-<span class="w">        </span><span class="p">}</span>
-<span class="w">    </span><span class="kr">end</span><span class="p">,</span>
-<span class="w">    </span><span class="nv">assertions</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">result</span><span class="p">)</span>
-<span class="w">        </span><span class="nv">test</span><span class="p">.</span><span class="nf">assert</span><span class="p">(</span><span class="s2">&quot;result was nil&quot;</span><span class="p">,</span><span class="w"> </span><span class="nv">result</span><span class="p">)</span>
-<span class="w">        </span><span class="nv">test</span><span class="p">.</span><span class="nf">assertEquals</span><span class="p">(</span><span class="nv">graph</span><span class="p">.</span><span class="py">GRAPH_TYPE</span><span class="p">.</span><span class="py">TEXT</span><span class="p">,</span><span class="w"> </span><span class="nv">result</span><span class="p">.</span><span class="py">type</span><span class="p">)</span>
-<span class="w">        </span><span class="nv">test</span><span class="p">.</span><span class="nf">assertEquals</span><span class="p">(</span><span class="s2">&quot;15/30&quot;</span><span class="p">,</span><span class="w"> </span><span class="nv">result</span><span class="p">.</span><span class="py">text</span><span class="p">)</span>
-<span class="w">    </span><span class="kr">end</span><span class="p">,</span>
-<span class="p">}</span>
-
-<span class="kr">return</span><span class="w"> </span><span class="nv">M</span>
-</code></pre></div>
-<h3 id="creating-test-cases">Creating Test Cases<a class="headerlink" href="#creating-test-cases" title="Permanent link">#</a></h3>
-<p>Each test should be defined as a field in your module's table. The value should be a table with the following fields:</p>
-<h4 id="1-config-table">1. <code>config</code> (table)<a class="headerlink" href="#1-config-table" title="Permanent link">#</a></h4>
-<p>The <code>config</code> table contains values that will override variables in your script. For example, if your script defines <code>local period = core.PERIOD.MONTH</code>, your test can override it with <code>config = { period = "core.PERIOD.WEEK" }</code>.</p>
-<p><strong>Important</strong>: Configuration overrides are always strings, not references to the values themselves. Use <code>"core.PERIOD.WEEK"</code> rather than <code>core.PERIOD.WEEK</code>. That's because the testing framework uses a regex to overwrite the first declaration matching the config name in your script before executing it.</p>
-<h4 id="2-sources-function">2. <code>sources</code> (function)<a class="headerlink" href="#2-sources-function" title="Permanent link">#</a></h4>
-<p>The <code>sources</code> function should return a table of named mock data sources that will be passed to your script. Each source is a table of data points:</p>
-<div class="highlight"><pre><span></span><code><span class="nv">sources</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kr">function</span><span class="p">()</span>
-<span class="w">  </span><span class="kd">local</span><span class="w"> </span><span class="nv">core</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">require</span><span class="p">(</span><span class="s2">&quot;tng.core&quot;</span><span class="p">)</span>
-<span class="w">  </span><span class="kd">local</span><span class="w"> </span><span class="nv">now</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">core</span><span class="p">.</span><span class="nf">time</span><span class="p">().</span><span class="nv">timestamp</span>
-
-<span class="w">  </span><span class="kr">return</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="c1">-- First data source named &quot;steps&quot;</span>
-<span class="w">    </span><span class="nv">steps</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
-<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nv">timestamp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">now</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">86400</span><span class="p">,</span><span class="w"> </span><span class="nv">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5000</span><span class="p">,</span><span class="w"> </span><span class="nv">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;walking&quot;</span><span class="w"> </span><span class="p">},</span>
-<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nv">timestamp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">now</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">172800</span><span class="p">,</span><span class="w"> </span><span class="nv">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">7500</span><span class="p">,</span><span class="w"> </span><span class="nv">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;running&quot;</span><span class="w"> </span><span class="p">},</span>
-<span class="w">    </span><span class="p">},</span>
-<span class="w">    </span><span class="c1">-- Second data source named &quot;calories&quot;</span>
-<span class="w">    </span><span class="nv">calories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
-<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nv">timestamp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">now</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">86400</span><span class="p">,</span><span class="w"> </span><span class="nv">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">300</span><span class="w"> </span><span class="p">},</span>
-<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nv">timestamp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">now</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">172800</span><span class="p">,</span><span class="w"> </span><span class="nv">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">450</span><span class="w"> </span><span class="p">},</span>
-<span class="w">    </span><span class="p">}</span>
-<span class="w">  </span><span class="p">}</span>
-<span class="kr">end</span>
-</code></pre></div>
-<h4 id="3-assertions-function">3. <code>assertions</code> (function)<a class="headerlink" href="#3-assertions-function" title="Permanent link">#</a></h4>
-<p>The <code>assertions</code> function receives the result of your script and should validate that it's correct:</p>
-<div class="highlight"><pre><span></span><code><span class="nv">assertions</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">result</span><span class="p">)</span>
-<span class="w">  </span><span class="kd">local</span><span class="w"> </span><span class="nv">test</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">require</span><span class="p">(</span><span class="s2">&quot;test.core&quot;</span><span class="p">)</span>
-<span class="w">  </span><span class="kd">local</span><span class="w"> </span><span class="nv">graph</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">require</span><span class="p">(</span><span class="s2">&quot;tng.graph&quot;</span><span class="p">)</span>
-<span class="w">  </span><span class="nv">test</span><span class="p">.</span><span class="nf">assert</span><span class="p">(</span><span class="s2">&quot;result was nil&quot;</span><span class="p">,</span><span class="w"> </span><span class="nv">result</span><span class="p">)</span>
-<span class="w">  </span><span class="nv">test</span><span class="p">.</span><span class="nf">assertEquals</span><span class="p">(</span><span class="nv">graph</span><span class="p">.</span><span class="py">GRAPH_TYPE</span><span class="p">.</span><span class="py">TEXT</span><span class="p">,</span><span class="w"> </span><span class="nv">result</span><span class="p">.</span><span class="py">type</span><span class="p">)</span>
-<span class="w">  </span><span class="nv">test</span><span class="p">.</span><span class="nf">assertEquals</span><span class="p">(</span><span class="s2">&quot;12500&quot;</span><span class="p">,</span><span class="w"> </span><span class="nv">result</span><span class="p">.</span><span class="py">text</span><span class="p">)</span>
-<span class="kr">end</span>
-</code></pre></div>
-<h3 id="test-assertions">Test Assertions<a class="headerlink" href="#test-assertions" title="Permanent link">#</a></h3>
-<p>The <code>test.core</code> module provides:</p>
+<h2 id="script-and-package-structure">Script and package structure<a class="headerlink" href="#script-and-package-structure" title="Permanent link">#</a></h2>
+<p>TODO: Briefly explain the entry-point return value, single-file versus ZIP packages, <code>main.lua</code>, local modules via <code>require</code>, and keeping translated strings in <code>strings.lua</code>. Link to the example for implementation details.</p>
+<h2 id="entry-point-return-contract">Entry-point return contract<a class="headerlink" href="#entry-point-return-contract" title="Permanent link">#</a></h2>
+<p>TODO: A compact table of supported top-level keys: key, type, required/optional, purpose, and link to the relevant definition. Distinguish native graph results from custom UI graphs without a step-by-step tutorial.</p>
+<h2 id="callback-inputs-and-outputs">Callback inputs and outputs<a class="headerlink" href="#callback-inputs-and-outputs" title="Permanent link">#</a></h2>
+<p>TODO: Compact contract tables for <code>prepare_data</code>, <code>render_graph</code>, and <code>render_configuration</code>: which input keys are available, what each callback returns, and when it runs. Clarify state/configuration, graph data, context, feature mappings, validation, and view mode.</p>
+<p>Link to existing Lua class definitions wherever possible. Document bridge-provided structures here only where no Lua definition exists, with links to the corresponding implementation:</p>
 <ul>
-<li><code>test.assert(message, condition)</code> - Assert condition is truthy</li>
-<li><code>test.assertEquals(expected, actual)</code> - Assert values are equal (converts to strings for comparison)</li>
-<li><code>test.assertClose(expected, actual, tolerance)</code> - Assert numbers are close (default tolerance: 0.01)</li>
+<li><a href="https://github.com/SamAmco/track-and-graph/blob/master/app/data/src/main/java/com/samco/trackandgraph/data/lua/graphadapters/LuaGraphScriptAdapter.kt">Graph script adapter</a></li>
+<li><a href="https://github.com/SamAmco/track-and-graph/blob/master/app/data/src/main/java/com/samco/trackandgraph/data/lua/LuaUiScriptAdapter.kt">UI script adapter</a></li>
 </ul>
-<p>You can also use the <code>error</code> function directly:</p>
-<div class="highlight"><pre><span></span><code><span class="nv">assertions</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">result</span><span class="p">)</span>
-<span class="w">  </span><span class="kr">if</span><span class="w"> </span><span class="nv">result</span><span class="p">.</span><span class="py">text</span><span class="w"> </span><span class="o">~=</span><span class="w"> </span><span class="s2">&quot;Hello world!&quot;</span><span class="w"> </span><span class="kr">then</span>
-<span class="w">    </span><span class="nb">error</span><span class="p">(</span><span class="s2">&quot;Expected &#39;Hello world!&#39;, got &#39;&quot;</span><span class="w"> </span><span class="o">..</span><span class="w"> </span><span class="nv">result</span><span class="p">.</span><span class="py">text</span><span class="w"> </span><span class="o">..</span><span class="w"> </span><span class="s2">&quot;&#39;&quot;</span><span class="p">)</span>
-<span class="w">  </span><span class="kr">end</span>
-<span class="kr">end</span>
-</code></pre></div>
-<p>For more comprehensive testing examples, see the <a href="https://github.com/SamAmco/track-and-graph/tree/master/lua/src/community/graphs">community script test files</a> which demonstrate common patterns for time-based scenarios, multi-source testing, and edge cases.</p>
-<h3 id="running-tests">Running Tests<a class="headerlink" href="#running-tests" title="Permanent link">#</a></h3>
-<p>From the repository root:</p>
-<div class="highlight"><pre><span></span><code>make<span class="w"> </span>run-community-graph-tests
-</code></pre></div>
-<h3 id="debugging-tests">Debugging Tests<a class="headerlink" href="#debugging-tests" title="Permanent link">#</a></h3>
-<p>Debugging scripts and tests can be a bit tricky since you will generally have to work without a breakpoint debugger in your Lua code.</p>
-<p>You can use the <code>error</code> and <code>print</code> functions to help narrow down issues. The <code>print</code> function takes any set of arguments and tries to convert them to strings before printing them to the test output:</p>
-<div class="highlight"><pre><span></span><code><span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Hello world!&quot;</span><span class="p">)</span><span class="w"> </span><span class="c1">-- prints &quot;Hello world!&quot;</span>
-<span class="nb">print</span><span class="p">(</span><span class="mi">123</span><span class="p">)</span><span class="w"> </span><span class="c1">-- prints &quot;123&quot;</span>
-<span class="nb">print</span><span class="p">({</span><span class="w"> </span><span class="nv">key</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;value&quot;</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="c1">-- prints e.g. &quot;table: 1ddd3478&quot;</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Hello &quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;world!&quot;</span><span class="p">)</span><span class="w"> </span><span class="c1">-- prints &quot;Hello world!&quot;</span>
-</code></pre></div>
-<p>Notice that only primitives like strings and numbers will print readably. Tables will not print their contents but instead their memory address, so you need to access their fields to print them effectively.</p>
-<p><strong>Tips for debugging:</strong></p>
-<ol>
-<li>Check that config keys match your script's local variable names exactly</li>
-<li>Verify the config values are valid Lua code (strings, not actual Lua types)</li>
-<li>Ensure source names match how your script accesses them</li>
-<li>Add <code>print()</code> statements to your script to debug data flow (visible in test output)</li>
-</ol>
-<p>Please make sure to remove any <code>print</code> statements before you submit your PR.</p>
+<h2 id="compatibility-and-testing">Compatibility and testing<a class="headerlink" href="#compatibility-and-testing" title="Permanent link">#</a></h2>
+<p>TODO: Short notes on targeting an app/API level, versioning, and running the example's tests. Link to the harness and API specifications rather than reproduce their documentation.</p>
+<h2 id="write-a-graph-with-an-ai-assistant">Write a graph with an AI assistant<a class="headerlink" href="#write-a-graph-with-an-ai-assistant" title="Permanent link">#</a></h2>
+<p>TODO: Link to a downloadable graph-writing <code>SKILL.md</code>, alongside the existing function-writing skill. Keep the skill focused on finding version-appropriate examples, code, contracts, and rules, then testing and packaging the result—not duplicating an API manual.</p>
+<h2 id="recover-from-a-broken-script">Recover from a broken script<a class="headerlink" href="#recover-from-a-broken-script" title="Permanent link">#</a></h2>
+<p>Long-press the app launcher icon and select <strong>Launch Lua disabled</strong>. You can then edit or delete the offending graph before restarting normally.</p>
+<h2 id="older-single-file-graphs">Older single-file graphs<a class="headerlink" href="#older-single-file-graphs" title="Permanent link">#</a></h2>
+<ul>
+<li><a href="../../deprecated/developer-guide/writing-graph-scripts/">Deprecated graph scripting guide</a></li>
+<li><a href="../../deprecated/tutorial/lua-graphs/">Deprecated graph tutorial: installation and manual configuration</a></li>
+</ul>
 
 
 
